@@ -44,7 +44,9 @@ PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修�
 PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 與〈需確認〉詞條；〈逐步模式〉改為不取代後果標籤的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v9，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
-PR-OPS-45 — PR-OPS-21～24、26～40、44 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-45 — PR-OPS-21～24、26～40、44、46 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
+PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
 
 ## Out of scope
 
@@ -66,7 +68,7 @@ PR-OPS-45 — PR-OPS-21～24、26～40、44 在 `tests/` 下的骨架測試或 `
 - 骨架新增 `clean` 示範，`hello` 維持無標籤；否決只寫在文件裡 — 骨架沒示範，代理會自寫一套。
 - PR-OPS-08 只改措辭沿用 ID；PR-OPS-16 因版號 v8→v9 意思改變而退役；PR-OPS-17 不動，新 ID 的測試對應由 PR-OPS-45 承諾。
 
-## Open questions
+- 表外的詞視為腳本錯誤，結束碼 1；否決另開結束碼 — 測試第一次跑就抓到，操作者不會遇到。
+- 每行最多三個標籤只寫成規則；否決執行時報錯 — 超過三個是設計問題，人審得出來。
 
-- **宣告詞彙表外的詞時怎麼報錯**：對話定了「報錯」，未定結束碼與時機（載入時、還是畫選單時）。傾向比照 PR-OPS-29 的腳本錯誤，結束碼 1。
-- **一列超過三個標籤要不要由程式擋**：對話定了「超過就拆子命令」，未定是規則還是執行時報錯。
+## Open questions
