@@ -422,6 +422,27 @@ run_menu() {
   run_command "$name" "$@"
 }
 
+# 身分探針：EUID 是唯讀變數、測試改不了，所以包成函式，測試覆寫它（比照 _is_tty）。
+_is_root() { ((EUID == 0)); }
+
+# require_root：目前子命令掛了「提權」且不是 root 就 exit 2，什麼都還沒做。
+# 不提示密碼、不用 sudo 重新執行：只印等價指令（沿用 print_resume 的引號），由操作者決定。
+# --dry-run 不豁免：檢查早於子命令解析參數。
+require_root() {
+  local w line
+  _is_root && return 0
+  for w in $(tag_list "$1"); do
+    if [[ "$w" == "提權" ]]; then
+      printf '%s✗ 子命令 %s 需要 root 權限%s
+' "$RED$BOLD" "$1" "$RESET" >&2
+      line=$(print_resume 2>&1)
+      printf '→ sudo %s
+' "${line#→ }" >&2
+      exit 2
+    fi
+  done
+}
+
 run_command() {
   local name=$1
   shift
@@ -431,6 +452,7 @@ run_command() {
     usage_error "未知子命令：$name" "用 --help 查看可用的子命令"
   fi
   check_tags "$name"
+  require_root "$name"
   TAGS_CONSEQ=$(tag_conseq "$name"); TAGS_CONFIRMED=0
   "cmd_${name//-/_}" "$@"
 }

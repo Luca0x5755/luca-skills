@@ -533,7 +533,7 @@ case "$out" in *RAN*) verdict ng "表外詞的子命令不該執行" ;; *) verdi
 
 echo "[LIB] PR-OPS-26～28：confirm_tags"
 printf '#/   probe   [停機 刪資料] x\n#/   two   [提權] y\n' >"$tmp/table-ct"
-CT='SELF=$1; cmd_probe() { confirm_tags "確定？" && echo PASSED; }; cmd_two() { confirm_tags "確定？" && echo PASSED; }'
+CT='_is_root() { return 0; }; SELF=$1; cmd_probe() { confirm_tags "確定？" && echo PASSED; }; cmd_two() { confirm_tags "確定？" && echo PASSED; }'
 out=$(lib "$CT; YES=1; run_command probe" "$tmp/table-ct" 2>&1 </dev/null); rc=$?
 expect "-y 時 confirm_tags 通過" 0 "$rc"
 contains "-y 時印 PASSED" "$out" "PASSED"
@@ -559,7 +559,7 @@ case "$out" in *"這會"*) verdict ng "前提標籤不該產生「這會」" ;; 
 
 echo "[LIB] PR-OPS-29～32：run 的未確認防護"
 printf '#/   probe   [覆寫] x\n#/   plain   [提權] y\n#/   bare   z\n' >"$tmp/table-run"
-RN='SELF=$1; f=$2; cmd_probe() { "$@"; run 0 touch "$f"; }; cmd_plain() { run 0 touch "$f"; }; cmd_bare() { run 0 touch "$f"; }'
+RN='_is_root() { return 0; }; SELF=$1; f=$2; cmd_probe() { "$@"; run 0 touch "$f"; }; cmd_plain() { run 0 touch "$f"; }; cmd_bare() { run 0 touch "$f"; }'
 mk() { rm -f "$tmp/flag"; }
 mk; out=$(lib "$RN; cmd_probe() { run 0 touch \"\$f\"; }; run_command probe" "$tmp/table-run" "$tmp/flag" 2>&1 </dev/null); rc=$?
 expect "未確認就 run：結束碼 1" 1 "$rc"
@@ -608,6 +608,63 @@ out=$(HELLO_DIR="$cd_" bash "$SK" clean -y 2>/dev/null </dev/null); rc=$?
 expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
+
+echo "[LIB] PR-OPS-33：非 root 執行掛提權的子命令，進入前結束碼 2"
+printf '#/   probe   [提權] x
+' >"$tmp/table-el"
+EL='SELF=$1; f=$2; cmd_probe() { touch "$f"; }; _is_root() { return 1; }'
+rm -f "$tmp/flag"
+out=$(lib "$EL; run_command probe a 'b c'" "$tmp/table-el" "$tmp/flag" 2>&1 </dev/null); rc=$?
+expect "非 root 掛提權：結束碼 2" 2 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "非 root 掛提權：不執行任何步驟" || verdict ng "非 root 掛提權：步驟被執行了"
+contains "印出等價的 sudo 指令（%q 引號）" "$out" "→ sudo ${SK##*/} probe a b\ c"
+
+# 之後的斷言都要求：不提示密碼、不呼叫 sudo、不卡住
+mkdir -p "$tmp/bin"
+printf '#!/bin/sh
+echo called >>"%s/sudo-log"
+' "$tmp" >"$tmp/bin/sudo"; chmod +x "$tmp/bin/sudo"
+rm -f "$tmp/sudo-log" "$tmp/flag"
+out=$(PATH="$tmp/bin:$PATH" lib "$EL; run_command probe --dry-run" "$tmp/table-el" "$tmp/flag" 2>&1 </dev/null); rc=$?
+expect "--dry-run 也被擋：結束碼 2" 2 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "--dry-run 也被擋：無副作用" || verdict ng "--dry-run 繞過了提權檢查"
+contains "--dry-run 的 sudo 行帶 --dry-run" "$out" "→ sudo ${SK##*/} probe --dry-run"
+case "$out" in *"+ "*) verdict ng "--dry-run 被擋時不該印預覽指令" ;; *) verdict ok "--dry-run 被擋時不印預覽" ;; esac
+[ ! -e "$tmp/sudo-log" ] && verdict ok "不以 sudo 重新執行" || verdict ng "sudo 被呼叫了"
+case "$out" in *"[sudo]"* | *assword* | *密碼*) verdict ng "不該提示密碼" ;; *) verdict ok "不提示密碼" ;; esac
+out=$(printf '1
+' | PATH="$tmp/bin:$PATH" lib "$EL; $tty0; run_menu" "$tmp/table-el" "$tmp/flag" 2>&1); rc=$?
+expect "選單進入也被擋：結束碼 2" 2 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "選單進入：無副作用" || verdict ng "選單繞過了提權檢查"
+contains "選單進入：有 sudo 行" "$out" "→ sudo ${SK##*/} probe"
+out=$(printf '1
+' | lib "$EL; $tty0; run_menu --step" "$tmp/table-el" "$tmp/flag" 2>&1); rc=$?
+contains "選單轉交 --step：sudo 行帶 --step" "$out" "→ sudo ${SK##*/} probe --step"
+[ ! -e "$tmp/sudo-log" ] && verdict ok "選單路徑沒呼叫 sudo" || verdict ng "選單路徑呼叫了 sudo"
+rm -f "$tmp/flag"
+lib "$EL; _is_root() { return 0; }; run_command probe" "$tmp/table-el" "$tmp/flag" >/dev/null 2>&1 </dev/null; rc=$?
+expect "root 掛提權：結束碼 0" 0 "$rc"
+[ -e "$tmp/flag" ] && verdict ok "root 掛提權：照常執行" || verdict ng "root 被擋了"
+printf '#/   plain   x
+#/   conseq   [覆寫] y
+#/   both   [刪資料 提權] z
+' >"$tmp/table-el2"
+EL2='SELF=$1; f=$2; cmd_plain() { touch "$f"; }; cmd_conseq() { touch "$f"; }; cmd_both() { confirm_tags 確定; touch "$f"; }; _is_root() { return 1; }'
+for c in plain conseq; do
+  rm -f "$tmp/flag"
+  lib "$EL2; run_command $c" "$tmp/table-el2" "$tmp/flag" >/dev/null 2>&1 </dev/null
+  [ -e "$tmp/flag" ] && verdict ok "非 root：$c 不被提權閘擋" || verdict ng "非 root：$c 被誤擋"
+done
+rm -f "$tmp/flag"
+out=$(lib "$EL2; $tty0; run_command both" "$tmp/table-el2" "$tmp/flag" 2>&1 <<<y); rc=$?
+expect "提權先於確認：結束碼 2" 2 "$rc"
+case "$out" in *"[y/N]"*) verdict ng "提權不足時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
+HELLO_DIR="$tmp/el-hello" lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
+expect "非 root：hello --dry-run 照舊 0" 0 $?
+HELLO_DIR="$tmp/el-hello" lib '_is_root() { return 1; }; run_command clean --dry-run' >/dev/null 2>&1 </dev/null
+expect "非 root：clean --dry-run 照舊 0" 0 $?
+expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
+expect "骨架沒有 sudo 呼叫" "" "$(grep -nE '^[^#]*sudo +("\$|-)' "$SK" | grep -v '→ sudo')"
 
 echo "[結構 v9] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
