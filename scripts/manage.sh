@@ -43,7 +43,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v8 ----
+# ---- BEGIN ops-lib v9 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -73,6 +73,20 @@ confirm() {
   printf '%s [y/N] ' "$1" >&2
   read -r ans || true
   case "$ans" in [yY] | [yY][eE][sS]) return 0 ;; *) return 1 ;; esac
+}
+
+# confirm_tags 提示：帶後果標籤的子命令的確認。-y（YES=1）不問就過；沒有 -y 又沒終端機 exit 2；
+# 終端機上提示以「這會<後果>。」開頭再接作者的提示，預設 No。通過才留下旗標，run 靠它放行。
+# TAGS_CONSEQ（後果標籤，以「、」分隔）由區段外的 run_command 設定；沒設就只印作者的提示。
+# shellcheck disable=SC2034 # TAGS_CONFIRMED 由區段外的 run 讀；沒有 run 的腳本（如 manage.sh）不會用到
+confirm_tags() {
+  local pre=""
+  [[ -z "${TAGS_CONSEQ:-}" ]] || pre="這會${TAGS_CONSEQ}。"
+  TAGS_CONFIRMED=0
+  if ((${YES:-0})); then TAGS_CONFIRMED=1; return 0; fi
+  _is_tty 0 || die_with 2 "需要確認" "沒有終端機，無法詢問；確定要做就加 -y"
+  if confirm "$pre$1"; then TAGS_CONFIRMED=1; return 0; fi
+  return 1
 }
 
 # require_tty [怎麼修...]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就 exit 2。
