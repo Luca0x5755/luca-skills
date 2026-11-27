@@ -38,8 +38,8 @@ disp_width() {
 check_menu_lines() {
   # 全形字不放進方括號：C locale 按位元組比對，（ 與 ： 共用前兩個位元組，會互相誤中
   local line flagged="" wide="" bracket="" starts="" prefix desc re='(^|[[:space:]]|（|\(|、|，|；|：|「|/)--?[A-Za-z]'
-  # 選單行＝「  N) 名稱<空白>」＋需確認欄（[需確認] 或同寬空白）＋描述
-  local row='^( *[0-9]+\) [a-z0-9-]+ +)(\[需確認\] )?(.*)$' br='（|\(|\['
+  # 選單行＝「  N) 名稱<空白>」＋標籤欄（[標籤 ...] 或同寬空白）＋描述
+  local row='^( *[0-9]+\) [a-z0-9-]+ +)(\[[^]]*\] *)?(.*)$' br='（|\(|\['
   [ -n "$1" ] || { verdict ng "抓不到選單輸出"; return; }
   while IFS= read -r line; do
     [[ "$line" =~ $re ]] && flagged+="[$line]"
@@ -64,10 +64,10 @@ if [ ${#shells[@]} -eq 0 ]; then echo "- 兩種 PowerShell 都沒有，整份略
 echo "[STATIC] 檔案本身（與 shell 無關）"
 [ -f "$SK" ] && verdict ok "skeleton.ps1 存在" || { verdict ng "skeleton.ps1 不存在"; exit 1; }
 expect "前 3 byte 為 EF BB BF" "efbbbf" "$(head -c 3 "$SK" | od -An -tx1 | tr -d ' \n')"
-b=$(grep -n '^# ---- BEGIN ops-lib v8 ----' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v9 ----' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----' "$SK" | cut -d: -f1)
-[ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN v8 在 END 之前" || verdict ng "ops-lib 標記缺漏或順序錯"
-for fn in Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Assert-OpsTty Write-OpsStep \
+[ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN v9 在 END 之前" || verdict ng "ops-lib 標記缺漏或順序錯"
+for fn in Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsTags Assert-OpsTty Write-OpsStep \
   Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun \
   Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun \
   Set-OpsRunCommand Add-OpsResumeArg Write-OpsResume; do
@@ -80,6 +80,10 @@ sk=$(cat "$SK")
 libtxt=$(sed -n "${b},${e}p" "$SK")
 for w in 'Set-PSDebug' 'Read-Host' '-Confirm'; do
   case "$libtxt" in *"$w"*) verdict ng "ops-lib 區段不得出現 $w" ;; *) verdict ok "ops-lib 區段沒有 $w" ;; esac
+done
+# 詞彙表屬各腳本自己的部分（翻譯時與子命令列一起改）：逐字複製的區段內不得出現任何標籤詞
+for w in 停機 重啟 覆寫 刪資料 斷線 計費 對外 提權 連網 跨機; do
+  case "$libtxt" in *"$w"*) verdict ng "ops-lib 區段不得出現標籤詞 $w" ;; *) verdict ok "ops-lib 區段沒有標籤詞 $w" ;; esac
 done
 contains "ErrorActionPreference 設為 Stop" "$sk" "\$ErrorActionPreference = 'Stop'"
 contains "外部程式檢查 LASTEXITCODE" "$sk" 'LASTEXITCODE'
@@ -508,12 +512,22 @@ for PS in "${shells[@]}"; do
     grep -E '^ +[0-9]+\) ' "$mf" 2>/dev/null
   }
   check_menu_lines "$(menu_lines)"
-  case "$(menu_lines)" in *"[需確認]"*) verdict ng "hello 不需確認，不該標 [需確認]" ;; *) verdict ok "hello 沒有標 [需確認]" ;; esac
-  # 需確認欄：Confirm 欄位決定；有任一列時其餘列補同寬空白，全表都沒有就不留欄
-  out=$(menu_lines '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f" }; beta = @{ Desc = "y"; Fn = "f"; Confirm = $true } }')
-  contains "Confirm 列印出 [需確認]" "$out" "  2) beta       [需確認] y"
-  contains "其餘列補同寬空白" "$out" "  1) alpha               x"
-  expect "全表沒有 Confirm 時不留欄" "  1) alpha      x" "$(menu_lines '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f" } }')"
+  # 標籤欄（PR-OPS-21～23）：標籤在名稱之後、描述之前；任一列有標籤時其餘列補空白，全表都沒有就不留欄
+  out=$(menu_lines)
+  contains "hello 無標籤、補空白對齊（PR-OPS-38）" "$out" "  1) hello      $(printf '%*s' 9 '')示範：挑選並建立目錄"
+  contains "clean 印出 [刪資料]" "$out" "  2) clean      [刪資料] 示範：刪除 hello 建立的目錄"
+  out=$(menu_lines '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f"; Tags = @("提權", "停機") }; beta = @{ Desc = "y"; Fn = "f"; Tags = @("刪資料") }; gamma = @{ Desc = "z"; Fn = "f" } }')
+  contains "多標籤依詞彙表序、後果在前，半形空白分隔" "$out" "  1) alpha      [停機 提權] x"
+  contains "較短的標籤補空白到最寬的標籤欄" "$out" "  2) beta       [刪資料]    y"
+  contains "沒標籤的列補空白" "$out" "  3) gamma      $(printf '%*s' 12 '')z"
+  check_menu_lines "$out"
+  expect "全表沒有標籤時不留欄" "  1) alpha      x" "$(menu_lines '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f" } }')"
+  # 表外的詞（PR-OPS-46）：畫選單即結束碼 1，點名那個詞與子命令名
+  out=$(host_text 'q\n' '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "f"; Tags = @("危險") } }; Invoke-OpsMenu')
+  contains "表外的詞：選單點名詞" "$out" "危險"
+  contains "表外的詞：選單點名子命令" "$out" "zap"
+  printf 'q\n' | librc '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "f"; Tags = @("危險") } }; function Test-OpsTty { $true }; Invoke-OpsMenu'; expect "表外的詞：畫選單結束碼 1" 1 $?
+  case "$out" in *"1) zap"*) verdict ng "表外的詞不該畫出選單" ;; *) verdict ok "表外的詞不畫選單" ;; esac
   # 比對手寫的說明（ASCII 片段）：Get-Help 語法段會自動產生 [-Pick] [-WhatIf]，只找旗標名會恆真
   cli $nul -Help
   contains "-Help 仍說明 -Pick 的用法" "$OUT" "-Pick alpha,gamma"
@@ -558,6 +572,103 @@ for PS in "${shells[@]}"; do
   printf '\n' | HELLO_DIR="$TMPW\\menu-cancel-$ver" librc 'function Test-OpsTty { $true }; Invoke-OpsCommand hello'
   expect "hello 選單取消回 1" 1 $?
   [ ! -e "$tmp/menu-cancel-$ver" ] && verdict ok "選單取消不建立" || verdict ng "選單取消卻建立了目錄"
+
+  echo "[LIB v9] Confirm-OpsTags（PR-OPS-26～28）"
+  TTY='function Test-OpsTty { $true }; '
+  NOTTY='function Test-OpsTty { $false }; '
+  out=$(printf '' | lib "${NOTTY}\$script:OpsConsequenceTags = @('刪資料'); \$r = Confirm-OpsTags -Prompt 'P' -Yes; \"R=\$r\"")
+  contains "-Yes 直接通過（沒有終端機也一樣）" "$out" "R=True"
+  out=$(host_text '' "${TTY}\$script:OpsConsequenceTags = @('刪資料'); [void](Confirm-OpsTags -Prompt 'P' -Yes)")
+  expect "-Yes 時不提問" "" "$out"
+  printf '' | librc "${NOTTY}\$script:OpsConsequenceTags = @('刪資料'); Confirm-OpsTags -Prompt 'P'"; expect "沒有 -Yes 又沒終端機結束碼 2" 2 $?
+  out=$(host_text '' "${NOTTY}\$script:OpsConsequenceTags = @('刪資料'); Confirm-OpsTags -Prompt 'P'")
+  contains "沒終端機的訊息點名 -Yes" "$out" "-Yes"
+  out=$(host_text 'n\n' "${TTY}\$script:OpsConsequenceTags = @('刪資料'); [void](Confirm-OpsTags -Prompt 'ZZ？')")
+  contains "提示以「這會刪資料。」開頭、接作者提示（連續）" "$out" "這會刪資料。ZZ？ [y/N] "
+  out=$(host_text 'n\n' "${TTY}\$script:OpsConsequenceTags = @('停機', '刪資料'); [void](Confirm-OpsTags -Prompt 'ZZ？')")
+  contains "兩個後果以「、」分隔" "$out" "這會停機、刪資料。ZZ？"
+  ct() {  # ct <輸入>：CT_OUT 為 Confirm-OpsTags 的回傳
+    CT_OUT=$(printf "$1" | lib "${TTY}\$script:OpsConsequenceTags = @('刪資料'); \$r = Confirm-OpsTags -Prompt 'P'; \"R=\$r\"" | sed -n 's/.*R=//p' | tail -1)
+  }
+  ct '\n'; expect "Enter 視同 No" "False" "$CT_OUT"
+  ct 'n\n'; expect "n 是 No" "False" "$CT_OUT"
+  ct ''; expect "輸入結束視同 No" "False" "$CT_OUT"
+  ct 'maybe\n'; expect "其他輸入視同 No" "False" "$CT_OUT"
+  ct 'y\n'; expect "y 通過" "True" "$CT_OUT"
+  ct 'YES\n'; expect "YES 通過（不分大小寫）" "True" "$CT_OUT"
+
+  echo "[LIB v9] Invoke-OpsRun 的未確認防護（PR-OPS-29～32）"
+  GUARD="${TTY}\$script:OpsConsequenceTags = @('刪資料'); \$script:OpsCurrentCommand = 'wipe'; "
+  RUN='Invoke-OpsRun -Display "do-it" -Action { Write-Host ran }'
+  out=$(host_text '' "${GUARD}${RUN}")
+  case "$out" in *ran*) verdict ng "未確認時指令不該執行" ;; *) verdict ok "未確認時指令不執行" ;; esac
+  librc "${GUARD}${RUN}" </dev/null; expect "未確認結束碼 1" 1 $?
+  contains "訊息點名子命令名" "$out" "wipe"
+  contains "訊息點名 Confirm-OpsTags" "$out" "Confirm-OpsTags"
+  printf 'n\n' | librc "${GUARD}[void](Confirm-OpsTags -Prompt 'P'); ${RUN}"; expect "答 No 之後仍被擋" 1 $?
+  printf 'y\n' | librc "${GUARD}[void](Confirm-Ops 'P'); ${RUN}"; expect "Confirm-Ops 答 y 不解鎖" 1 $?
+  out=$(printf 'y\n' | lib "${GUARD}[void](Confirm-OpsTags -Prompt 'P'); ${RUN}")
+  contains "確認通過後照常執行" "$out" "ran"
+  out=$(printf '' | lib "${GUARD}[void](Confirm-OpsTags -Prompt 'P' -Yes); ${RUN}")
+  contains "-Yes 通過後照常執行" "$out" "ran"
+  WI='$script:Cmdlet = [pscustomobject]@{}; Add-Member -InputObject $script:Cmdlet -MemberType ScriptMethod -Name ShouldProcess -Value { param($a, $b) $false }; '
+  out=$(lib "${GUARD}${WI}${RUN}; 'survived'" </dev/null)
+  contains "-WhatIf 時不因未確認而拒絕" "$out" "survived"
+  case "$out" in *ran*) verdict ng "-WhatIf 不該執行指令" ;; *) verdict ok "-WhatIf 只印、不執行" ;; esac
+  out=$(lib "${TTY}\$script:OpsConsequenceTags = @(); ${RUN}" </dev/null)
+  contains "沒掛後果標籤的子命令不要求確認" "$out" "ran"
+  printf 'y\n' | librc "${TTY}[void](Confirm-Ops 'P')"; expect "Confirm-Ops 行為不變：仍可獨立使用" 0 $?
+
+  echo "[LIB v9] 經真實分派器 Invoke-OpsCommand（PR-OPS-29、28）"
+  TBL='$Script:SubCommands = [ordered]@{ wipe = @{ Desc = "x"; Fn = "Invoke-Wipe"; Tags = @("提權", "刪資料") }; plain = @{ Desc = "y"; Fn = "Invoke-Plain"; Tags = @("連網") } }; function Invoke-Plain { Invoke-OpsRun -Display p -Action { Write-Host ranplain } }; '
+  out=$(host_text '' "${TTY}${TBL}function Invoke-Wipe { ${RUN} }; Invoke-OpsCommand wipe")
+  case "$out" in *ran*) verdict ng "分派器：未確認的後果子命令不該執行" ;; *) verdict ok "分派器：未確認的後果子命令不執行" ;; esac
+  contains "分派器：訊息點名子命令與 Confirm-OpsTags" "$out" "wipe"
+  librc "${TTY}${TBL}function Invoke-Wipe { ${RUN} }; Invoke-OpsCommand wipe" </dev/null; expect "分派器：未確認結束碼 1" 1 $?
+  out=$(host_text 'y\n' "${TTY}${TBL}function Invoke-Wipe { [void](Confirm-OpsTags -Prompt 'GO？'); ${RUN} }; Invoke-OpsCommand wipe")
+  contains "分派器：確認後執行" "$out" "ran"
+  contains "分派器：提示只列後果標籤" "$out" "這會刪資料。GO？"
+  case "$out" in *提權*) verdict ng "前提標籤不該出現在「這會…。」" ;; *) verdict ok "前提標籤不入「這會…。」" ;; esac
+  out=$(lib "${TTY}${TBL}Invoke-OpsCommand plain" </dev/null)
+  contains "分派器：只掛前提標籤的子命令不要求確認" "$out" "ranplain"
+  out=$(lib "${TTY}${TBL}function Invoke-Wipe { [void](Confirm-OpsTags -Prompt 'x' -Yes) }; Invoke-OpsCommand wipe; Invoke-OpsCommand plain" </dev/null)
+  contains "分派器：換子命令時重置確認與標籤" "$out" "ranplain"
+  # 表外的詞（PR-OPS-46）：執行該子命令即結束碼 1，點名詞與子命令名
+  BAD='$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "Invoke-Zap"; Tags = @("危險") } }; function Invoke-Zap { Write-Host zapran }; '
+  librc "${TTY}${BAD}Invoke-OpsCommand zap" </dev/null; expect "表外的詞：執行子命令結束碼 1" 1 $?
+  out=$(host_text '' "${TTY}${BAD}Invoke-OpsCommand zap")
+  contains "表外的詞：點名那個詞" "$out" "危險"
+  contains "表外的詞：點名子命令名" "$out" "zap"
+  case "$out" in *zapran*) verdict ng "表外的詞不該進子命令" ;; *) verdict ok "表外的詞不進子命令" ;; esac
+
+  echo "[STATIC] 子命令標籤集合（PR-OPS-38）與 ValidateSet"
+  out=$(host_text '' 'Write-Host ("hello=" + @($Script:SubCommands["hello"]["Tags"]).Count); Write-Host ("clean=" + ((@($Script:SubCommands["clean"]["Tags"]) -join ",") -ceq "刪資料")); Write-Host ("noconfirm=" + (-not (@($Script:SubCommands.Values | Where-Object { $_.ContainsKey("Confirm") }).Count)))')
+  contains "hello 的標籤集合為空" "$out" "hello=0"
+  contains "clean 的標籤集合恰為刪資料" "$out" "clean=True"
+  contains "子命令表不再有 Confirm 欄" "$out" "noconfirm=True"
+
+  echo "[CLI v9] clean 端到端（PR-OPS-37、26、27、30）"
+  cd_dir="$tmp/clean-$ver"; cd_w="$TMPW\clean-$ver"
+  mk() { rm -rf "$cd_dir"; mkdir -p "$cd_dir/alpha" "$cd_dir/beta"; }
+  mk; HELLO_DIR="$cd_w" cli $nul clean -WhatIf
+  expect "-WhatIf 沒有終端機也結束碼 0（不經 Confirm-OpsTags）" 0 $RC
+  { [ -d "$cd_dir/alpha" ] && [ -d "$cd_dir/beta" ]; } && verdict ok "-WhatIf 不刪除" || verdict ng "-WhatIf 卻刪了目錄"
+  contains "-WhatIf 印出將執行的指令" "$OUT" "+ rm -rf"
+  mk; HELLO_DIR="$cd_w" cli $nul clean
+  expect "沒有 -Yes 又沒終端機結束碼 2" 2 $RC
+  contains "訊息點名 -Yes" "$OUT" "-Yes"
+  { [ -d "$cd_dir/alpha" ] && [ -d "$cd_dir/beta" ]; } && verdict ok "被拒絕時什麼都沒刪" || verdict ng "被拒絕卻刪了目錄"
+  before=${OUT%%-Yes*}
+  contains "目錄清單先於錯誤訊息輸出（alpha）" "$before" "$cd_w\alpha"
+  contains "目錄清單先於錯誤訊息輸出（beta）" "$before" "$cd_w\beta"
+  case "$OUT" in *gamma*) verdict ng "只列出實際存在的目錄" ;; *) verdict ok "只列出實際存在的目錄" ;; esac
+  mk; HELLO_DIR="$cd_w" cli $nul clean -Yes
+  expect "-Yes 結束碼 0" 0 $RC
+  { [ ! -e "$cd_dir/alpha" ] && [ ! -e "$cd_dir/beta" ]; } && verdict ok "-Yes 刪除 hello 建的目錄" || verdict ng "-Yes 沒有刪掉目錄"
+  mkdir -p "$cd_dir/keep"; HELLO_DIR="$cd_w" cli $nul clean -Yes
+  [ -d "$cd_dir/keep" ] && verdict ok "不碰 hello 之外的目錄" || verdict ng "刪到了 hello 之外的目錄"
+  rm -rf "$cd_dir"; mkdir -p "$cd_dir"; HELLO_DIR="$cd_w" cli $nul hello -Pick alpha
+  expect "hello 不要求確認" 0 $RC
 done
 
 echo
