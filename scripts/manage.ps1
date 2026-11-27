@@ -83,11 +83,11 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v8 ----
+# ---- BEGIN ops-lib v9 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
-# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試覆寫它來模擬終端機。
+# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試取代它來模擬終端機。
 function Test-OpsTty {
     param([ValidateSet('In', 'Out')][string]$Stream = 'In')
     if ($Stream -eq 'In') { return -not [Console]::IsInputRedirected }
@@ -127,6 +127,24 @@ function Confirm-Ops {
     Write-Host "$Prompt [y/N] " -NoNewline
     $ans = [Console]::In.ReadLine()
     return ($null -ne $ans) -and ($ans -match '^(y|yes)$')
+}
+
+# 後果標籤的確認狀態：分派器進子命令前填入；預設為空，表示不要求確認（沒走新分派器的腳本照舊）。
+# OpsConsequenceTags 是目前子命令已排序的後果標籤文字；詞彙表與分類不在區段內，區段只吃這個結果。
+$script:OpsConsequenceTags = @(); $script:OpsCurrentCommand = ''; $script:OpsTagsConfirmed = $false
+
+# Confirm-OpsTags -Prompt [-Yes]：掛後果標籤的子命令用它確認；通過後 Invoke-OpsRun 才放行。
+# -Yes 不問就過；沒有 -Yes 又沒終端機就結束碼 2；提示以「這會<後果>。」開頭，預設 No（沿用 Confirm-Ops）。
+function Confirm-OpsTags {
+    param([Parameter(Mandatory)][string]$Prompt, [switch]$Yes)
+    if ($Yes) { $script:OpsTagsConfirmed = $true; return $true }
+    if (-not (Test-OpsTty -Stream In)) {
+        Stop-OpsScript -Code 2 -Title '需要終端機' -Fix '加上 -Yes 表示已確認，或在終端機中執行'
+    }
+    $head = ''
+    if ($script:OpsConsequenceTags.Count) { $head = '這會' + ($script:OpsConsequenceTags -join '、') + '。' }
+    if (Confirm-Ops "$head$Prompt") { $script:OpsTagsConfirmed = $true; return $true }
+    return $false
 }
 
 # Assert-OpsTty [-Fix]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就結束碼 2。
@@ -234,13 +252,18 @@ function Complete-OpsRun {
     exit 0
 }
 
-# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止。會改系統的動作都走它。
+# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止；後果標籤未確認則拒絕（結束碼 1）。會改系統的動作都走它。
 # 失敗一律丟例外（呼叫端用 try/catch 記帳）：外部程式的 $LASTEXITCODE 非 0 也算失敗，
 # 因為 $ErrorActionPreference = 'Stop' 管不到外部程式。
 function Invoke-OpsRun {
     param([Parameter(Mandatory)][string]$Display, [Parameter(Mandatory)][scriptblock]$Action)
     Write-OpsLine "+ $Display"
     if ($script:Cmdlet -and -not $script:Cmdlet.ShouldProcess($Display, 'Run')) { return }
+    # 後果標籤的子命令沒確認就不准動手；-WhatIf 已在上一行返回，不受限
+    if ($script:OpsConsequenceTags.Count -gt 0 -and -not $script:OpsTagsConfirmed) {
+        Stop-OpsScript -Code 1 -Title "子命令 $($script:OpsCurrentCommand) 掛後果標籤，未確認就要執行：$Display" `
+            -Fix '指令沒有執行；先呼叫 Confirm-OpsTags'
+    }
     $global:LASTEXITCODE = 0
     & $Action | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "指令結束碼 ${LASTEXITCODE}：$Display" }
