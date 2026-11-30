@@ -1,6 +1,6 @@
 # 0004：運維腳本的子命令掛封閉詞彙的子命令標籤，確認與提權檢查由標籤驅動
 
-Status: Proposed
+Status: Accepted
 
 ## 脈絡
 

@@ -1,6 +1,6 @@
 # 運維腳本骨架
 
-`skills/draft/ops-script/` 的 bash（`skeleton.sh`）與 PowerShell（`skeleton.ps1`）骨架，其 ops-lib v8 提供**逐步模式**與**繼續指令**：不熟專案的操作者可以逐個**步驟**讀說明、按 Enter 才往下跑；腳本沒做完就停下時，直接點名下一步要打的指令。寫運維腳本的人複製骨架取得這些行為，`scripts/manage.sh`／`manage.ps1` 只逐字同步 ops-lib 區段。續跑依系統狀態收斂、不做 `--from`。
+`skills/draft/ops-script/` 的 bash（`skeleton.sh`）與 PowerShell（`skeleton.ps1`）骨架，其 ops-lib v9 提供**逐步模式**與**繼續指令**：不熟專案的操作者可以逐個**步驟**讀說明、按 Enter 才往下跑；腳本沒做完就停下時，直接點名下一步要打的指令。寫運維腳本的人複製骨架取得這些行為，`scripts/manage.sh`／`manage.ps1` 只逐字同步 ops-lib 區段。續跑依系統狀態收斂、不做 `--from`。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
@@ -12,7 +12,7 @@ PR-OPS-04 — 停點只接受三種輸入：Enter 執行這一步；`a` 執行�
 PR-OPS-05 — 在停點按 `q`（或讀到輸入結束）時，先印總表，再點名停在哪一個步驟之前，然後以結束碼 1 結束。
 PR-OPS-06 — 帶 `--step` 但沒有終端機時，結束碼 2，訊息點名要拿掉 `--step`（PowerShell 為 `-Step`）；不執行任何步驟。
 PR-OPS-07 — `--step` 可與 `--dry-run`（PowerShell `-WhatIf`）、`-y`（PowerShell `-Yes`）並用。
-PR-OPS-08 — 逐步模式不改變**需確認**：帶 `[需確認]` 的子命令照常走 `confirm`（無人值守仍需 `-y`）。同一步驟若有確認，會先在 Enter 停點停一次，再在確認停一次；Enter 永遠不能代替 y。
+PR-OPS-08 — 逐步模式不改變確認：會確認的子命令照常確認（無人值守仍需 `-y`）。同一步驟若有確認，會先在 Enter 停點停一次，再在確認停一次；Enter 永遠不能代替 y。
 PR-OPS-09 — `--step` 由各子命令自己解析。`main` 只在唯一參數是 `--step` 時進入選單，並把 `--step` 轉交給選定的子命令。
 PR-OPS-10 — PowerShell 的停點由 ops-lib 自寫，不使用 `ShouldProcess`、`-Confirm` 或 `Set-PSDebug`。
 PR-OPS-11 — 在逐步模式按 `q` 或讀到輸入結束，以及任何模式下 `finish` 時有任一 fail，都要印出**繼續指令**。bash 的繼續指令走 stderr，stdout 的內容不變；PowerShell 走 `Write-OpsLine`（`Write-Host`，與 `[PASS]` 及總表同一條），成功輸出串流的內容不變。
@@ -20,16 +20,44 @@ PR-OPS-12 — 繼續指令依序組成：子命令名、操作者原本給的參
 PR-OPS-13 — 正常做完（沒有 fail，也沒有按 q）時，不印繼續指令。
 PR-OPS-14 — `SKILL.md`（bash）與 `POWERSHELL.md` 寫明以下規則：每個步驟都必須可重跑；耗時或不可重做的步驟要先查系統狀態，已完成就呼叫 `skip`；步驟說明選填，寫 1–3 行，內容回答「改什麼、重跑會怎樣、停在這裡系統是什麼狀態」。
 PR-OPS-15 — 骨架的 `hello` 示範至少有一個步驟帶說明行，並能以 `--step` 跑完。
-PR-OPS-16 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v8，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
+PR-OPS-16 — retired：由 PR-OPS-44 取代
 PR-OPS-17 — PR-OPS-01～13、18～20 在 `tests/` 下的骨架測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-18 — 從選單進入逐步模式（唯一參數是 `--step`／`-Step`）並選定子命令時，開跑前印的等價指令帶 `--step`（PowerShell `-Step`）。
 PR-OPS-19 — 繼續指令與選單等價指令同一種寫法：bash `→ <腳本名> <子命令> <參數...>`，PowerShell `-> <腳本名> <子命令> <參數...>`，腳本名與等價指令相同。
 PR-OPS-20 — `hello` 互動挑選目錄後，以 `resume_arg`／`Add-OpsResumeArg` 補登 `--pick <名稱,...>`（PowerShell `-Pick <名稱,...>`），所以它的繼續指令重跑時不再進多選器。
+PR-OPS-21 — 選單行的子命令標籤位在名稱之後、描述之前，以一對半形方括號包住、標籤間以一個空白分隔，形如 `export   [停機 提權] 匯出資料`。
+PR-OPS-22 — 選單印出的標籤依詞彙表順序排列：後果標籤在前（停機、重啟、覆寫、刪資料、斷線、計費、對外），前提標籤在後（提權、連網、跨機）。
+PR-OPS-23 — 子命令表中任一列有標籤時，其餘列補空白到全表最寬的標籤欄，各列描述起始欄位相同；全表都沒有標籤時不留標籤欄，名稱後直接接描述。
+PR-OPS-24 — bash 的 `--help` 印出的子命令列，標籤文字與選單上的一字不差。
+PR-OPS-25 — `TAGS.md` 列出十個標籤，每個寫明類別（後果或前提）、判準與英文對照；另列落選詞與理由。`SKILL.md` 與 `POWERSHELL.md` 以相對連結指向 `TAGS.md`，不重列十個詞的判準。
+PR-OPS-26 — ops-lib 提供 bash `confirm_tags "<提示>"`／PowerShell `Confirm-OpsTags`：帶 `-y`（PowerShell `-Yes`）時不提問、直接通過。
+PR-OPS-27 — `confirm_tags`／`Confirm-OpsTags` 在沒有 `-y` 且沒有終端機時，以結束碼 2 結束，訊息點名要加 `-y`（PowerShell `-Yes`）。
+PR-OPS-28 — `confirm_tags`／`Confirm-OpsTags` 在終端機上的提示以「這會<該子命令的後果標籤，以「、」分隔>。」開頭，接著是作者給的提示；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
+PR-OPS-29 — 掛後果標籤的子命令，尚未通過 `confirm_tags`／`Confirm-OpsTags` 就呼叫 `run`（PowerShell 對應的執行函式）時，指令不執行，以結束碼 1 結束，訊息點名子命令名與 `confirm_tags`（PowerShell `Confirm-OpsTags`）。
+PR-OPS-30 — `--dry-run`（PowerShell `-WhatIf`）時，`run` 不因未確認而拒絕，照常只印指令。
+PR-OPS-31 — 沒掛後果標籤的子命令（含只掛前提標籤的），`run` 不要求確認。
+PR-OPS-32 — `confirm`（PowerShell `Confirm-Ops`）仍供後果標籤以外的是非題使用，行為不變。
+PR-OPS-33 — bash：掛提權的子命令在 `EUID` 不為 0 時，進入子命令前以結束碼 2 結束，不執行任何步驟，並印出 `→ sudo <腳本名> <子命令> <參數...>`；從命令列與從選單進入皆同。
+PR-OPS-34 — PowerShell：掛提權的子命令在目前身分不是 Windows 系統管理員時，進入子命令前以結束碼 2 結束，不執行任何步驟，訊息說明要以系統管理員身分開啟 PowerShell，並印出 `-> <腳本名> <子命令> <參數...>`；從命令列與從選單進入皆同。
+PR-OPS-35 — 提權檢查不因 `--dry-run`（PowerShell `-WhatIf`）豁免。
+PR-OPS-36 — 提權檢查不提示輸入密碼，也不以 `sudo` 或提權方式重新執行腳本。
+PR-OPS-37 — 骨架有子命令 `clean`，標籤為刪資料：先列出 `hello` 建立、將被刪除的目錄，再呼叫 `confirm_tags`／`Confirm-OpsTags`，通過後經 `run` 刪除；`--dry-run`（`-WhatIf`）時只印指令、不刪除。
+PR-OPS-38 — 骨架測試鎖住每個子命令的標籤集合，空集合也算：`hello` 無標籤、`clean` 為刪資料。
+PR-OPS-39 — `manage.sh`／`manage.ps1` 的 `uninstall` 不確認；帶 `-y`（PowerShell `-Yes`）仍被接受，結果與不帶相同。
+PR-OPS-40 — `manage.*` 的測試鎖住每個子命令的標籤集合：`install`、`uninstall`、`status` 皆無標籤，選單不留標籤欄。
+PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修改子命令時對照 `TAGS.md` 逐一判斷，每個標籤附上觸發它的程式碼行，沒有就寫「無」，交人拍板；腳本的測試鎖住每個子命令的標籤集合，空集合也算。
+PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
+PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代後果標籤帶來的確認。
+PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v9，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
+PR-OPS-45 — PR-OPS-21～24、26～40、44、46 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
+PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、16、18～20，以及 PR-OPS-14 在 `SKILL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty。
-- `bash tests/scripts/test-ops-script-skeleton-ps.sh`（[28]，Windows CI 補跑 5.1 與 7）：PowerShell 的 PR-OPS-01～13、15、16、18～20，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬。
-- `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-OPS-16 的 `manage.*` 逐字同步。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35～38、44、46，以及 PR-OPS-14 在 `SKILL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root`。PR-OPS-24、33 只在 bash。
+- `bash tests/scripts/test-ops-script-skeleton-ps.sh`（[28]，Windows CI 補跑 5.1 與 7）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
+- `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-OPS-39、40，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量。
+- PR-OPS-25、41、42、43、47 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
 - 骨架沒有 `-y`／`-Yes` 參數，PR-OPS-07、08 的並用以 LIB 片段與「Enter 停點和確認互相獨立」驗證。

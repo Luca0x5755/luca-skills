@@ -2,7 +2,7 @@
 
 The PowerShell half of `/ops-script`. The bash rules in [SKILL.md](SKILL.md) hold here too (one script two ways in, exit codes, `--dry-run` as `-WhatIf`, ops-lib copied verbatim); this file carries only what differs.
 
-Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib v8 ----` and `# ---- END ops-lib ----` is copied verbatim, same sync rule and same version number as the bash block. The test seam is `SKELETON_LIB=1` (rename it per script), compared strictly against `"1"`; dot-sourcing without it is refused.
+Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib v9 ----` and `# ---- END ops-lib ----` is copied verbatim, same sync rule and same version number as the bash block. The test seam is `SKELETON_LIB=1` (rename it per script), compared strictly against `"1"`; dot-sourcing without it is refused.
 
 ## Rules
 
@@ -11,6 +11,8 @@ Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib
 **Runs on both Windows PowerShell 5.1 (`powershell.exe`) and PowerShell 7 (`pwsh`).** Stay inside the 5.1 language: no ternary, no `??`, no `&&`/`||` between pipelines, no `$PSStyle`. Verify on both — the parser (`[System.Management.Automation.Language.Parser]::ParseFile`), `-WhatIf`, and the no-terminal exit code.
 
 **Confirmation is hand-written, default No.** The built-in `-Confirm` prompt and `ShouldContinue` run on Enter; a destructive action must not. `Confirm-Ops` answers `$true` only for `y`/`yes`, and end of input is No. `SupportsShouldProcess` exists only to provide `-WhatIf`: `Invoke-OpsRun` prints the command, then asks `$PSCmdlet.ShouldProcess`. It also exposes `-Confirm`, which is that built-in prompt and not this project's confirmation path. `Invoke-OpsRun` discards the action's output (the screen shows the `+` line); an action whose output matters returns it through its own variable.
+
+**Subcommand tags follow [TAGS.md](TAGS.md); the rules in [SKILL.md](SKILL.md) hold, with these PowerShell forms.** Tags are the `Tags = @('...')` array on the `$SubCommands` row (`Tags = @()` when none), drawn from the vocabulary table `$TagVocab` that maps each word to its class and sits outside the ops-lib block with the subcommand table. A word outside it exits `1`, naming the word and subcommand. A subcommand with a consequence tag calls `Confirm-OpsTags -Prompt '...' -Yes:$Yes` before it changes anything; `Invoke-OpsRun` refuses to run (exit `1`, naming the subcommand and `Confirm-OpsTags`) when it was skipped, except under `-WhatIf`. Without `-Yes` and without a terminal it exits `2`. `Invoke-Clean` in the skeleton is the worked example. `提權` means Windows administrator only: `Invoke-OpsCommand` calls `Assert-OpsAdmin` before entering the subcommand, also under `-WhatIf`; a non-admin run exits `2`, says to open PowerShell as administrator and prints `-> <script> <subcommand> <args>`. It never triggers UAC or relaunches; identity is probed through `Test-OpsAdmin`, which tests override. Deciding the tags, the three-tags-per-row limit and migrating an old `[需確認]` row are the same as in SKILL.md.
 
 **Step mode (`-Step`) is hand-written too.** `Write-OpsStep Title [note lines...]` prints the notes and stops only when `$script:StepMode` is set; the script body binds `-Step` into it at start-up, as it does `$script:HasPick`, because functions cannot see the script's `$PSBoundParameters`. The stop accepts Enter, `a` (run the rest without stopping, notes still printed) and `q` or end of input (summary, then exit `1`); anything else asks again, and there is no skip. Without a terminal `-Step` exits `2` before any step runs. It combines with `-WhatIf` and never replaces `Confirm-Ops`. Do not build the stop on `ShouldProcess`, `-Confirm` or `Set-PSDebug`: under `-NonInteractive` `ShouldProcess` throws at every step while the script still exits `0`, and `Set-PSDebug -Step` stops per line.
 
@@ -50,7 +52,7 @@ Colour uses `-ForegroundColor`, never ANSI escapes (5.1's console may not render
 | `select_one` | `Select-OpsOne` (cancel = no output; test with `@(...).Count`) |
 | `pick_one_by_name` | `Resolve-OpsPickOne -Flag -Raw -Items` |
 | `run` | `Invoke-OpsRun -Display -Action` (throws on failure; the caller records it with `try`/`catch`) |
-| `CONFIRM_MARK`, `CONFIRM_PAD`, `[需確認]` opening a `#/` description | `$ConfirmMark`, `$ConfirmPad`, `Confirm = $true` on the `$SubCommands` row (read it as `$row['Confirm']`: under StrictMode `.Confirm` throws on rows without the key) |
+| `confirm_tags`, `tag_cell`, `_is_root` | `Confirm-OpsTags`, `Format-OpsTagCol`, `Test-OpsAdmin` (tags as `Tags = @(...)` on the `$SubCommands` row; read it as `$row['Tags']`: under StrictMode `.Tags` throws on rows without the key) |
 
 ## Verifying what you wrote
 
