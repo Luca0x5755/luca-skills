@@ -56,7 +56,7 @@ PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令�
 ## 驗證
 
 - `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35～38、44、46，以及 PR-OPS-14 在 `SKILL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root`。PR-OPS-24、33 只在 bash。
-- `bash tests/scripts/test-ops-script-skeleton-ps.sh`（[28]，Windows CI 補跑 5.1 與 7）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
+- `bash tests/scripts/test-ops-script-skeleton-ps.sh`（[28]，只由 Windows CI 跑，5.1 與 7 各一輪）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-OPS-39、40，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量。
 - PR-OPS-25、41、42、43、47 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
