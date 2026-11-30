@@ -4,6 +4,7 @@
 # 這裡只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘（[20] 強制）。
 # 行為測試住在 tests/test-tooling.sh — 編號共用：[8]、[11] 是 hook 與安裝器測試，
 # [25]–[28] 是 [12]、[13]、[23]、[24] 的測試；這裡留空號，[23]、[24] 沒有靜態部分。
+# [28] 是 PowerShell 測試，只由 CI 的 Windows job 跑。
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -206,20 +207,23 @@ else
   git symbolic-ref --short -q HEAD | grep -qiF -e "$terms" && err "分支名含私有名單詞 — 換一個一般化的分支名"
 fi
 
-echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試、Windows CI 補跑 PowerShell 骨架測試"
+echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試；PowerShell 測試只在 Windows CI 跑"
 [ -f tests/test-tooling.sh ] || err "tests/test-tooling.sh 不存在 — [8]、[11]、[25]–[28] 會沒人跑"
 grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workflows/check.yml 2>/dev/null \
   || err ".github/workflows/check.yml 沒有呼叫 tests/test-tooling.sh — 行為測試會靜默停跑"
 # check.sh 只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘
 grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/      /' | grep . \
   && err "scripts/check.sh 呼叫了行為測試（見上）— 搬進 tests/test-tooling.sh"
-for t in test-issues-check test-truth-map-check test-ops-script-skeleton test-ops-script-skeleton-ps; do
+for t in test-issues-check test-truth-map-check test-ops-script-skeleton; do
   grep -qE "^[[:space:]]*run_test $t\$" tests/test-tooling.sh 2>/dev/null \
     || err "tests/test-tooling.sh 沒有呼叫 tests/scripts/$t.sh — 這個測試會沒人跑"
 done
-# ubuntu 沒有 Windows PowerShell 5.1，只有 Windows job 驗得到它
+# test-tooling.sh 在 Linux 跑，PowerShell 測試只在 Windows 跑：Linux 上的 pwsh 碰不到 Windows 專屬的 API，會誤紅
+grep -nE 'pwsh|powershell|\.ps1|skeleton-ps' tests/test-tooling.sh | grep -vE '^[0-9]+:[[:space:]]*#' | sed 's/^/      /' | grep . \
+  && err "tests/test-tooling.sh 跑了 PowerShell（見上）— PowerShell 測試只放 .github/workflows/check.yml 的 Windows job"
+# Windows job 是 PowerShell 測試唯一的家，也是唯一同時有 5.1 與 7 的地方
 grep -qF 'test-ops-script-skeleton-ps.sh' .github/workflows/check.yml 2>/dev/null \
-  || err ".github/workflows/check.yml 的 Windows job 沒有跑 test-ops-script-skeleton-ps.sh — 5.1 路徑會沒人驗證"
+  || err ".github/workflows/check.yml 的 Windows job 沒有跑 test-ops-script-skeleton-ps.sh — PowerShell 骨架會沒人驗證"
 
 echo "[21] README 錨點：README 內部與 repo 內 .md 連進 README.md#… 的連結，都對得到標題"
 # 錨點規則仿 github-slugger（GitHub 實際渲染結果已核對）：小寫、刪標點／符號／分隔字元（保留 - 與空白）、空白換 -、重名加 -1、-2…

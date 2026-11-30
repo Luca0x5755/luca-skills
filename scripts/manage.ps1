@@ -18,14 +18,14 @@ draft 也連 —— 桶的分界是「對外發佈與否」，不是「本機能
 .PARAMETER Command
 install、uninstall、status，或直接給代理名稱（claude、copilot、codex）。
   install：順手清掉已封存或改名的過期連結；支援 -WhatIf。
-  uninstall：只移除本 repo 建立的連結，不碰外來技能；支援 -WhatIf，無終端機時要 -Yes。
+  uninstall：只移除本 repo 建立的連結，不碰外來技能；支援 -WhatIf；-Yes 接受但不再有作用（相容舊的無人值守呼叫）。
   status：唯讀；有缺漏、斷鏈、過期或同名衝突時結束碼 1。
 
 .PARAMETER Agent
 要處理的代理，可多個、可重複（重複只處理一次）。省略時有終端機就詢問，沒有終端機結束碼 2。
 
 .PARAMETER Yes
-uninstall 免互動確認（無終端機時必須給）。
+接受但不再有作用：uninstall 不再確認，保留旗標是讓既有的無人值守呼叫不報錯。
 
 .PARAMETER Help
 顯示這份說明。
@@ -83,11 +83,11 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v8 ----
+# ---- BEGIN ops-lib v9 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
-# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試覆寫它來模擬終端機。
+# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試取代它來模擬終端機。
 function Test-OpsTty {
     param([ValidateSet('In', 'Out')][string]$Stream = 'In')
     if ($Stream -eq 'In') { return -not [Console]::IsInputRedirected }
@@ -127,6 +127,24 @@ function Confirm-Ops {
     Write-Host "$Prompt [y/N] " -NoNewline
     $ans = [Console]::In.ReadLine()
     return ($null -ne $ans) -and ($ans -match '^(y|yes)$')
+}
+
+# 後果標籤的確認狀態：分派器進子命令前填入；預設為空，表示不要求確認（沒走新分派器的腳本照舊）。
+# OpsConsequenceTags 是目前子命令已排序的後果標籤文字；詞彙表與分類不在區段內，區段只吃這個結果。
+$script:OpsConsequenceTags = @(); $script:OpsCurrentCommand = ''; $script:OpsTagsConfirmed = $false
+
+# Confirm-OpsTags -Prompt [-Yes]：掛後果標籤的子命令用它確認；通過後 Invoke-OpsRun 才放行。
+# -Yes 不問就過；沒有 -Yes 又沒終端機就結束碼 2；提示以「這會<後果>。」開頭，預設 No（沿用 Confirm-Ops）。
+function Confirm-OpsTags {
+    param([Parameter(Mandatory)][string]$Prompt, [switch]$Yes)
+    if ($Yes) { $script:OpsTagsConfirmed = $true; return $true }
+    if (-not (Test-OpsTty -Stream In)) {
+        Stop-OpsScript -Code 2 -Title '需要終端機' -Fix '加上 -Yes 表示已確認，或在終端機中執行'
+    }
+    $head = ''
+    if ($script:OpsConsequenceTags.Count) { $head = '這會' + ($script:OpsConsequenceTags -join '、') + '。' }
+    if (Confirm-Ops "$head$Prompt") { $script:OpsTagsConfirmed = $true; return $true }
+    return $false
 }
 
 # Assert-OpsTty [-Fix]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就結束碼 2。
@@ -234,13 +252,18 @@ function Complete-OpsRun {
     exit 0
 }
 
-# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止。會改系統的動作都走它。
+# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止；後果標籤未確認則拒絕（結束碼 1）。會改系統的動作都走它。
 # 失敗一律丟例外（呼叫端用 try/catch 記帳）：外部程式的 $LASTEXITCODE 非 0 也算失敗，
 # 因為 $ErrorActionPreference = 'Stop' 管不到外部程式。
 function Invoke-OpsRun {
     param([Parameter(Mandatory)][string]$Display, [Parameter(Mandatory)][scriptblock]$Action)
     Write-OpsLine "+ $Display"
     if ($script:Cmdlet -and -not $script:Cmdlet.ShouldProcess($Display, 'Run')) { return }
+    # 後果標籤的子命令沒確認就不准動手；-WhatIf 已在上一行返回，不受限
+    if ($script:OpsConsequenceTags.Count -gt 0 -and -not $script:OpsTagsConfirmed) {
+        Stop-OpsScript -Code 1 -Title "子命令 $($script:OpsCurrentCommand) 掛後果標籤，未確認就要執行：$Display" `
+            -Fix '指令沒有執行；先呼叫 Confirm-OpsTags'
+    }
     $global:LASTEXITCODE = 0
     & $Action | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "指令結束碼 ${LASTEXITCODE}：$Display" }
@@ -500,23 +523,8 @@ function Uninstall-Agent {
     }
 }
 
-# 刪東西前的最後一道門：互動時問一次（預設 No），沒有終端機就必須帶 -Yes；-WhatIf 什麼都不會刪，免問。
-function Confirm-Uninstall {
-    param([string[]]$Agents)
-    $total = 0
-    foreach ($a in $Agents) { $total += @(Get-OwnedLink $Dests[$a]).Count }
-    if ($total -eq 0 -or $Yes -or $WhatIfPreference) { return }
-    if (-not (Test-OpsTty -Stream In)) {
-        Stop-OpsScript -Code 2 -Title '移除需要確認' -Fix "沒有終端機時請加 -Yes（先用 -WhatIf 看會移除什麼）"
-    }
-    if (-not (Confirm-Ops "將移除 $($Agents -join ', ') 的 $total 個本 repo 連結。繼續？")) {
-        Stop-OpsScript -Title '已取消' -Fix '沒有移除任何連結'
-    }
-}
-
 function Invoke-Uninstall {
     $agents = @(Resolve-Agent 'uninstall' '移除')
-    Confirm-Uninstall $agents
     foreach ($a in $agents) { Uninstall-Agent $a }
     Complete-OpsRun
 }
@@ -565,10 +573,30 @@ function Invoke-Status {
 
 # 子命令表：選單、用法與分派都讀它。Fn 是處理函式；Verb 是選代理時的動詞。
 # 新增子命令 = 加一列 + 一個函式 + ValidateSet 補一個值。
+# Tags 從 $TagVocab 挑；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
 $SubCommands = [ordered]@{
-    install   = @{ Desc = '把技能連進代理目錄'; Fn = 'Invoke-Install'; Verb = '安裝' }
-    uninstall = @{ Desc = '移除本 repo 建的連結'; Fn = 'Invoke-Uninstall'; Verb = '移除'; Confirm = $true }
-    status    = @{ Desc = '唯讀檢查連結狀態'; Fn = 'Invoke-Status'; Verb = '檢查' }
+    install   = @{ Desc = '把技能連進代理目錄'; Fn = 'Invoke-Install'; Verb = '安裝'; Tags = @() }
+    uninstall = @{ Desc = '移除本 repo 建的連結'; Fn = 'Invoke-Uninstall'; Verb = '移除'; Tags = @() }
+    status    = @{ Desc = '唯讀檢查連結狀態'; Fn = 'Invoke-Status'; Verb = '檢查'; Tags = @() }
+}
+
+# 標籤詞彙表：顯示文字對類別；表序即選單的排列順序（後果在前、前提在後）。翻譯時與子命令列一起改。
+$TagVocab = [ordered]@{
+    '停機' = '後果'; '重啟' = '後果'; '覆寫' = '後果'; '刪資料' = '後果'; '斷線' = '後果'; '計費' = '後果'; '對外' = '後果'
+    '提權' = '前提'; '連網' = '前提'; '跨機' = '前提'
+}
+
+# Get-OpsRowTags：回傳子命令的標籤，依詞彙表排序；表外的詞是腳本錯誤，點名詞與子命令後結束碼 1。
+function Get-OpsRowTags {
+    param([string]$Name)
+    $tags = @($SubCommands[$Name]['Tags'] | Where-Object { $_ })
+    foreach ($tag in $tags) {
+        if (-not $TagVocab.Contains($tag)) {
+            Stop-OpsScript -Code 1 -Title "子命令 $Name 的標籤不在詞彙表：$tag" -Fix '只能用 $TagVocab 列出的詞'
+        }
+    }
+    $order = @($TagVocab.Keys)
+    @($tags | Sort-Object { $order.IndexOf($_) })
 }
 
 # -Detailed：參數說明與範例都印，但不印每個參數的 Required／Position 等欄位
@@ -628,34 +656,69 @@ function Invoke-Install {
     Complete-OpsRun
 }
 
+# 身分探針：目前是不是 Windows 系統管理員。包成函式讓測試覆寫（比照 Test-OpsTty）；只支援 Windows。
+function Test-OpsAdmin {
+    ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Assert-OpsAdmin：目前子命令掛了「提權」且不是管理員就結束碼 2，什麼都還沒做。
+# 不觸發 UAC、不重新啟動：只印等價指令，由操作者自己開系統管理員的 PowerShell。-WhatIf 不豁免。
+function Assert-OpsAdmin {
+    param([string]$Name, [string[]]$Tags)
+    if ($Tags -cnotcontains '提權') { return }
+    if (Test-OpsAdmin) { return }
+    Write-OpsLine "✗ 子命令 $Name 需要系統管理員權限" -Color Red
+    Write-Host '    請以系統管理員身分開啟 PowerShell，再執行：'
+    Write-OpsResume
+    exit 2
+}
+
 function Invoke-OpsCommand {
     param([string]$Name)
     if (-not $SubCommands.Contains($Name)) { Stop-OpsUsage "未知子命令：$Name" '用 -Help 查看可用的子命令' }
+    $tags = @(Get-OpsRowTags $Name)
+    $script:OpsConsequenceTags = @($tags | Where-Object { $TagVocab[$_] -eq '後果' })
+    $script:OpsCurrentCommand = $Name
+    $script:OpsTagsConfirmed = $false
+    Set-OpsRunCommand -Script $ScriptName -Name $Name -Bound $script:BoundArgs
+    Assert-OpsAdmin -Name $Name -Tags $tags
     & $SubCommands[$Name].Fn
 }
 
-# 需確認欄：Confirm 為真的列印 $ConfirmMark；任一列有時其餘列補同寬空白，全表都沒有就不留欄。
-$ConfirmMark = '[需確認] '
-$ConfirmPad = ' ' * 9  # 與 $ConfirmMark 同寬：中文一字 2 欄
+# 標籤欄：[標籤 標籤]；任一列有標籤時其餘列補空白到最寬的標籤欄，全表都沒有就不留欄。
+# 顯示寬度：中日韓字元算 2 欄，其餘算 1 欄（近似值，夠用於補空白）。
+function Get-OpsDisplayWidth {
+    param([string]$Text)
+    $w = 0
+    foreach ($c in $Text.ToCharArray()) { $w += if ([int]$c -ge 0x1100) { 2 } else { 1 } }
+    $w
+}
+
+function Format-OpsTagCol {
+    param([string[]]$Tags = @())
+    if ($Tags.Count -eq 0) { return '' }
+    '[' + ($Tags -join ' ') + ']'
+}
 
 function Format-OpsMenuDesc {
-    param([hashtable]$Row, [string]$Pad)
-    # 用索引不用 .Confirm：StrictMode 下沒有這個鍵的列存取屬性會丟錯，索引則回 $null
-    if ($Row['Confirm']) { return $ConfirmMark + $Row.Desc }
-    $Pad + $Row.Desc
+    param([string]$Col, [int]$Width, [string]$Desc)
+    if ($Width -eq 0) { return $Desc }
+    $Col + (' ' * ($Width - (Get-OpsDisplayWidth $Col))) + ' ' + $Desc
 }
 
-# 選單：選動作是一次 Select-OpsOne，選了就進該動作（再選代理）；取消結束碼 1。
+# 選單：選動作是一次 Select-OpsOne，選了就進該動作（再選代理，等價指令在選完代理後印）；取消結束碼 1。
 function Invoke-OpsMenu {
     $names = @($SubCommands.Keys)
-    $pad = if (@($SubCommands.Values | Where-Object { $_['Confirm'] }).Count) { $ConfirmPad } else { '' }
-    $script:FromMenu = $true
-    $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc $SubCommands[$_] $pad) })
+    $cols = @{}
+    foreach ($n in $names) { $cols[$n] = Format-OpsTagCol -Tags @(Get-OpsRowTags $n) }  # 表外的詞在此結束碼 1
+    $width = 0
+    foreach ($n in $names) { $width = [Math]::Max($width, (Get-OpsDisplayWidth $cols[$n])) }
+    $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc -Col $cols[$_] -Width $width -Desc $SubCommands[$_].Desc) })
     $idx = @(Select-OpsOne -Title '要做什麼？' -Items $items)
     if ($idx.Count -eq 0) { exit 1 }
+    $script:FromMenu = $true
     Invoke-OpsCommand $names[$idx[0] - 1]
 }
-
 function Invoke-Main {
     if ($Help) { Write-Usage; exit 0 }
     $name = $Command

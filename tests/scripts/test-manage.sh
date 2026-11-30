@@ -92,9 +92,10 @@ has() { [[ "$1" == *"$2"* ]]; }
 check has "$screen" '要做什麼？（q 取消）' '選單應有標題行「要做什麼？（q 取消）」'
 check has "$screen" '輸入編號：' '選單的輸入行應是「輸入編號：」'
 check eq "$(awk '/選擇編號/' <<<"$screen")" "" '選單不該再印「選擇編號」'
-# 選單行＝「  N) 名稱<空白>」＋需確認欄（[需確認] 或同寬空白）＋描述
-ROW_RE='^( *[0-9]+\) [a-z0-9-]+ +)(\[需確認\] )?(.*)$'
+# 選單行＝「  N) 名稱<空白>」＋描述；三個子命令都沒有標籤，不留標籤欄
+ROW_RE='^( *[0-9]+\) [a-z0-9-]+ +)(.*)$'
 BRACKET_RE='（|\(|\['
+no_tag_cell() { [[ -n "$1" && "$1" != *'['* ]]; }
 no_bracket() { ! [[ "$1" =~ $BRACKET_RE ]]; }
 row_parses() { [[ "$1" =~ $ROW_RE ]]; }
 starts=""
@@ -105,18 +106,27 @@ while IFS= read -r line; do
   check row_parses "$line" "選單行無法解析：$line"
   [[ "$line" =~ $ROW_RE ]]
   # 先存起來：後面的 =~ 會覆寫 BASH_REMATCH
-  prefix="${BASH_REMATCH[1]}${BASH_REMATCH[2]}" desc="${BASH_REMATCH[3]}"
+  prefix="${BASH_REMATCH[1]}" desc="${BASH_REMATCH[2]}"
   check no_bracket "$desc" "描述欄不該有括號：$line"
   starts+="$(disp_width "$prefix")"$'\n'
 done <<<"$out"
 check eq "$(printf '%s' "$starts" | sort -u | awk 'END { print NR }')" 1 "各列描述起始欄位應相同，實得 ${starts//$'\n'/ }"
-# 要確認的子命令集合由下方行為測試證明：uninstall 無終端機沒帶 -y 結束碼 2、install 不問
-# 用 awk 不用 grep：沒有任何一列帶標記時 grep 回 1，pipefail 會讓整支測試無聲中止
-marked="$(printf '%s\n' "$out" | awk 'index($0, "[需確認]") { print $2 }' | paste -sd, -)"
-check eq "$marked" uninstall "標 [需確認] 的子命令應恰為 uninstall，實得「$marked」"
+# 每個子命令各鎖一次：名稱後面直接接描述、沒有標籤（失敗訊息點名子命令）
+for sub in install uninstall status; do
+  row="$(printf '%s
+' "$out" | awk -v n="$sub" '$2 == n')"
+  check no_tag_cell "$row" "$sub 的選單列不該有標籤欄：$row"
+done
 m --help
 check has "$out" '--dry-run    只印將移除的連結' '--help 應仍說明 uninstall 的 --dry-run'
-check has "$out" '-y, --yes    免互動確認' '--help 應仍說明 uninstall 的 -y'
+check has "$out" '-y, --yes    接受但不再有作用' '--help 應仍說明 uninstall 的 -y'
+sub_rows="$(printf '%s
+' "$out" | awk '/^#?  +(install|uninstall|status) /')"
+check no_tag_cell "$sub_rows" '--help 的子命令表不該有標籤'
+# 舊的確認機制整套拿掉：兩支腳本都不得留下殘字
+for w in '[需確認]' CONFIRM_MARK CONFIRM_PAD confirm_uninstall; do
+  ! grep -qF -- "$w" "$script" || { echo "✗ manage.sh 仍有 $w" >&2; exit 1; }
+done
 check has "$out" '結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤' '--help 應寫出結束碼'
 m install --bogus
 check has "$out" 'install 未知的參數：--bogus' '未知參數的訊息應用「未知」'
@@ -246,15 +256,15 @@ check eq "$rc" 0 '遇到外來同名技能時 uninstall 失敗'
 [ -f "$(skill_path claude)/sentinel.txt" ] || { echo '✗ uninstall 刪了外來同名技能' >&2; exit 1; }
 [ ! -L "$(skill_path claude tdd)" ] || { echo '✗ uninstall 留下其他本 repo 連結' >&2; exit 1; }
 
-echo 'uninstall without a terminal needs -y; --dry-run changes nothing'
+echo 'uninstall never asks: without a terminal and without -y it just removes; --dry-run changes nothing'
 reset_home
 m install codex
-m uninstall codex
-check eq "$rc" 2 '沒有終端機又沒有 -y，uninstall 應結束碼 2'
-check linked codex '沒有 -y 的 uninstall 動了連結'
 m uninstall codex --dry-run
 check eq "$rc" 0 'uninstall --dry-run 失敗'
 check linked codex 'uninstall --dry-run 動了連結'
+m uninstall codex
+check eq "$rc" 0 '沒有 -y 的 uninstall 應直接完成'
+! linked codex || { echo '✗ 沒有 -y 的 uninstall 沒移除連結' >&2; exit 1; }
 
 echo 'uninstall on an agent that was never installed succeeds quietly'
 m uninstall copilot -y
@@ -341,18 +351,16 @@ t '1\n\n'
 check eq "$rc" 1 '什麼都沒選就確定應結束碼 1'
 [ ! -e "$test_home/.claude/skills" ] || { echo '✗ 沒選卻安裝了技能' >&2; exit 1; }
 
-echo 'interactive: uninstall asks once, default No'
+echo 'interactive: uninstall from the menu completes without any confirmation input'
 reset_home
 m install copilot
-t '2\n2\n\n\n'
-check eq "$rc" 1 '空答案應取消 uninstall'
-check linked copilot '空答案後連結不見了'
-t '2\n2\n\nn\n'
-check eq "$rc" 1 '回答 n 應取消 uninstall'
-check linked copilot '回答 n 後連結不見了'
-t '2\n2\n\ny\n'
-check eq "$rc" 0 '回答 y 應執行 uninstall'
-[ ! -L "$(skill_path copilot)" ] || { echo '✗ 回答 y 後連結還在' >&2; exit 1; }
+t '2
+2
+
+'
+check eq "$rc" 0 '選單 uninstall 不給任何確認輸入也應完成'
+[ ! -L "$(skill_path copilot)" ] || { echo '✗ 選單 uninstall 後連結還在' >&2; exit 1; }
+check eq "$(count_lines '繼續？')" 0 'uninstall 仍在提問'
 
 echo 'interactive: status from the menu is read only'
 t '3\n2\n\n'

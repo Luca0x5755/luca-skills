@@ -10,12 +10,16 @@
 .PARAMETER Command
 子命令。不給且有終端機時進入選單；不給且沒有終端機時印用法並結束碼 2。
   hello：支援 -WhatIf，只印將執行的指令，什麼都不改。
+  clean：刪除 hello 建立的目錄；先列出將刪的目錄再確認，沒有終端機時要 -Yes；支援 -WhatIf。
 
 .PARAMETER Pick
 hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 
 .PARAMETER Step
 逐步模式：每個步驟前印標題與說明並停下，Enter 執行、a 之後不再停、q 離開。需要終端機。可與 -WhatIf 並用。
+
+.PARAMETER Yes
+略過確認：掛後果標籤的子命令（如 clean）不再詢問；沒有終端機時必須帶它。
 
 .PARAMETER Help
 顯示這份說明。
@@ -31,12 +35,19 @@ hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 .EXAMPLE
 ./skeleton.ps1 hello -Step
 逐步執行：每個步驟前停下，讀完說明再按 Enter。
+
+.EXAMPLE
+./skeleton.ps1 clean -Yes
+刪除 hello 建立的目錄，不詢問（排程與 CI 用）。
 #>
 
 # 運維腳本骨架。上方說明區塊給操作者（-Help 印它），維護者筆記寫在這裡的註解。
 # 與 #> 之間要空一行：緊接的註解會被 Get-Help 併進最後一個 .EXAMPLE。
 # 複製後改名，替換 hello 示範，其餘照結構擴充。
 #   - 子命令表是下方的 $SubCommands；ValidateSet 必須是字面值，所以要與它同步（測試會比對）。
+#   - 子命令標籤（Tags）從 $TagVocab 挑，詞彙表與分類在 ops-lib 區段外、與子命令表同屬各腳本；
+#     分派器把目前子命令的後果標籤交給 ops-lib（$script:OpsConsequenceTags），確認與 Invoke-OpsRun 的防護只看那個結果。
+#     掛「提權」的子命令由分派器在進入前檢查身分（Test-OpsAdmin，區段外、測試可覆寫）：不是管理員就結束碼 2 並印等價指令，不觸發 UAC、不重新啟動。
 #   - ops-lib 區段逐字複製、不准手改；要改就改本骨架並升版號，再同步回各腳本。
 #   - 測試接縫：環境變數 SKELETON_LIB=1，只定義函式、不跑主流程。複製後把變數名改成 <腳本名>_LIB，三處一起改。
 #   - 本檔必須存成 UTF-8 with BOM：沒有 BOM 的非 ASCII 腳本在 Windows PowerShell 5.1 的 ANSI 碼頁上會解析失敗。
@@ -48,12 +59,14 @@ hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('hello')]
+    [ValidateSet('hello', 'clean')]
     [string]$Command,
 
     [string[]]$Pick,
 
     [switch]$Step,
+
+    [switch]$Yes,
 
     [switch]$Help
 )
@@ -69,11 +82,11 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:SKELETON_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v8 ----
+# ---- BEGIN ops-lib v9 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
-# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試覆寫它來模擬終端機。
+# 終端機探針：全區段唯一碰 IsInputRedirected／IsOutputRedirected 的地方，測試取代它來模擬終端機。
 function Test-OpsTty {
     param([ValidateSet('In', 'Out')][string]$Stream = 'In')
     if ($Stream -eq 'In') { return -not [Console]::IsInputRedirected }
@@ -113,6 +126,24 @@ function Confirm-Ops {
     Write-Host "$Prompt [y/N] " -NoNewline
     $ans = [Console]::In.ReadLine()
     return ($null -ne $ans) -and ($ans -match '^(y|yes)$')
+}
+
+# 後果標籤的確認狀態：分派器進子命令前填入；預設為空，表示不要求確認（沒走新分派器的腳本照舊）。
+# OpsConsequenceTags 是目前子命令已排序的後果標籤文字；詞彙表與分類不在區段內，區段只吃這個結果。
+$script:OpsConsequenceTags = @(); $script:OpsCurrentCommand = ''; $script:OpsTagsConfirmed = $false
+
+# Confirm-OpsTags -Prompt [-Yes]：掛後果標籤的子命令用它確認；通過後 Invoke-OpsRun 才放行。
+# -Yes 不問就過；沒有 -Yes 又沒終端機就結束碼 2；提示以「這會<後果>。」開頭，預設 No（沿用 Confirm-Ops）。
+function Confirm-OpsTags {
+    param([Parameter(Mandatory)][string]$Prompt, [switch]$Yes)
+    if ($Yes) { $script:OpsTagsConfirmed = $true; return $true }
+    if (-not (Test-OpsTty -Stream In)) {
+        Stop-OpsScript -Code 2 -Title '需要終端機' -Fix '加上 -Yes 表示已確認，或在終端機中執行'
+    }
+    $head = ''
+    if ($script:OpsConsequenceTags.Count) { $head = '這會' + ($script:OpsConsequenceTags -join '、') + '。' }
+    if (Confirm-Ops "$head$Prompt") { $script:OpsTagsConfirmed = $true; return $true }
+    return $false
 }
 
 # Assert-OpsTty [-Fix]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就結束碼 2。
@@ -220,13 +251,18 @@ function Complete-OpsRun {
     exit 0
 }
 
-# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止。會改系統的動作都走它。
+# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止；後果標籤未確認則拒絕（結束碼 1）。會改系統的動作都走它。
 # 失敗一律丟例外（呼叫端用 try/catch 記帳）：外部程式的 $LASTEXITCODE 非 0 也算失敗，
 # 因為 $ErrorActionPreference = 'Stop' 管不到外部程式。
 function Invoke-OpsRun {
     param([Parameter(Mandatory)][string]$Display, [Parameter(Mandatory)][scriptblock]$Action)
     Write-OpsLine "+ $Display"
     if ($script:Cmdlet -and -not $script:Cmdlet.ShouldProcess($Display, 'Run')) { return }
+    # 後果標籤的子命令沒確認就不准動手；-WhatIf 已在上一行返回，不受限
+    if ($script:OpsConsequenceTags.Count -gt 0 -and -not $script:OpsTagsConfirmed) {
+        Stop-OpsScript -Code 1 -Title "子命令 $($script:OpsCurrentCommand) 掛後果標籤，未確認就要執行：$Display" `
+            -Fix '指令沒有執行；先呼叫 Confirm-OpsTags'
+    }
     $global:LASTEXITCODE = 0
     & $Action | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "指令結束碼 ${LASTEXITCODE}：$Display" }
@@ -333,8 +369,29 @@ $SelfPath = $PSCommandPath
 $ScriptName = Split-Path -Leaf $SelfPath
 
 # 子命令表：選單與分派都讀它。Fn 是處理函式；新增子命令 = 加一列 + 一個函式 + ValidateSet 補一個值。
+# Tags 從 $TagVocab 挑（顯示文字，每行最多三個）；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
 $SubCommands = [ordered]@{
-    hello = @{ Desc = '示範：挑選並建立目錄'; Fn = 'Invoke-Hello' }
+    hello = @{ Desc = '示範：挑選並建立目錄'; Fn = 'Invoke-Hello'; Tags = @() }
+    clean = @{ Desc = '示範：刪除 hello 建立的目錄'; Fn = 'Invoke-Clean'; Tags = @('刪資料') }
+}
+
+# 標籤詞彙表：顯示文字對類別；表序即選單的排列順序（後果在前、前提在後）。翻譯時與子命令列一起改。
+$TagVocab = [ordered]@{
+    '停機' = '後果'; '重啟' = '後果'; '覆寫' = '後果'; '刪資料' = '後果'; '斷線' = '後果'; '計費' = '後果'; '對外' = '後果'
+    '提權' = '前提'; '連網' = '前提'; '跨機' = '前提'
+}
+
+# Get-OpsRowTags：回傳子命令的標籤，依詞彙表排序；表外的詞是腳本錯誤，點名詞與子命令後結束碼 1。
+function Get-OpsRowTags {
+    param([string]$Name)
+    $tags = @($SubCommands[$Name]['Tags'] | Where-Object { $_ })
+    foreach ($tag in $tags) {
+        if (-not $TagVocab.Contains($tag)) {
+            Stop-OpsScript -Code 1 -Title "子命令 $Name 的標籤不在詞彙表：$tag" -Fix '只能用 $TagVocab 列出的詞'
+        }
+    }
+    $order = @($TagVocab.Keys)
+    @($tags | Sort-Object { $order.IndexOf($_) })
 }
 
 # -Detailed：參數說明與範例都印，但不印每個參數的 Required／Position 等欄位
@@ -347,29 +404,64 @@ function Stop-OpsUsage {
     Stop-OpsScript -Code 2 -Title $Title -Fix $Fix
 }
 
+# 身分探針：目前是不是 Windows 系統管理員。包成函式讓測試覆寫（比照 Test-OpsTty）；只支援 Windows。
+function Test-OpsAdmin {
+    ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Assert-OpsAdmin：目前子命令掛了「提權」且不是管理員就結束碼 2，什麼都還沒做。
+# 不觸發 UAC、不重新啟動：只印等價指令，由操作者自己開系統管理員的 PowerShell。-WhatIf 不豁免。
+function Assert-OpsAdmin {
+    param([string]$Name, [string[]]$Tags)
+    if ($Tags -cnotcontains '提權') { return }
+    if (Test-OpsAdmin) { return }
+    Write-OpsLine "✗ 子命令 $Name 需要系統管理員權限" -Color Red
+    Write-Host '    請以系統管理員身分開啟 PowerShell，再執行：'
+    Write-OpsResume
+    exit 2
+}
+
 function Invoke-OpsCommand {
     param([string]$Name)
     if (-not $SubCommands.Contains($Name)) { Stop-OpsUsage "未知子命令：$Name" '用 -Help 查看可用的子命令' }
+    $tags = @(Get-OpsRowTags $Name)
+    $script:OpsConsequenceTags = @($tags | Where-Object { $TagVocab[$_] -eq '後果' })
+    $script:OpsCurrentCommand = $Name
+    $script:OpsTagsConfirmed = $false
     Set-OpsRunCommand -Script $ScriptName -Name $Name -Bound $script:BoundArgs
+    Assert-OpsAdmin -Name $Name -Tags $tags
     & $SubCommands[$Name].Fn
 }
 
-# 需確認欄：Confirm 為真的列印 $ConfirmMark；任一列有時其餘列補同寬空白，全表都沒有就不留欄。
-$ConfirmMark = '[需確認] '
-$ConfirmPad = ' ' * 9  # 與 $ConfirmMark 同寬：中文一字 2 欄
+# 標籤欄：[標籤 標籤]；任一列有標籤時其餘列補空白到最寬的標籤欄，全表都沒有就不留欄。
+# 顯示寬度：中日韓字元算 2 欄，其餘算 1 欄（近似值，夠用於補空白）。
+function Get-OpsDisplayWidth {
+    param([string]$Text)
+    $w = 0
+    foreach ($c in $Text.ToCharArray()) { $w += if ([int]$c -ge 0x1100) { 2 } else { 1 } }
+    $w
+}
+
+function Format-OpsTagCol {
+    param([string[]]$Tags = @())
+    if ($Tags.Count -eq 0) { return '' }
+    '[' + ($Tags -join ' ') + ']'
+}
 
 function Format-OpsMenuDesc {
-    param([hashtable]$Row, [string]$Pad)
-    # 用索引不用 .Confirm：StrictMode 下沒有這個鍵的列存取屬性會丟錯，索引則回 $null
-    if ($Row['Confirm']) { return $ConfirmMark + $Row.Desc }
-    $Pad + $Row.Desc
+    param([string]$Col, [int]$Width, [string]$Desc)
+    if ($Width -eq 0) { return $Desc }
+    $Col + (' ' * ($Width - (Get-OpsDisplayWidth $Col))) + ' ' + $Desc
 }
 
 # 選單：子命令選單就是一次 Select-OpsOne；選了就先印等價指令再執行，取消結束碼 1。
 function Invoke-OpsMenu {
     $names = @($SubCommands.Keys)
-    $pad = if (@($SubCommands.Values | Where-Object { $_['Confirm'] }).Count) { $ConfirmPad } else { '' }
-    $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc $SubCommands[$_] $pad) })
+    $cols = @{}
+    foreach ($n in $names) { $cols[$n] = Format-OpsTagCol -Tags @(Get-OpsRowTags $n) }  # 表外的詞在此結束碼 1
+    $width = 0
+    foreach ($n in $names) { $width = [Math]::Max($width, (Get-OpsDisplayWidth $cols[$n])) }
+    $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc -Col $cols[$_] -Width $width -Desc $SubCommands[$_].Desc) })
     $idx = @(Select-OpsOne -Title '要做什麼？' -Items $items)
     if ($idx.Count -eq 0) { exit 1 }
     $name = $names[$idx[0] - 1]
@@ -377,7 +469,6 @@ function Invoke-OpsMenu {
     Write-Host "-> $ScriptName $name$stepArg"
     Invoke-OpsCommand $name
 }
-
 # hello 的項目：示範多選器與結果總表，換成腳本真正的選項。
 $HelloItems = @('alpha', 'beta', 'gamma')
 
@@ -412,6 +503,31 @@ function Invoke-Hello {
             Write-OpsPass "建立 $name"
         } catch {
             Write-OpsFail "建立 ${name}：$($_.Exception.Message)"
+        }
+    }
+    Complete-OpsRun
+}
+
+# clean：刪除 hello 建立的目錄。先列出將刪的目錄，再確認，通過後經 Invoke-OpsRun 刪除。
+# -WhatIf 只印指令、不問（與 Invoke-OpsRun 的 -WhatIf 一致）。
+function Invoke-Clean {
+    $dir = if ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
+    $targets = @($HelloItems | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+    Write-OpsStep '刪除目錄' '刪除 hello 建立的目錄（HELLO_DIR 下的 alpha、beta、gamma）' '刪除後無法復原；沒有可刪的目錄就什麼都不做'
+    if ($targets.Count -eq 0) { Write-OpsSkip '沒有 hello 建立的目錄'; Complete-OpsRun }
+    Write-OpsLine '將刪除：'
+    foreach ($t in $targets) { Write-OpsLine "  $t" }
+    if (-not $WhatIfPreference) {
+        if (-not (Confirm-OpsTags -Prompt '刪除以上目錄？' -Yes:$Yes)) {
+            Stop-OpsScript -Title '已取消' -Fix '沒有刪除任何東西'
+        }
+    }
+    foreach ($t in $targets) {
+        try {
+            Invoke-OpsRun -Display "rm -rf $t" -Action { Remove-Item -LiteralPath $t -Recurse -Force }
+            Write-OpsPass "刪除 $t"
+        } catch {
+            Write-OpsFail "刪除 ${t}：$($_.Exception.Message)"
         }
     }
     Complete-OpsRun
