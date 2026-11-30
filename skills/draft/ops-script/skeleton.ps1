@@ -47,6 +47,7 @@ hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 #   - 子命令表是下方的 $SubCommands；ValidateSet 必須是字面值，所以要與它同步（測試會比對）。
 #   - 子命令標籤（Tags）從 $TagVocab 挑，詞彙表與分類在 ops-lib 區段外、與子命令表同屬各腳本；
 #     分派器把目前子命令的後果標籤交給 ops-lib（$script:OpsConsequenceTags），確認與 Invoke-OpsRun 的防護只看那個結果。
+#     掛「提權」的子命令由分派器在進入前檢查身分（Test-OpsAdmin，區段外、測試可覆寫）：不是管理員就結束碼 2 並印等價指令，不觸發 UAC、不重新啟動。
 #   - ops-lib 區段逐字複製、不准手改；要改就改本骨架並升版號，再同步回各腳本。
 #   - 測試接縫：環境變數 SKELETON_LIB=1，只定義函式、不跑主流程。複製後把變數名改成 <腳本名>_LIB，三處一起改。
 #   - 本檔必須存成 UTF-8 with BOM：沒有 BOM 的非 ASCII 腳本在 Windows PowerShell 5.1 的 ANSI 碼頁上會解析失敗。
@@ -403,6 +404,23 @@ function Stop-OpsUsage {
     Stop-OpsScript -Code 2 -Title $Title -Fix $Fix
 }
 
+# 身分探針：目前是不是 Windows 系統管理員。包成函式讓測試覆寫（比照 Test-OpsTty）；只支援 Windows。
+function Test-OpsAdmin {
+    ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Assert-OpsAdmin：目前子命令掛了「提權」且不是管理員就結束碼 2，什麼都還沒做。
+# 不觸發 UAC、不重新啟動：只印等價指令，由操作者自己開系統管理員的 PowerShell。-WhatIf 不豁免。
+function Assert-OpsAdmin {
+    param([string]$Name, [string[]]$Tags)
+    if ($Tags -cnotcontains '提權') { return }
+    if (Test-OpsAdmin) { return }
+    Write-OpsLine "✗ 子命令 $Name 需要系統管理員權限" -Color Red
+    Write-Host '    請以系統管理員身分開啟 PowerShell，再執行：'
+    Write-OpsResume
+    exit 2
+}
+
 function Invoke-OpsCommand {
     param([string]$Name)
     if (-not $SubCommands.Contains($Name)) { Stop-OpsUsage "未知子命令：$Name" '用 -Help 查看可用的子命令' }
@@ -411,6 +429,7 @@ function Invoke-OpsCommand {
     $script:OpsCurrentCommand = $Name
     $script:OpsTagsConfirmed = $false
     Set-OpsRunCommand -Script $ScriptName -Name $Name -Bound $script:BoundArgs
+    Assert-OpsAdmin -Name $Name -Tags $tags
     & $SubCommands[$Name].Fn
 }
 

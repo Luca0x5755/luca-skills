@@ -620,7 +620,7 @@ for PS in "${shells[@]}"; do
   printf 'y\n' | librc "${TTY}[void](Confirm-Ops 'P')"; expect "Confirm-Ops 行為不變：仍可獨立使用" 0 $?
 
   echo "[LIB v9] 經真實分派器 Invoke-OpsCommand（PR-OPS-29、28）"
-  TBL='$Script:SubCommands = [ordered]@{ wipe = @{ Desc = "x"; Fn = "Invoke-Wipe"; Tags = @("提權", "刪資料") }; plain = @{ Desc = "y"; Fn = "Invoke-Plain"; Tags = @("連網") } }; function Invoke-Plain { Invoke-OpsRun -Display p -Action { Write-Host ranplain } }; '
+  TBL='function Test-OpsAdmin { $true }; $Script:SubCommands = [ordered]@{ wipe = @{ Desc = "x"; Fn = "Invoke-Wipe"; Tags = @("提權", "刪資料") }; plain = @{ Desc = "y"; Fn = "Invoke-Plain"; Tags = @("連網") } }; function Invoke-Plain { Invoke-OpsRun -Display p -Action { Write-Host ranplain } }; '
   out=$(host_text '' "${TTY}${TBL}function Invoke-Wipe { ${RUN} }; Invoke-OpsCommand wipe")
   case "$out" in *ran*) verdict ng "分派器：未確認的後果子命令不該執行" ;; *) verdict ok "分派器：未確認的後果子命令不執行" ;; esac
   contains "分派器：訊息點名子命令與 Confirm-OpsTags" "$out" "wipe"
@@ -640,6 +640,64 @@ for PS in "${shells[@]}"; do
   contains "表外的詞：點名那個詞" "$out" "危險"
   contains "表外的詞：點名子命令名" "$out" "zap"
   case "$out" in *zapran*) verdict ng "表外的詞不該進子命令" ;; *) verdict ok "表外的詞不進子命令" ;; esac
+
+  echo "[LIB v9] 提權檢查（PR-OPS-34～36）：非管理員不得進入掛提權的子命令"
+  # 流程：標籤驗證 → Set-OpsRunCommand → 提權檢查 → 子命令；Test-OpsAdmin 在 ops-lib 區段外，測試覆寫它
+  export FLAG="$TMPW/el-flag-$ver" SAPS="$TMPW/el-saps-$ver"
+  NOADM='function Test-OpsAdmin { $false }; '
+  ELT='$Script:SubCommands = [ordered]@{ probe = @{ Desc = "x"; Fn = "Invoke-Probe"; Tags = @("提權") }; plain = @{ Desc = "y"; Fn = "Invoke-Probe"; Tags = @("連網") }; both = @{ Desc = "z"; Fn = "Invoke-Both"; Tags = @("提權", "刪資料") } }; function Invoke-Probe { [IO.File]::WriteAllText($env:FLAG, "x") }; function Invoke-Both { if (Confirm-OpsTags -Prompt "GO？") { [IO.File]::WriteAllText($env:FLAG, "x") } }; function Start-Process { [IO.File]::WriteAllText($env:SAPS, "x") }; '
+  PICK='$script:BoundArgs["Pick"] = @("a", "b c"); '
+  rm -f "$FLAG" "$SAPS"
+  host_rc '' "${NOADM}${ELT}${PICK}Invoke-OpsCommand probe"
+  expect "非管理員掛提權：結束碼 2" 2 "$SR_RC"
+  [ ! -e "$FLAG" ] && verdict ok "非管理員掛提權：不執行任何步驟" || verdict ng "非管理員掛提權：子命令被執行了"
+  contains "訊息說明以系統管理員身分開啟 PowerShell" "$SR_OUT" "系統管理員"
+  contains "訊息點名 PowerShell" "$SR_OUT" "PowerShell"
+  contains "印出具名參數形式的等價指令" "$SR_OUT" "-> "
+  host_rc '' "${ELT}${PICK}Set-OpsRunCommand -Script \$ScriptName -Name probe -Bound \$script:BoundArgs; Write-OpsResume"
+  want=$(grep -- '^-> ' <<<"$SR_OUT")
+  contains "期望行含 -Pick a,'b c'（引號同繼續指令）" "$want" "probe -Pick a,'b c'"
+  host_rc '' "${NOADM}${ELT}${PICK}Invoke-OpsCommand probe"
+  expect "等價指令與 Write-OpsResume 同一行" "$want" "$(grep -- '^-> ' <<<"$SR_OUT")"
+  [ ! -e "$SAPS" ] && verdict ok "不以 Start-Process 重新啟動" || verdict ng "Start-Process 被呼叫了"
+  case "$SR_OUT" in *"[y/N]"*) verdict ng "被擋時不該有提示" ;; *) verdict ok "被擋時沒有提示" ;; esac
+  # -WhatIf 不豁免：ShouldProcess 回 false 也一樣擋，且 -> 行保留 -WhatIf
+  rm -f "$FLAG"
+  host_rc '' "${NOADM}${ELT}${WI}${PICK}\$script:BoundArgs['WhatIf'] = [switch]\$true; Invoke-OpsCommand probe"
+  expect "-WhatIf 也被擋：結束碼 2" 2 "$SR_RC"
+  [ ! -e "$FLAG" ] && verdict ok "-WhatIf 被擋：無副作用" || verdict ng "-WhatIf 繞過了提權檢查"
+  contains "-> 行保留 -WhatIf" "$SR_OUT" "-WhatIf"
+  # 提權早於確認
+  host_rc 'y\n' "${NOADM}${ELT}Invoke-OpsCommand both"
+  expect "提權先於確認：結束碼 2" 2 "$SR_RC"
+  case "$SR_OUT" in *"[y/N]"*) verdict ng "提權不足時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
+  [ ! -e "$FLAG" ] && verdict ok "提權先於確認：無副作用" || verdict ng "提權先於確認：子命令被執行了"
+  # 選單進入
+  host_rc '1\n' "${NOADM}${ELT}\$Script:SubCommands = [ordered]@{ probe = \$Script:SubCommands['probe'] }; \$script:StepMode = \$true; \$script:BoundArgs['Step'] = [switch]\$true; Invoke-OpsMenu"
+  expect "選單進入也被擋：結束碼 2" 2 "$SR_RC"
+  [ ! -e "$FLAG" ] && verdict ok "選單進入：無副作用" || verdict ng "選單繞過了提權檢查"
+  contains "選單進入：有 -> 行且帶 -Step" "$SR_OUT" "probe -Step"
+  # 管理員或沒掛提權：照舊
+  host_rc '' "function Test-OpsAdmin { \$true }; ${ELT}Invoke-OpsCommand probe"
+  expect "管理員掛提權：結束碼 0" 0 "$SR_RC"
+  [ -e "$FLAG" ] && verdict ok "管理員掛提權：照常執行" || verdict ng "管理員被擋了"
+  rm -f "$FLAG"
+  host_rc '' "${NOADM}${ELT}Invoke-OpsCommand plain"
+  expect "非管理員、沒掛提權：結束碼 0" 0 "$SR_RC"
+  [ -e "$FLAG" ] && verdict ok "沒掛提權：不被提權閘擋" || verdict ng "沒掛提權被誤擋"
+  # 真實（未覆寫）的身分函式：可呼叫、回 bool
+  out=$(lib '$r = Test-OpsAdmin; "T=" + $r.GetType().Name' </dev/null)
+  contains "Test-OpsAdmin 未覆寫時回 bool" "$out" "T=Boolean"
+  # 靜態：預設實作讀 WindowsPrincipal；骨架沒有任何重新啟動或提權啟動的呼叫（AST）
+  out=$(lib '$b = (Get-Command Test-OpsAdmin).ScriptBlock.ToString(); "W=" + ($b -match "WindowsPrincipal" -and $b -match "IsInRole")' </dev/null)
+  contains "預設 Test-OpsAdmin 用 WindowsPrincipal／IsInRole" "$out" "W=True"
+  out=$(SKP="$SKW" "$PS" -NoProfile -NonInteractive -Command '$t=$null;$e=$null;$ast=[System.Management.Automation.Language.Parser]::ParseFile($env:SKP,[ref]$t,[ref]$e); $bad=@("start-process","saps","start","invoke-command","icm"); $n=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] -and $bad -contains $x.GetCommandName().ToLower() },$true)).Count; $v=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandParameterAst] -and $x.ParameterName -eq "Verb" },$true)).Count; "relaunch=$n verb=$v"' </dev/null | tr -d '\r')
+  expect "骨架沒有重新啟動或 -Verb（PR-OPS-36）" "relaunch=0 verb=0" "$out"
+  # CLI：不論身分，內建子命令照舊
+  HELLO_DIR="$TMPW\el-hello-$ver" cli $nul hello -Pick alpha -WhatIf
+  expect "CLI：hello -WhatIf 不論身分結束碼 0" 0 $RC
+  HELLO_DIR="$TMPW\el-hello-$ver" cli $nul clean -WhatIf
+  expect "CLI：clean -WhatIf 不論身分結束碼 0" 0 $RC
 
   echo "[STATIC] 子命令標籤集合（PR-OPS-38）與 ValidateSet"
   out=$(host_text '' 'Write-Host ("hello=" + @($Script:SubCommands["hello"]["Tags"]).Count); Write-Host ("clean=" + ((@($Script:SubCommands["clean"]["Tags"]) -join ",") -ceq "刪資料")); Write-Host ("noconfirm=" + (-not (@($Script:SubCommands.Values | Where-Object { $_.ContainsKey("Confirm") }).Count)))')
