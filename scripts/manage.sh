@@ -4,15 +4,15 @@
 #/ 不帶參數且有終端機時先選動作、再選代理；帶子命令時直接執行（可供排程與其他腳本呼叫）。
 #/
 #/ 子命令：
-#/   install              把技能連進代理目錄
-#/   uninstall   [需確認] 移除本 repo 建的連結
-#/   status               唯讀檢查連結狀態
+#/   install     把技能連進代理目錄
+#/   uninstall   移除本 repo 建的連結
+#/   status      唯讀檢查連結狀態
 #/
 #/ install：順手清掉已封存或改名的過期連結。
 #/   --dry-run    只印將執行的指令，什麼都不改
 #/ uninstall：只移除本 repo 建立的連結，不碰外來技能。
 #/   --dry-run    只印將移除的連結，什麼都不改
-#/   -y, --yes    免互動確認（沒有終端機時必須給）
+#/   -y, --yes    接受但不再有作用（相容舊的無人值守呼叫）
 #/ status：有缺漏、斷鏈、過期或同名衝突時結束碼 1。
 #/
 #/ 代理：claude、copilot、codex，可多個；省略時有終端機就詢問、沒有就結束碼 2。
@@ -326,28 +326,92 @@ usage_error() { usage >&2; die_with 2 "$@"; }
 table_rows() { sed -n 's/^#\/   \([a-z][a-z0-9-]*\)[[:space:]].*$/\1/p' "$SELF"; }
 table_desc() { sed -n "s/^#\/   $1[[:space:]]\{1,\}//p" "$SELF"; }
 
-# 需確認欄：描述以 CONFIRM_MARK 開頭的列會停下來確認。table_desc 吃掉名稱後的所有空白，
-# 所以任一列有需確認時，由選單替其餘列補同寬的 CONFIRM_PAD；全表都沒有就不留這一欄。
-CONFIRM_MARK='[需確認] '
-CONFIRM_PAD='         ' # 與 CONFIRM_MARK 同寬：中文一字 2 欄
-confirm_pad() {
-  local name
-  while IFS= read -r name; do
-    if [[ "$(table_desc "$name")" == "$CONFIRM_MARK"* ]]; then
-      printf '%s' "$CONFIRM_PAD"
-      return 0
-    fi
-  done < <(table_rows)
+# 子命令標籤：子命令列的描述以「[詞 詞]」開頭就是標籤，詞只能取自詞彙表（見 TAGS.md）。
+# 前七個是後果標籤（會觸發確認），其餘是前提標籤。`#/` 列要照詞彙表順序寫、並手動補空白對齊：
+# 選單會重排並補齊欄位，--help 則原樣印。
+TAG_VOCAB=(停機 重啟 覆寫 刪資料 斷線 計費 對外 提權 連網 跨機)
+TAG_CONSEQ_N=7
+# 目前子命令的後果標籤（以「、」分隔）與是否已通過 confirm_tags；run_command 設定，confirm_tags 與 run 讀取。
+TAGS_CONSEQ=""; TAGS_CONFIRMED=0
+
+# row_words 名稱：把該列標籤讀進 TAG_WORDS（沒有標籤就是空陣列）。
+row_words() {
+  local line
+  line=$(table_desc "$1" | sed -n 's/^\[\([^]]*\)\].*$/\1/p')
+  TAG_WORDS=()
+  if ! read -ra TAG_WORDS <<<"$line"; then TAG_WORDS=(); fi
 }
 
-# menu_items：選單的項目，每列「名稱 需確認欄 描述」，依子命令表順序；編號由 select_one 加上。
+# check_tags 名稱：標籤有詞彙表外的詞就 exit 1，點名那個詞與子命令。必須在主 shell 呼叫（不可放進 $(…)）。
+check_tags() {
+  local w v hit
+  row_words "$1"
+  for w in ${TAG_WORDS[@]+"${TAG_WORDS[@]}"}; do
+    hit=0
+    for v in "${TAG_VOCAB[@]}"; do if [[ "$w" == "$v" ]]; then hit=1; fi; done
+    ((hit)) || die "子命令 $1 的標籤不在詞彙表：$w" "可用的詞：${TAG_VOCAB[*]}"
+  done
+}
+
+# check_table：整張表逐列檢查，畫選單前先過。
+check_table() {
+  local name
+  while IFS= read -r name; do check_tags "$name"; done < <(table_rows)
+}
+
+# tag_list 名稱 [後果]：依詞彙表順序印出該列的標籤，每行一個；帶第二個參數只印後果標籤。
+tag_list() {
+  local i w
+  row_words "$1"
+  for i in "${!TAG_VOCAB[@]}"; do
+    if [[ -n "${2:-}" ]] && ((i >= TAG_CONSEQ_N)); then break; fi
+    for w in ${TAG_WORDS[@]+"${TAG_WORDS[@]}"}; do
+      if [[ "$w" == "${TAG_VOCAB[i]}" ]]; then printf '%s\n' "$w"; fi
+    done
+  done
+}
+
+# tag_cell 名稱：選單與 --help 共用的標籤文字，例 `[停機 提權]`；沒有標籤印空字串。
+tag_cell() {
+  local words=()
+  mapfile -t words < <(tag_list "$1")
+  ((${#words[@]})) || return 0
+  printf '[%s]' "${words[*]}"
+}
+
+# cell_width 文字：顯示欄寬。詞彙表全是中文（C locale 下一字 3 位元組、顯示 2 欄），方括號與空白各 1 欄。
+cell_width() {
+  local LC_ALL=C s=$1 ascii
+  ascii=${s//[^\[\] ]/}
+  printf '%d' "$(((${#s} - ${#ascii}) * 2 / 3 + ${#ascii}))"
+}
+
+# tag_conseq 名稱：後果標籤文字，以「、」分隔，供 confirm_tags 開頭用。
+tag_conseq() {
+  local w out="" sep=""
+  while IFS= read -r w; do
+    [[ -n "$w" ]] || continue
+    out+="$sep$w"; sep="、"
+  done < <(tag_list "$1" conseq)
+  printf '%s' "$out"
+}
+
+# menu_items：選單的項目，每列「名稱 標籤欄 描述」，依子命令表順序；編號由 select_one 加上。
+# table_desc 吃掉名稱後的所有空白，所以標籤欄由這裡補齊到全表最寬；全表都沒有標籤就不留這一欄。
 menu_items() {
-  local name desc pad
-  pad=$(confirm_pad)
+  local name cell desc w maxw=0
   while IFS= read -r name; do
-    desc=$(table_desc "$name")
-    [[ "$desc" == "$CONFIRM_MARK"* ]] || desc="$pad$desc"
-    printf '%-10s %s\n' "$name" "$desc"
+    w=$(cell_width "$(tag_cell "$name")")
+    if ((w > maxw)); then maxw=$w; fi
+  done < <(table_rows)
+  while IFS= read -r name; do
+    cell=$(tag_cell "$name")
+    desc=$(table_desc "$name" | sed 's/^\[[^]]*\] *//')
+    if ((maxw)); then
+      printf '%-10s %s%*s %s\n' "$name" "$cell" "$((maxw - $(cell_width "$cell")))" "" "$desc"
+    else
+      printf '%-10s %s\n' "$name" "$desc"
+    fi
   done < <(table_rows)
 }
 
@@ -356,25 +420,56 @@ menu_items() {
 run_menu() {
   local idx items=()
   FROM_MENU=1
+  check_table
   mapfile -t items < <(menu_items)
   idx=$(select_one "要做什麼？" "${items[@]}") || exit 1
   run_command "$(table_rows | sed -n "${idx}p")"
 }
 
+# 身分探針：EUID 是唯讀變數、測試改不了，所以包成函式，測試覆寫它（比照 _is_tty）。
+_is_root() { ((EUID == 0)); }
+
+# require_root：目前子命令掛了「提權」且不是 root 就 exit 2，什麼都還沒做。
+# 不提示密碼、不用 sudo 重新執行：只印等價指令（沿用 print_resume 的引號），由操作者決定。
+# --dry-run 不豁免：檢查早於子命令解析參數。
+require_root() {
+  local w line
+  _is_root && return 0
+  for w in $(tag_list "$1"); do
+    if [[ "$w" == "提權" ]]; then
+      printf '%s✗ 子命令 %s 需要 root 權限%s
+' "$RED$BOLD" "$1" "$RESET" >&2
+      line=$(print_resume 2>&1)
+      printf '→ sudo %s
+' "${line#→ }" >&2
+      exit 2
+    fi
+  done
+}
+
 run_command() {
   local name=$1
   shift
+  RESUME_CMD=$name; RESUME_ARGS=("$@")
   # 整行精確比對；不用空白拼接，否則含空白的名稱會同時對上兩列。
   if ! table_rows | grep -Fx -- "$name" >/dev/null; then
     usage_error "未知子命令：$name" "用 --help 查看可用的子命令"
   fi
+  check_tags "$name"
+  require_root "$name"
+  TAGS_CONSEQ=$(tag_conseq "$name"); TAGS_CONFIRMED=0
   "cmd_${name//-/_}" "$@"
 }
 
 # run DRY 指令...：先印將執行的指令；DRY=1 時到此為止。會改系統的動作都走它。
+# 掛後果標籤的子命令沒通過 confirm_tags 就不執行（DRY=1 不受限，只印）：確認是機器擋的，不靠作者記得。
 run() {
   local dry=$1
   shift
+  if [[ "$dry" != 1 && -n "$TAGS_CONSEQ" && "$TAGS_CONFIRMED" != 1 ]]; then
+    die "子命令 ${RESUME_CMD:-?} 掛了後果標籤（$TAGS_CONSEQ），但沒有先通過 confirm_tags，不執行：$*" \
+      "在 run 之前呼叫 confirm_tags \"<提示>\""
+  fi
   printf '+ %s\n' "$*"
   if [[ "$dry" != 1 ]]; then "$@"; fi
 }
@@ -589,18 +684,6 @@ cmd_install() {
 }
 
 # ---- uninstall ----
-# 刪東西前的最後一道門：互動時問一次（預設 No），沒有終端機就必須帶 -y；--dry-run 什麼都不刪，免問。
-confirm_uninstall() {
-  local agent total=0 n
-  for agent in "${AGENTS[@]}"; do
-    n="$(list_owned_links "$(dest_for "$agent")" | grep -c '' || true)"
-    total=$((total + n))
-  done
-  if ((total == 0 || YES || DRY)); then return 0; fi
-  _is_tty 0 || die_with 2 "移除需要確認" "沒有終端機時請加 -y（先用 --dry-run 看會移除什麼）"
-  confirm "將移除 $(join_agents) 的 $total 個本 repo 連結。繼續？" || die "已取消" "沒有移除任何連結"
-}
-
 uninstall_agent() {
   local agent=$1 dest link links found=0
   dest="$(dest_for "$agent")"
@@ -624,7 +707,6 @@ cmd_uninstall() {
   refuse_msys uninstall "${AGENTS[@]+"${AGENTS[@]}"}"
   load_skills
   resolve_agents uninstall 移除
-  confirm_uninstall
   for agent in "${AGENTS[@]}"; do uninstall_agent "$agent"; done
   finish
 }

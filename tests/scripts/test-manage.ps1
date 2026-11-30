@@ -177,16 +177,14 @@ try {
     Assert-That (Test-Path (Join-Path $foreign 'sentinel.txt')) 'uninstall deleted a foreign same-name skill'
     Assert-That (-not (Test-Linked 'claude' 'tdd')) 'uninstall left other repo links behind'
 
-    Write-Host 'uninstall without a terminal needs -Yes'
+    Write-Host 'uninstall never asks: without a terminal and without -Yes it just removes; -WhatIf changes nothing'
     Reset-Home
     $null = Invoke-Manage -Arguments @('install', 'codex')
-    $result = Invoke-Manage -Arguments @('uninstall', 'codex')
-    Assert-That ($result.ExitCode -eq 2) "unattended uninstall without -Yes should exit 2, got $($result.ExitCode)"
-    Assert-That (Test-Linked 'codex') 'unattended uninstall without -Yes removed links'
-
-    Write-Host 'uninstall -WhatIf changes nothing'
     $result = Invoke-Manage -Arguments @('uninstall', 'codex', '-WhatIf')
     Assert-That ($result.ExitCode -eq 0 -and (Test-Linked 'codex')) 'uninstall -WhatIf changed the filesystem'
+    $result = Invoke-Manage -Arguments @('uninstall', 'codex')
+    Assert-That ($result.ExitCode -eq 0) "uninstall without -Yes should finish, got $($result.ExitCode)"
+    Assert-That (-not (Test-Linked 'codex')) 'uninstall without -Yes did not remove the links'
 
     Write-Host 'uninstall on an agent that was never installed succeeds quietly'
     $result = Invoke-Manage -Arguments @('uninstall', 'copilot', '-Yes')
@@ -274,18 +272,27 @@ try {
   foreach ($line in $menu) {
     Assert-That ($line -notmatch '(^|[\s（(、，；：「/])--?[A-Za-z]') "menu row carries a flag: $line"
     Assert-That ((Get-DisplayWidth $line) -le 80) "menu row is wider than 80 columns: $line"
-    # 選單行＝「  N) 名稱<空白>」＋需確認欄（[需確認] 或同寬空白）＋描述
-    Assert-That ($line -match '^( *[0-9]+\) [a-z0-9-]+ +)(\[需確認\] )?(.*)$') "menu row does not parse: $line"
-    Assert-That ($Matches[3] -notmatch '[（(\[]') "menu description carries a bracket: $line"
-    $starts += Get-DisplayWidth ($Matches[1] + $Matches[2])
+    # 選單行＝「  N) 名稱<空白>」＋描述；三個子命令都沒有標籤，不留標籤欄
+    Assert-That ($line -match '^( *[0-9]+\) [a-z0-9-]+ +)(.*)$') "menu row does not parse: $line"
+    Assert-That ($Matches[2] -notmatch '[（(\[]') "menu description carries a bracket: $line"
+    $starts += Get-DisplayWidth $Matches[1]
   }
   Assert-That (@($starts | Select-Object -Unique).Count -eq 1) "menu descriptions start at different columns: $($starts -join ', ')"
-  # 要確認的子命令集合由下方行為測試證明：uninstall 無終端機沒帶 -Yes 結束碼 2、install 不問
-  $marked = @($menu | Where-Object { $_ -like '*`[需確認`]*' } | ForEach-Object { ($_.Trim() -split '\s+')[1] }) -join ','
-  Assert-That ($marked -eq 'uninstall') "rows marked [需確認] should be exactly uninstall, got '$marked'"
+  # 每個子命令各鎖一次：名稱後面直接接描述、沒有標籤（失敗訊息點名子命令）
+  foreach ($sub in 'install', 'uninstall', 'status') {
+    $row = @($menu | Where-Object { ($_.Trim() -split '\s+')[1] -eq $sub })
+    Assert-That ($row.Count -eq 1 -and $row[0] -notmatch '\[') "menu row of '$sub' must have no tag column: $($row -join ' | ')"
+  }
   $helpText = (Invoke-Manage -Arguments @('-Help')).Output -join "`n"
   # 比對手寫的說明句：Get-Help 的語法段會自動產生 [-Yes] [-WhatIf]，只找旗標名會恆真
-  Assert-That ($helpText -match '支援 -WhatIf，無終端機時要 -Yes') '-Help no longer explains -WhatIf and -Yes for uninstall'
+  Assert-That ($helpText -match '支援 -WhatIf；-Yes 接受但不再有作用') '-Help no longer explains -WhatIf and -Yes for uninstall'
+  $subLines = @($helpText -split "`n" | Where-Object { $_ -match '^\s+(install|uninstall|status)：' })
+  Assert-That ($subLines.Count -eq 3 -and -not ($subLines -match '\[')) "-Help subcommand lines must carry no tag: $($subLines -join ' | ')"
+  # 舊的確認機制整套拿掉
+  $manageText = [System.IO.File]::ReadAllText($manage)
+  foreach ($word in '[需確認]', 'CONFIRM_MARK', '$ConfirmMark', '$ConfirmPad', 'Confirm = $true', 'Confirm-Uninstall') {
+    Assert-That (-not $manageText.Contains($word)) "manage.ps1 still contains $word"
+  }
   # -Help 只給操作者：維護者筆記（ops-lib 同步、測試接縫、BOM）留在 # 註解
   foreach ($word in 'ops-lib', '_LIB', 'BOM') {
     Assert-That (-not $helpText.Contains($word)) "-Help shows the maintainer note '$word'"
@@ -337,15 +344,12 @@ try {
     Assert-That ($result.ExitCode -eq 1) 'confirming with nothing picked should exit 1'
     Assert-That (-not (Test-Path (Join-Path $testHome '.claude\skills'))) 'nothing picked but skills were installed'
 
-    Write-Host 'uninstall from the menu asks once, default No'
+    Write-Host 'uninstall from the menu completes without any confirmation input'
     Reset-Home
     $null = Invoke-Manage -Arguments @('install', 'copilot')
-    $result = Invoke-Manage -Tty -StandardInput "2`n2`n`n`n"
-    Assert-That ($result.ExitCode -eq 1 -and (Test-Linked 'copilot')) 'an empty answer should cancel the uninstall and keep the links'
-    $result = Invoke-Manage -Tty -StandardInput "2`n2`n`nn"
-    Assert-That ($result.ExitCode -eq 1 -and (Test-Linked 'copilot')) 'answering n should cancel the uninstall'
-    $result = Invoke-Manage -Tty -StandardInput "2`n2`n`ny"
-    Assert-That ($result.ExitCode -eq 0 -and -not (Test-Linked 'copilot')) "answering y should uninstall: $($result.Output -join [Environment]::NewLine)"
+    $result = Invoke-Manage -Tty -StandardInput "2`n2`n`n"
+    Assert-That ($result.ExitCode -eq 0 -and -not (Test-Linked 'copilot')) "menu uninstall should finish: $($result.Output -join [Environment]::NewLine)"
+    Assert-That (-not ($result.Output -match '繼續？')) 'uninstall still asked for confirmation'
 
     Write-Host 'status from the menu reads only'
     $result = Invoke-Manage -Tty -StandardInput "3`n2`n`n"
@@ -384,13 +388,14 @@ try {
   # ops-lib 區段是骨架逐字複製的，骨架自己有 3 類警告（PSUseShouldProcess…、PSUseSingularNouns、
   # PSShouldProcess），要修得改骨架、升版號再同步，不在這支腳本裡動；故只掃區段以外的行。
   # 另排除兩條對本腳本是誤報的規則：參數經腳本範圍的 $Command／$Yes／$Help 讀取（PSReviewUnusedParameter）；
-  # 移除類函式的呼叫端已在 ShouldProcess 之內（PSUseShouldProcessForStateChangingFunctions）。
+  # 移除類函式的呼叫端已在 ShouldProcess 之內（PSUseShouldProcessForStateChangingFunctions）；
+  # 區段外照骨架逐字搬來的 Get-OpsRowTags 名字是複數（PSUseSingularNouns），名字隨骨架走、不在這裡改。
   if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
     $lines = [System.IO.File]::ReadAllText($manage) -split "`r?`n"
     $libStart = 1 + [array]::FindIndex($lines, [Predicate[string]]{ param($l) $l -like '# ---- BEGIN ops-lib*' })
     $libEnd = 1 + [array]::FindIndex($lines, [Predicate[string]]{ param($l) $l -like '# ---- END ops-lib*' })
     $findings = @(Invoke-ScriptAnalyzer -Path $manage -Severity Warning, Error `
-        -ExcludeRule PSReviewUnusedParameter, PSUseShouldProcessForStateChangingFunctions |
+        -ExcludeRule PSReviewUnusedParameter, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns |
         Where-Object { $_.Line -lt $libStart -or $_.Line -gt $libEnd })
     Assert-That ($findings.Count -eq 0) "PSScriptAnalyzer：$(($findings | ForEach-Object { "$($_.RuleName):$($_.Line)" }) -join ' ')"
   } else {
