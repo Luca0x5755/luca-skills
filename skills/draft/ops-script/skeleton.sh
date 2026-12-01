@@ -38,7 +38,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v11 ----
+# ---- BEGIN ops-lib v12 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -250,21 +250,26 @@ multiselect() {
 }
 
 # ---- 單選器 ----
-# select_one [--help-with 函式] 標題 項目...：畫面與提示走 stderr；輸入有效編號即選定，stdout 印該編號（1 起算）、回傳 0。
+# select_one [--help-with 函式] 標題 項目... [說明列]：畫面與提示走 stderr；輸入有效編號即選定，stdout 印該編號（1 起算）、回傳 0。
 # Enter、q 或讀到 EOF 回傳 1、stdout 無輸出；越界或看不懂的輸入說明後重問（只讀一個值，忽略它等於沒反應）。
-# --help-with：清單最後多一列 0，選 0 就呼叫該函式（輸出導到 stderr）再重畫；0 在迴圈內消化，永遠不回傳。
+# --help-with：最後一個參數是 0 號列的文字，由呼叫端與其他項目用同一套欄位排好；選 0 就呼叫該函式
+# （輸出導到 stderr）再重畫；0 在迴圈內消化，永遠不回傳。
 select_one() {
-  local help_fn="" title line="" i n w
+  local help_fn="" help_row="" title line="" i n w
   if [[ "${1-}" == "--help-with" ]]; then help_fn=$2; shift 2; fi
   title=$1
   shift
+  if [[ -n "$help_fn" ]]; then
+    help_row=${!#}
+    set -- "${@:1:$#-1}"
+  fi
   local items=("$@")
   n=${#items[@]}
   w=${#n}
   while true; do
     printf '%s（q 取消）\n' "$title" >&2
     for ((i = 0; i < n; i++)); do printf '  %*d) %s\n' "$w" "$((i + 1))" "${items[i]}" >&2; done
-    if [[ -n "$help_fn" ]]; then printf '  %*d) %s\n' "$w" 0 "顯示 --help 說明" >&2; fi
+    if [[ -n "$help_fn" ]]; then printf '  %*d) %s\n' "$w" 0 "$help_row" >&2; fi
     printf '輸入編號：' >&2
     # 不設 IFS=：讓 read 去掉前後空白，「 3 」照樣選得到。
     read -r line || return 1
@@ -399,22 +404,27 @@ tag_conseq() {
 }
 
 # menu_items：選單的項目，每列「名稱 標籤欄 描述」，依子命令表順序；編號由 select_one 加上。
+# 最後多一列「help 顯示說明」給 select_one --help-with 畫成 0 號列，與子命令列同一套欄位。
 # table_desc 吃掉名稱後的所有空白，所以標籤欄由這裡補齊到全表最寬；全表都沒有標籤就不留這一欄。
 menu_items() {
-  local name cell desc w maxw=0
+  local name w maxw=0
   while IFS= read -r name; do
     w=$(cell_width "$(tag_cell "$name")")
     if ((w > maxw)); then maxw=$w; fi
   done < <(table_rows)
   while IFS= read -r name; do
-    cell=$(tag_cell "$name")
-    desc=$(table_desc "$name" | sed 's/^\[[^]]*\] *//')
-    if ((maxw)); then
-      printf '%-10s %s%*s %s\n' "$name" "$cell" "$((maxw - $(cell_width "$cell")))" "" "$desc"
-    else
-      printf '%-10s %s\n' "$name" "$desc"
-    fi
+    menu_row "$maxw" "$name" "$(tag_cell "$name")" "$(table_desc "$name" | sed 's/^\[[^]]*\] *//')"
   done < <(table_rows)
+  menu_row "$maxw" help "" "顯示說明"
+}
+
+# menu_row 標籤欄寬 名稱 標籤欄 描述：排一列選單；欄寬 0 表示全表沒有標籤，不留這一欄。
+menu_row() {
+  if (($1)); then
+    printf '%-10s %s%*s %s\n' "$2" "$3" "$(($1 - $(cell_width "$3")))" "" "$4"
+  else
+    printf '%-10s %s\n' "$2" "$4"
+  fi
 }
 
 # run_menu [轉交給子命令的參數...]：子命令選單就是一次 select_one；選了就先印等價指令再執行，取消 exit 1。

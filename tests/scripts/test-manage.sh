@@ -329,7 +329,7 @@ check eq "$rc" 1 '輸入錯誤後讀到 EOF 應結束碼 1'
 
 echo 'interactive: menu row 0 prints --help and returns to the menu'
 reset_home
-check eq "$(awk '/^ +[0-9]+\) /' <<<"$screen" | tail -n 1)" '  0) 顯示 --help 說明' '選單最後一列應是 0) 顯示 --help 說明'
+check eq "$(awk '/^ +[0-9]+\) /' <<<"$screen" | tail -n 1)" '  0) help       顯示說明' '選單最後一列應是 0) help 顯示說明，欄位與子命令列對齊'
 t '0
 q
 '

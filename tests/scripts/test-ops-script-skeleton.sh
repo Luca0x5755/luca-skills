@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v11 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v12 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -138,7 +138,7 @@ for n in $(lib 'table_rows'); do
   lib "declare -F cmd_${n//-/_} >/dev/null" || miss=1
 done
 expect "每個列都有對應的 cmd_ 函式" 0 "$miss"
-expect "menu_items 行數等於 table_rows" "$(lib 'table_rows' | wc -l | tr -d ' ')" "$(lib 'menu_items' | wc -l | tr -d ' ')"
+expect "menu_items 行數等於 table_rows 加一列說明列" "$(($(lib 'table_rows' | wc -l) + 1))" "$(lib 'menu_items' | wc -l | tr -d ' ')"
 out=$(lib 'run_menu' </dev/null 2>&1)
 contains "選單有標題行「要做什麼？（q 取消）」" "$out" "要做什麼？（q 取消）"
 contains "選單的輸入行是「輸入編號：」" "$out" "輸入編號："
@@ -153,9 +153,11 @@ for a in q ""; do
 done
 lib 'run_menu' </dev/null >/dev/null 2>&1; expect "選單 EOF 取消回 1" 1 $?
 
-echo "[LIB v10] 子命令選單的 0 號列印 --help 再回選單"
+echo "[LIB v12] 子命令選單的 0 號列與子命令列同一套欄位，選它印 --help 再回選單"
 out=$(lib 'run_menu' </dev/null 2>&1)
-expect "選單最後一列是 0) 顯示 --help 說明" "  0) 顯示 --help 說明" "$(grep -E '^ +[0-9]+\) ' <<<"$out" | tail -n 1)"
+# help 補到名稱欄寬、標籤欄留空白，描述與 hello 列對齊
+expect "選單最後一列是 0) help 顯示說明" "  0) help                顯示說明" "$(grep -E '^ +[0-9]+\) ' <<<"$out" | tail -n 1)"
+contains "hello 列的描述在同一欄" "$out" "  1) hello               示範"
 out=$(printf '0
 q
 ' | HELLO_DIR="$tmp/menu-zero" lib '_is_tty() { return 0; }; run_menu' 2>&1); rc=$?
@@ -371,20 +373,22 @@ contains "清單列沒有勾選框" "$SO_ERR" "  1) 項目1"
 contains "輸入行是「輸入編號：」" "$SO_ERR" "輸入編號："
 so $'\n' 10; contains "10 項時 9 號補一格空白" "$SO_ERR" "   9) 項目9"
 
-echo "[LIB v10] select_one --help-with：0 印說明、重畫清單，永遠不回傳 0"
-# soh <輸入> [項目數]：同 so，但開說明參數；說明函式 hh 只印一行標記
+echo "[LIB v12] select_one --help-with：最後一項畫成 0 號列，0 印說明、重畫清單，永遠不回傳 0"
+# soh <輸入> [項目數]：同 so，但開說明參數、多帶一項「說明列」；說明函式 hh 只印一行標記
 soh() {
   local n=${2:-3} items=() i
   for ((i = 1; i <= n; i++)); do items+=("項目$i"); done
-  lib 'hh() { echo HELP-MARK; }; select_one --help-with hh 標題 "$@"' "${items[@]}" \
+  lib 'hh() { echo HELP-MARK; }; select_one --help-with hh 標題 "$@"' "${items[@]}" 說明列 \
     <<<"$1" >"$tmp/so.out" 2>"$tmp/so.err"; SO_RC=$?
   SO_OUT=$(cat "$tmp/so.out") SO_ERR=$(cat "$tmp/so.err")
 }
 soh $'0\n2\n'; expect "輸入 0 之後再選 2，stdout 只有 2" "2" "$SO_OUT"
 contains "輸入 0 印出說明" "$SO_ERR" "HELP-MARK"
 expect "印完說明重畫標題" 2 "$(grep -c '標題（q 取消）' <<<"$SO_ERR" | tr -d ' ')"
-soh $'\n'; contains "最後一列是 0) 顯示 --help 說明" "$(tail -n 2 <<<"$SO_ERR" | head -n 1)" "  0) 顯示 --help 說明"
-soh $'\n' 10; contains "10 項時 0 號補一格空白" "$SO_ERR" "   0) 顯示 --help 說明"
+soh $'\n'; contains "最後一項畫成 0 號列" "$(tail -n 2 <<<"$SO_ERR" | head -n 1)" "  0) 說明列"
+expect "說明列只畫一次、不佔編號" "1:0" "$(grep -c '說明列' <<<"$SO_ERR"):$(grep -c '4)' <<<"$SO_ERR")"
+soh $'4\n\n'; contains "說明列不佔編號，4 是無效的選項" "$SO_ERR" "無效的選項：4"
+soh $'\n' 10; contains "10 項時 0 號補一格空白" "$SO_ERR" "   0) 說明列"
 for a in 00 " 0 "; do
   soh "$a"$'\n\n'; contains "輸入「$a」也算 0" "$SO_ERR" "HELP-MARK"
 done
@@ -739,14 +743,14 @@ ar "$AR; run_command guard"
 expect "後果標籤未確認：as_root 也擋，結束碼 1" 1 "$rc"
 [ ! -e "$tmp/flag" ] && verdict ok "後果標籤未確認：as_root 不執行" || verdict ng "後果標籤未確認：as_root 竟執行了"
 
-echo "[結構 v11] ops-lib 區段與 manage.sh 逐字相同"
+echo "[結構 v12] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
 
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v11" "$(cat "$SM")" "ops-lib v11"
+contains "SKILL.md 標明 v12" "$(cat "$SM")" "ops-lib v12"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
@@ -761,6 +765,7 @@ contains "陷阱：read 讀到輸入結尾" "$doc" "read -r x ||"
 contains "SKILL.md：提權逐行經 as_root" "$doc" 'goes through `as_root "$dry" <command>...`'
 contains "SKILL.md：以 sudo 跑整支一律拒絕" "$doc" 'root with `SUDO_USER` set) exits `2` for every subcommand'
 contains "SKILL.md：v11 同步要帶區段外的分派器" "$doc" 'Syncing a bash script to v11 also copies the dispatcher functions'
+contains "SKILL.md：v12 同步要帶選單排版" "$doc" 'Syncing to v12 also copies `menu_items` and `menu_row`'
 contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'
 contains "陷阱：grep -q 與 pipefail" "$doc" "SIGPIPE"
 contains "陷阱：-u 下的空陣列" "$doc" '${arr[@]}'

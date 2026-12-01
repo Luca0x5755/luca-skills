@@ -280,7 +280,7 @@ try {
   # 子命令列編號從 1 起；0 號說明列另外檢查
   $menu = @($screen | Where-Object { $_ -match '^\s+[1-9]\d*\) ' })
   $zeroRow = @($screen | Where-Object { $_ -match '^\s+\d+\) ' })[-1]
-  Assert-That ($zeroRow -eq '  0) 顯示 -Help 說明') "the last menu row should be the help row, got: $zeroRow"
+  Assert-That ($zeroRow -eq '  0) help       顯示說明') "the last menu row should be the help row, got: $zeroRow"
   Assert-That (@($screen -like '*要做什麼？（q 取消）*').Count -eq 1) "the menu has no title line: $($screen -join ' | ')"
   Assert-That (@($screen -like '*選擇編號*').Count -eq 0) 'the menu still prints its own number prompt'
   Assert-That ($menu.Count -eq 3) "expected 3 menu rows, got $($menu.Count)"

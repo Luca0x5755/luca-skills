@@ -192,9 +192,9 @@ function Test-StaticFile {
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
   $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
   $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v11 ----'
+  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v12 ----'
   $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v11 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
+  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v12 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
   $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsTags Assert-OpsTty Write-OpsStep',
     'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
     'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',
@@ -659,14 +659,17 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items (1..10 | ForEach-Object { "item$_" }))'
   Assert-Contains '10 項時 9 號補一格空白' $r.Host '   9) item9'
 
-  Write-Host '[LIB v10] Select-OpsOne -Help：0 印說明、重畫清單，永遠不輸出 0'
-  $soh = '$r = @(Select-OpsOne -Title "標題" -Items "a","b","c" -Help { Write-Host HELP-MARK }); "RESULT=" + ($r -join ",")'
+  Write-Host '[LIB v12] Select-OpsOne -Help：最後一項畫成 0 號列，0 印說明、重畫清單，永遠不輸出 0'
+  $soh = '$r = @(Select-OpsOne -Title "標題" -Items "a","b","c","說明列" -Help { Write-Host HELP-MARK }); "RESULT=" + ($r -join ",")'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`n2`n" -HostFile -Snippet $soh
   Assert-Equal '輸入 0 之後再選 2，只輸出 2' '2' (Get-PickResult $r)
   Assert-Contains '輸入 0 印出說明' $r.Host 'HELP-MARK'
   Assert-Equal '印完說明重畫標題' 2 (Get-Count $r.Host '標題（q 取消）')
   $last = @($r.Host -split "`n" | Where-Object { $_ -match '^ +[0-9]+\) ' })[-1]
-  Assert-Equal '最後一列是 0) 顯示 -Help 說明' '  0) 顯示 -Help 說明' $last
+  Assert-Equal '最後一項畫成 0 號列' '  0) 說明列' $last
+  Assert-Equal '說明列只畫在 0 號列（兩輪畫面各一次）' 2 (Get-Count $r.Host '說明列')
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "4`n`n" -HostFile -Snippet $soh
+  Assert-Contains '說明列不佔編號，4 是無效的選項' $r.Host '無效的選項：4'
   foreach ($a in '00', ' 0 ') {
     $r = Invoke-SkeletonLib -Shell $Shell -StdIn "$a`n`n" -HostFile -Snippet $soh
     Assert-Contains "輸入「$a」也算 0" $r.Host 'HELP-MARK'
@@ -674,11 +677,11 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`n`n" -HostFile -Snippet $soh
   Assert-Equal '0 之後取消：無輸出' '' (Get-PickResult $r)
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`n1`n" -HostFile `
-    -Snippet '$r = @(Select-OpsOne -Title T -Items "a","b" -Help { "PIPE-HELP" }); "COUNT=" + $r.Count'
+    -Snippet '$r = @(Select-OpsOne -Title T -Items "a","b","說明列" -Help { "PIPE-HELP" }); "COUNT=" + $r.Count'
   Assert-Equal '說明區塊寫進管線也不污染回傳值：Count 為 1' '1' ([regex]::Match($r.Output, 'COUNT=(\d+)').Groups[1].Value)
   Assert-Contains '說明區塊寫進管線的內容改印到畫面' $r.Host 'PIPE-HELP'
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items (1..10 | ForEach-Object { "item$_" }) -Help { })'
-  Assert-Contains '10 項時 0 號補一格空白' $r.Host '   0) 顯示 -Help 說明'
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items (@(1..10 | ForEach-Object { "item$_" }) + "說明列") -Help { })'
+  Assert-Contains '10 項時 0 號補一格空白' $r.Host '   0) 說明列'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items "a","b")'
   Assert-NotContains '沒給 -Help 不畫 0 號列' $r.Host '0) ' '沒給 -Help 不該畫 0 號列'
 
@@ -719,11 +722,13 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "9`nq`n" -HostFile -Snippet 'Invoke-OpsMenu'
   Assert-Contains '選單輸入越界編號說明後重問' $r.Host '無效的選項：9'
 
-  Write-Host '[LIB v10] 子命令選單的 0 號列印 -Help 再回選單'
+  Write-Host '[LIB v12] 子命令選單的 0 號列與子命令列同一套欄位，選它印 -Help 再回選單'
   $zd = Join-Path $script:Tmp 'menu-zero'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`nq`n" -Env @{ HELLO_DIR = $zd } -HostFile -Snippet 'Invoke-OpsMenu'
   $last = @($r.Host -split "`n" | Where-Object { $_ -match '^ +[0-9]+\) ' })[-1]
-  Assert-Equal '選單最後一列是 0) 顯示 -Help 說明' '  0) 顯示 -Help 說明' $last
+  # help 補到名稱欄寬、標籤欄留空白，描述與 hello 列對齊
+  Assert-Equal '選單最後一列是 0) help 顯示說明' '  0) help                顯示說明' $last
+  Assert-Contains 'hello 列的描述在同一欄' $r.Host '  1) hello               示範'
   Assert-Contains '選 0 印出 -Help 全文' $r.Host '結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤'
   Assert-Equal '選 0 之後重畫選單' 2 (Get-Count $r.Host '要做什麼？（q 取消）')
   Assert-Equal '選 0 再 q 結束碼 1' 1 $r.ExitCode
