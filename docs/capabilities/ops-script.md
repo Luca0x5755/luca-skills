@@ -1,6 +1,6 @@
 # 運維腳本骨架
 
-`skills/draft/ops-script/` 的 bash（`skeleton.sh`）與 PowerShell（`skeleton.ps1`）骨架，其 ops-lib v11 提供**逐步模式**與**繼續指令**：不熟專案的操作者可以逐個**步驟**讀說明、按 Enter 才往下跑；腳本沒做完就停下時，直接點名下一步要打的指令。子命令選單的 0 號列不離開選單就印出 `--help`。bash 版只讓需要 root 的那幾行經 `sudo` 執行，寫進 repo 與家目錄的檔案留在操作者名下；PowerShell 版維持整個行程為系統管理員。寫運維腳本的人複製骨架取得這些行為，`scripts/manage.sh`／`manage.ps1` 只逐字同步 ops-lib 區段。續跑依系統狀態收斂、不做 `--from`。
+`skills/draft/ops-script/` 的 bash（`skeleton.sh`）與 PowerShell（`skeleton.ps1`）骨架，其 ops-lib v12 提供**逐步模式**與**繼續指令**：不熟專案的操作者可以逐個**步驟**讀說明、按 Enter 才往下跑；腳本沒做完就停下時，直接點名下一步要打的指令。子命令選單的 0 號列不離開選單就印出 `--help`。bash 版只讓需要 root 的那幾行經 `sudo` 執行，寫進 repo 與家目錄的檔案留在操作者名下；PowerShell 版維持整個行程為系統管理員。寫運維腳本的人複製骨架取得這些行為，`scripts/manage.sh`／`manage.ps1` 只逐字同步 ops-lib 區段。續跑依系統狀態收斂、不做 `--from`。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
@@ -48,7 +48,7 @@ PR-OPS-40 — `manage.*` 的測試鎖住每個子命令的標籤集合：`instal
 PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修改子命令時對照 `TAGS.md` 逐一判斷，每個標籤附上觸發它的程式碼行，沒有就寫「無」，交人拍板；腳本的測試鎖住每個子命令的標籤集合，空集合也算。
 PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 以上的版本時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代後果標籤帶來的確認。
-PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v11，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
+PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v12，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
 PR-OPS-45 — PR-OPS-21～24、26～40、44、46、57、58、60～64 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
 PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
@@ -61,8 +61,8 @@ PR-OPS-53 — 拿掉 `skeleton.ps1` 的提權檢查後，PowerShell 骨架測試
 PR-OPS-54 — `.github/workflows/check.yml` 的 Windows job 以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，整個 job 不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。
 PR-OPS-55 — `check.sh` [20] 在 Windows job 出現 `shell: bash`、或以 `bash` 開頭的 `run:` 時失敗，訊息點名那一行；找不到 Windows job、或它沒有執行 `tests/scripts/test-ops-script-skeleton.ps1` 時也失敗；ubuntu job 用 bash 不受影響。
 PR-OPS-56 — `skills/draft/ops-script/SKILL.md` 寫明 bash 測試與檢查只在 Linux（Windows 上用 WSL）跑、PowerShell 測試只在 Windows 跑，不寫可以在 Git Bash 跑 bash 指令。
-PR-OPS-57 — 子命令選單（骨架與 `manage.*`）的最後一列是 `0) 顯示 --help 說明`（PowerShell `0) 顯示 -Help 說明`），編號欄與其他列同寬。輸入數值為 0（含 `00`、前後空白）時印出與 `--help`（PowerShell `-Help`）相同的說明，bash 走 stderr、PowerShell 走 host，然後重畫選單；選 0 之後按 `q` 以結束碼 1 結束，不執行任何子命令。
-PR-OPS-58 — `select_one`（PowerShell `Select-OpsOne`）收選填的說明參數：bash `--help-with <函式>`，PowerShell `-Help <區塊>`。有給時清單多一列 0，0 在迴圈內處理，回傳值只有 1..n 或取消；PowerShell 的說明區塊寫進管線的內容改印到 host，不進回傳值。沒給時不畫 0 號列，0 照舊是無效的選項。
+PR-OPS-57 — 子命令選單（骨架與 `manage.*`）的最後一列是 `0) help 顯示說明`，與子命令列同一套欄位：編號欄同寬，`help` 補到名稱欄寬，有標籤欄時留空白標籤欄，描述對齊。輸入數值為 0（含 `00`、前後空白）時印出與 `--help`（PowerShell `-Help`）相同的說明，bash 走 stderr、PowerShell 走 host，然後重畫選單；選 0 之後按 `q` 以結束碼 1 結束，不執行任何子命令。
+PR-OPS-58 — `select_one`（PowerShell `Select-OpsOne`）收選填的說明參數：bash `--help-with <函式>`，PowerShell `-Help <區塊>`。有給時最後一個項目改畫成 0 號列（列文字由呼叫端排好），0 在迴圈內處理，回傳值只有 1..n 或取消；PowerShell 的說明區塊寫進管線的內容改印到 host，不進回傳值。沒給時不畫 0 號列，0 照舊是無效的選項。
 PR-OPS-59 — `SKILL.md` 寫明子命令選單開啟說明參數、其他單選不開；遷移規則提醒從畫面抓子命令列的測試以 `^ +[1-9][0-9]*\) ` 比對，避開 0 號列。`POWERSHELL.md` 的函式對照表列出 `--help-with usage` 對應 `-Help { Write-Usage }`。
 PR-OPS-60 — bash：掛提權的子命令在 `EUID` 不為 0 且沒有終端機時，進入子命令前跑 `sudo -n true`，不提示密碼；失敗就以結束碼 2 結束，不執行任何步驟，修法點名 sudoers 的 NOPASSWD，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`。
 PR-OPS-61 — bash：`EUID` 為 0 且 `SUDO_USER` 非空（以 `sudo` 跑整支）時，任何子命令（不分有沒有掛提權，骨架與 `manage.sh` 皆同）都在進入前以結束碼 2 結束，不執行任何步驟，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`；`--help` 不受影響。

@@ -12,11 +12,13 @@ PR-INSTALL-04 — 越界編號與不認得的記號忽略；什麼都沒選就�
 PR-INSTALL-05 — 保留代理名稱參數直接安裝，供自動化使用：`manage <代理>` 等同 `manage install <代理>`。
 PR-INSTALL-06 — 保留外來同名技能保護、代理間獨立安裝與 Git Bash/MSYS 防護；MSYS 防護涵蓋 install、uninstall、status，只放行 --help。
 PR-INSTALL-07 — uninstall 只移除本 repo 建立的連結（含斷鏈與過期連結）；外來同名技能與非連結的資料夾不動，並列為略過；技能目錄本身保留。
-PR-INSTALL-08 — uninstall 互動時確認一次，預設不移除；沒有終端機必須帶 -y（PowerShell 為 -Yes），否則結束碼 2 且不移除。
+PR-INSTALL-08 — uninstall 不確認；帶 -y（PowerShell 為 -Yes）仍被接受，結果與不帶相同（同 PR-OPS-39）。
 PR-INSTALL-09 — install 與 uninstall 支援預演（--dry-run／-WhatIf）：只印將執行的指令，不改動任何檔案。
 PR-INSTALL-10 — install 結束前移除本 repo 建立、但名字已不在 core/、draft/ 的過期連結；外來連結與一般資料夾不動。
 PR-INSTALL-11 — status 唯讀：分別列出缺少、斷鏈、同名衝突、過期連結；全部正常結束碼 0，否則 1。
-PR-INSTALL-12 — 沒有子命令又沒有終端機、缺代理、未知代理、未知選項，一律印用法並結束碼 2（PowerShell 的未知子命令由參數繫結擋下，結束碼 1）。
+PR-INSTALL-12 — 沒有子命令又沒有終端機、缺代理、未知選項，一律印用法並結束碼 2（PowerShell 的未知子命令由參數繫結擋下，結束碼 1）；未知代理結束碼 2，訊息列出可用的代理名稱。
+PR-INSTALL-13 — 代理名稱一律經 ops-lib 的名稱挑選比對：可用逗號列多個，重複只處理一次；bash 分大小寫，PowerShell 不分（沿用參數繫結器的行為）。
+PR-INSTALL-14 — 有 fail 結束時印的繼續指令帶上代理（命令列給的或互動選的）與原選項，重跑不再詢問代理；從選單進入時，選完代理先印同一行等價指令。
 
 ## 驗證
 

@@ -118,8 +118,8 @@ for sub in install uninstall status; do
   check no_tag_cell "$row" "$sub 的選單列不該有標籤欄：$row"
 done
 m --help
-check has "$out" '--dry-run    只印將移除的連結' '--help 應仍說明 uninstall 的 --dry-run'
-check has "$out" '-y, --yes    接受但不再有作用' '--help 應仍說明 uninstall 的 -y'
+check has "$out" '--dry-run    只列出要移除的連結' '--help 應仍說明 uninstall 的 --dry-run'
+check has "$out" '-y, --yes    已無作用' '--help 應仍說明 uninstall 的 -y'
 sub_rows="$(printf '%s
 ' "$out" | awk '/^#?  +(install|uninstall|status) /')"
 check no_tag_cell "$sub_rows" '--help 的子命令表不該有標籤'
@@ -329,7 +329,7 @@ check eq "$rc" 1 '輸入錯誤後讀到 EOF 應結束碼 1'
 
 echo 'interactive: menu row 0 prints --help and returns to the menu'
 reset_home
-check eq "$(awk '/^ +[0-9]+\) /' <<<"$screen" | tail -n 1)" '  0) 顯示 --help 說明' '選單最後一列應是 0) 顯示 --help 說明'
+check eq "$(awk '/^ +[0-9]+\) /' <<<"$screen" | tail -n 1)" '  0) help       顯示說明' '選單最後一列應是 0) help 顯示說明，欄位與子命令列對齊'
 t '0
 q
 '
@@ -375,6 +375,26 @@ reset_home
 t '1\n\n'
 check eq "$rc" 1 '什麼都沒選就確定應結束碼 1'
 [ ! -e "$test_home/.claude/skills" ] || { echo '✗ 沒選卻安裝了技能' >&2; exit 1; }
+
+echo 'a failed run prints a continue command that carries the agents, given or picked'
+reset_home
+mkdir -p "$test_home/.agents/skills/ask-luca"
+m install codex --dry-run
+check eq "$rc" 1 '同名衝突應結束碼 1'
+check eq "$(count_lines '^→ manage.sh install codex --dry-run$')" 1 '命令列給的代理與選項沒進繼續指令'
+t '3\n\n' install
+check eq "$rc" 1 '互動選代理後同名衝突應結束碼 1'
+check eq "$(count_lines '^→ manage.sh install codex$')" 1 '互動選的代理沒補登進繼續指令'
+
+echo 'agent names go through pick_by_name: commas, duplicates, unknown names'
+reset_home
+m install codex,claude codex
+check eq "$rc" 0 '逗號與重複的代理名稱應被接受'
+check linked codex '逗號名稱沒有裝 Codex'
+check linked claude '逗號名稱沒有裝 Claude'
+m install Claude
+check eq "$rc" 2 '大小寫不符的代理應結束碼 2'
+check has "$out" '可用的名稱（逗號分隔）：claude,copilot,codex' '未知代理沒有列出可用的名稱'
 
 echo 'interactive: uninstall from the menu completes without any confirmation input'
 reset_home

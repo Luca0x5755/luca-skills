@@ -82,7 +82,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:SKELETON_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v11 ----
+# ---- BEGIN ops-lib v12 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -314,16 +314,19 @@ function Select-OpsMulti {
 # ---- 單選器 ----
 # Select-OpsOne -Title -Items [-Help]：畫面與提示走 host；輸入有效編號即選定，管線輸出該編號（1 起算）。
 # Enter、q 或讀到 EOF 什麼都不輸出；越界或看不懂的輸入說明後重問（只讀一個值，忽略它等於沒反應）。
-# -Help：清單最後多一列 0，選 0 就執行該區塊（它寫進管線的也改印到 host）再重畫；0 在迴圈內消化，永遠不輸出。
+# -Help：Items 的最後一項改畫成 0 號列（列文字由呼叫端與其他項目用同一套欄位排好），選 0 就執行該區塊
+# （它寫進管線的也改印到 host）再重畫；0 在迴圈內消化，永遠不輸出。
 function Select-OpsOne {
     param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items, [scriptblock]$Help)
+    $helpRow = ''
+    if ($Help) { $helpRow = $Items[-1]; $Items = @($Items | Select-Object -SkipLast 1) }
     $w = "$($Items.Count)".Length
     while ($true) {
         Write-Host "$Title（q 取消）"
         for ($i = 0; $i -lt $Items.Count; $i++) {
             Write-Host ('  {0}) {1}' -f "$($i + 1)".PadLeft($w), $Items[$i])
         }
-        if ($Help) { Write-Host ('  {0}) 顯示 -Help 說明' -f '0'.PadLeft($w)) }
+        if ($Help) { Write-Host ('  {0}) {1}' -f '0'.PadLeft($w), $helpRow) }
         Write-Host '輸入編號：' -NoNewline
         $line = [Console]::In.ReadLine()
         if ($null -eq $line) { return }
@@ -400,8 +403,58 @@ function Get-OpsRowTags {
     @($tags | Sort-Object { $order.IndexOf($_) })
 }
 
-# -Detailed：參數說明與範例都印，但不印每個參數的 Required／Position 等欄位
-function Write-Usage { Write-Host ((Get-Help $SelfPath -Detailed | Out-String).TrimEnd()) }
+# Get-OpsHelpField 物件 欄位：Get-Help 物件缺欄位是常態（沒寫說明的 -WhatIf 就沒有 description），StrictMode 下直接取會丟例外。
+function Get-OpsHelpField {
+    param([object]$Object, [string]$Name)
+    if ($null -eq $Object) { return }
+    $prop = $Object.PSObject.Properties[$Name]
+    if ($prop) { $prop.Value }
+}
+
+# Get-OpsHelpLine 段落...：把 Get-Help 的段落物件（帶 .Text）攤成行，去掉行尾空白與頭尾空行；段落之間的空行保留。
+function Get-OpsHelpLine {
+    param([object[]]$Block = @())
+    $lines = @($Block | Where-Object { $_ } | ForEach-Object { "$(Get-OpsHelpField $_ 'Text')" -split '\r?\n' } | ForEach-Object { $_.TrimEnd() })
+    $first = 0; $last = $lines.Count - 1
+    while ($first -le $last -and -not $lines[$first]) { $first++ }
+    while ($last -ge $first -and -not $lines[$last]) { $last-- }
+    if ($first -gt $last) { return }
+    $lines[$first..$last]
+}
+
+# Format-OpsUsageParam 參數 [-Bare]：語法段的一格，例 [[-Command] <String>]、[-Yes]；-Bare 只印 -Command <String>。
+function Format-OpsUsageParam {
+    param([object]$Param, [switch]$Bare)
+    $isSwitch = $Param.type.name -eq 'SwitchParameter'
+    $name = if ($isSwitch -or $Bare) { "-$($Param.name)" } elseif ($Param.position -ne 'named') { "[-$($Param.name)]" } else { "-$($Param.name)" }
+    $cell = if ($isSwitch) { $name } else { "$name <$($Param.type.name)>" }
+    if ($Bare -or $Param.required -eq 'true') { return $cell }
+    "[$cell]"
+}
+
+# Write-Usage：-Help 的內容只來自檔頭說明區塊，排版自己做。Get-Help -Detailed 原樣輸出會帶 CommonParameters 樣板、
+# REMARKS、沒寫說明的 -Confirm、範例後成串的空行與行尾空白。範例的說明在 7 併進 code、在 5.1 放進 remarks，攤平後同形。
+function Write-Usage {
+    $h = Get-Help $SelfPath -Full
+    $params = @($h.parameters.parameter | Where-Object { $_.name -ne 'Confirm' })
+    $syntax = @($params | ForEach-Object { Format-OpsUsageParam $_ }) -join ' '
+    $out = @("用法：$ScriptName $syntax", '', "$($h.Synopsis)".Trim(), '')
+    $out += @(Get-OpsHelpLine (Get-OpsHelpField $h 'description'))
+    $out += '', '參數：'
+    foreach ($p in $params) {
+        $desc = @(Get-OpsHelpLine (Get-OpsHelpField $p 'description'))
+        if ($desc.Count -eq 0) { continue }
+        $out += '  ' + (Format-OpsUsageParam $p -Bare)
+        $out += @($desc | ForEach-Object { if ($_) { "      $_" } else { '' } })
+    }
+    $out += '', '範例：'
+    foreach ($e in @(Get-OpsHelpField (Get-OpsHelpField $h 'examples') 'example')) {
+        $lines = @(Get-OpsHelpLine (@([pscustomobject]@{ Text = $e.code }) + @(Get-OpsHelpField $e 'remarks')))
+        $out += '  ' + $lines[0]
+        $out += @($lines | Select-Object -Skip 1 | ForEach-Object { "      $_" })
+    }
+    Write-Host ($out -join [Environment]::NewLine)
+}
 
 # 用法錯誤：先印用法，再以結束碼 2 收尾。
 function Stop-OpsUsage {
@@ -468,6 +521,7 @@ function Invoke-OpsMenu {
     $width = 0
     foreach ($n in $names) { $width = [Math]::Max($width, (Get-OpsDisplayWidth $cols[$n])) }
     $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc -Col $cols[$_] -Width $width -Desc $SubCommands[$_].Desc) })
+    $items += '{0,-10} {1}' -f 'help', (Format-OpsMenuDesc -Col '' -Width $width -Desc '顯示說明')  # 0 號列，與子命令列同一套欄位
     $idx = @(Select-OpsOne -Title '要做什麼？' -Items $items -Help { Write-Usage })
     if ($idx.Count -eq 0) { exit 1 }
     $name = $names[$idx[0] - 1]
