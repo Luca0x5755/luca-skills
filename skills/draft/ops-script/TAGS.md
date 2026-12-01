@@ -24,7 +24,7 @@ What must hold before the subcommand runs. They never trigger confirmation. List
 
 | Word | English | Criterion |
 | --- | --- | --- |
-| 提權 | elevated | Needs root or Windows administrator rights. The dispatcher checks before entering the subcommand: exit `2` and print the rerun line, never prompt for a password or relaunch itself. |
+| 提權 | elevated | Some of its commands need root or Windows administrator rights. bash: the dispatcher gets sudo credentials before entering the subcommand and only the `as_root` lines run as root. PowerShell: the whole process must be administrator, checked before entering; exit `2` and print the rerun line. Neither relaunches itself. |
 | 連網 | network | Needs outbound network access; an offline machine cannot run it. |
 | 跨機 | remote | Connects to or changes another host. |
 

@@ -38,7 +38,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v10 ----
+# ---- BEGIN ops-lib v11 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -433,22 +433,34 @@ run_menu() {
 # 身分探針：EUID 是唯讀變數、測試改不了，所以包成函式，測試覆寫它（比照 _is_tty）。
 _is_root() { ((EUID == 0)); }
 
-# require_root：目前子命令掛了「提權」且不是 root 就 exit 2，什麼都還沒做。
-# 不提示密碼、不用 sudo 重新執行：只印等價指令（沿用 print_resume 的引號），由操作者決定。
-# --dry-run 不豁免：檢查早於子命令解析參數。
-require_root() {
-  local w line
-  _is_root && return 0
+# has_tag 名稱 詞：該子命令掛了這個標籤就回 0。
+has_tag() {
+  local w
   for w in $(tag_list "$1"); do
-    if [[ "$w" == "提權" ]]; then
-      printf '%s✗ 子命令 %s 需要 root 權限%s
-' "$RED$BOLD" "$1" "$RESET" >&2
-      line=$(print_resume 2>&1)
-      printf '→ sudo %s
-' "${line#→ }" >&2
-      exit 2
-    fi
+    if [[ "$w" == "$2" ]]; then return 0; fi
   done
+  return 1
+}
+
+# require_elevation 名稱：子命令掛了「提權」就在進入前取得 sudo 憑證，密碼提示出現在任何動作之前。
+# 沒有終端機時只試免密碼（sudo -n），不卡在密碼提示；--dry-run 不豁免：檢查早於子命令解析參數。
+# 以 sudo 跑整支（root 且有 SUDO_USER）一律拒絕，不分標籤；真正的 root（排程、容器、CI）照常放行。
+require_elevation() {
+  local line
+  line=$(print_resume 2>&1)
+  if _is_root && [[ -n "${SUDO_USER:-}" ]]; then
+    die_with 2 "不要用 sudo 執行這支腳本：整支以 root 跑，寫進 repo 與家目錄的檔案會變成 root 所有" \
+      "需要 root 的指令由腳本自己經 sudo 執行；改用：$line"
+  fi
+  _is_root && return 0
+  has_tag "$1" 提權 || return 0
+  if _is_tty 0; then
+    sudo -v || die "無法取得 sudo 憑證，子命令 $1 沒有執行" "確認密碼與 sudo 權限後重跑"
+    return 0
+  fi
+  sudo -n true 2>/dev/null && return 0
+  die_with 2 "子命令 $1 需要提權，但沒有終端機可輸入 sudo 密碼" \
+    "在 sudoers 為這支腳本用到的指令設定 NOPASSWD" "或在終端機執行：$line"
 }
 
 run_command() {
@@ -460,7 +472,7 @@ run_command() {
     usage_error "未知子命令：$name" "用 --help 查看可用的子命令"
   fi
   check_tags "$name"
-  require_root "$name"
+  require_elevation "$name"
   TAGS_CONSEQ=$(tag_conseq "$name"); TAGS_CONFIRMED=0
   "cmd_${name//-/_}" "$@"
 }
@@ -476,6 +488,16 @@ run() {
   fi
   printf '+ %s\n' "$*"
   if [[ "$dry" != 1 ]]; then "$@"; fi
+}
+
+# as_root DRY 指令...：只有這一行以 root 執行，其餘留在操作者身分，寫出的檔案歸操作者。用法同 run。
+# 已是 root 就不加 sudo；沒有終端機加 -n，不卡在密碼提示（憑證已由 require_elevation 先取得）。
+as_root() {
+  local dry=$1
+  shift
+  if _is_root; then run "$dry" "$@"; return; fi
+  if _is_tty 0; then run "$dry" sudo "$@"; return; fi
+  run "$dry" sudo -n "$@"
 }
 
 # hello 的項目：示範多選器與結果總表，換成腳本真正的選項。
