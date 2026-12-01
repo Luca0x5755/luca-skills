@@ -32,7 +32,7 @@ When a question turns on **what a word means**, stop and run `/domain-modeling` 
 Write, before doing anything else:
 
 - **New or sharpened terms** → `GLOSSARY.md`, inline
-- **Decisions** → `/domain-modeling`'s three-part ADR gate decides (loaded in Step 0). Pass → an ADR under `docs/adr/`, `Status: Proposed`; `/implement` flips it to `Accepted` on landing. Fail but worth a trace → one line in `docs/decision-log.md`. This skill defines no threshold of its own.
+- **Decisions** → `/domain-modeling`'s three-part ADR gate decides (loaded in Step 0). Pass → an ADR under `docs/adr/`, `Status: Proposed`; `/implement` flips it to `Accepted` on landing. Fail → no file; the reason rides into the landing PR's 設計決定. This skill defines no threshold of its own.
 
 **A question-sized interview may legitimately end with zero files written.** Write only what the interview settled — never generate a paper trail to prove the session happened.
 

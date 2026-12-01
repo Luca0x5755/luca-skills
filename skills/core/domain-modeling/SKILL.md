@@ -32,7 +32,7 @@ Whenever the target's `docs/agents/domain.md` has a 現行文件與歷史文件 
 
 Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. One status line at the top: `Status: Proposed` until the change implementing it flips it to `Accepted` — unbuilt work must not read as settled. No template ceremony beyond that.
 
-**`docs/decision-log.md`** — one line per decision that fails the gate but deserves a trace: date, decision, one clause of why. Single file, append-only, no template. Deliberately not in `GLOSSARY.md`: the glossary is in-force truth; the log is history.
+**A decision that fails the gate gets no file.** Its reason rides in the 設計決定 section of the PR that lands it.
 
 ## Sharpening a term
 
