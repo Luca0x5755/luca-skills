@@ -65,8 +65,9 @@ PR-OPS-56 — `skills/draft/ops-script/SKILL.md` 寫明 bash 測試與檢查只�
 ## 驗證
 
 - `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35～38、44、46，以及 PR-OPS-14 在 `SKILL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root`。PR-OPS-24、33 只在 bash。
-- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一輪；PR-OPS-48～54）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
+- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一輪；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-OPS-39、40，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[20] 守 PR-OPS-54、55（Windows job 不跑 bash、有跑 PowerShell 骨架測試）。
+- PR-OPS-50、51 靠測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。
 - PR-OPS-25、41、42、43、47、56 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
 - 骨架沒有 `-y`／`-Yes` 參數，PR-OPS-07、08 的並用以 LIB 片段與「Enter 停點和確認互相獨立」驗證。
