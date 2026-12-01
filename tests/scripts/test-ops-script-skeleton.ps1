@@ -16,9 +16,9 @@
 #   Invoke-SkeletonCli     -Shell -Arguments [-StdIn] [-Env] [-Redirect]  子行程跑 skeleton.ps1
 #   Invoke-SkeletonLib     -Shell -Snippet   [-StdIn] [-Env] [-HostFile] [-Cwd]  SKELETON_LIB=1 dot-source 後跑片段
 #   Invoke-SkeletonCommand -Shell -Command   [-StdIn] [-Env] [-Cwd]       子行程跑任意 -EncodedCommand
-#   回傳 { ExitCode; Output（stdout+stderr、去 \r 與尾端空白、去 CLIXML）; Stdout; Stderr; Host }
+#   回傳 { ExitCode; Output（stdout+stderr、去 \r 與尾端空白、去 CLIXML）; Stdout; Stderr; Host; HostRaw }
 #   stdin 一律由檔外字串餵入（只放 ASCII）；空字串＝空 stdin（不是終端機）。
-#   Host：-HostFile 時，片段內 Write-Host 被覆寫成 UTF-8 寫檔，這裡拿到畫面（中文不經管線）。
+#   Host：-HostFile 時，片段內 Write-Host 被覆寫成 UTF-8 寫檔，這裡拿到畫面（中文不經管線）；HostRaw 不去尾端空白（提示尾巴的空白要比對時用）。
 #   -Command 系列在子行程先把輸出編碼設成 UTF-8，父行程也以 UTF-8 解碼。
 #   $script:Tmp 是本次執行的暫存目錄（Windows 路徑），結束時清除。
 $ErrorActionPreference = 'Stop'
@@ -105,6 +105,7 @@ function Invoke-Child {
     Stderr   = $stderr
     Output   = ($stdout + $stderr).TrimEnd()
     Host     = ''
+    HostRaw  = ''
   }
 }
 
@@ -132,7 +133,9 @@ function Invoke-SkeletonLib {
   }
   $r = Invoke-SkeletonCommand -Shell $Shell -Command '. $env:SK; Invoke-Expression $env:SNIP' -StdIn $StdIn -Env $e -Cwd $Cwd
   if ($hf -and (Test-Path -LiteralPath $hf)) {
-    $r.Host = [IO.File]::ReadAllText($hf, [System.Text.Encoding]::UTF8).Replace("`r", '').TrimEnd()
+    $raw = [IO.File]::ReadAllText($hf, [System.Text.Encoding]::UTF8).Replace("`r", '')
+    $r.HostRaw = $raw
+    $r.Host = $raw.TrimEnd()
     Remove-Item -LiteralPath $hf -Force
   }
   $r
@@ -686,6 +689,311 @@ function Test-LibPickers {
   Assert-Contains '選單輸入越界編號說明後重問' $r.Host '無效的選項：9'
 }
 
+# ---------- 選單、子命令標籤、提權檢查與 clean ----------
+# 顯示寬度：中日韓與全形字元算 2 欄，其餘算 1 欄（與舊測試以位元組數推算的結果一致）
+function Get-DispWidth {
+  param([string]$Text)
+  $w = 0
+  $i = 0
+  while ($i -lt $Text.Length) {
+    $cp = [char]::ConvertToUtf32($Text, $i)
+    $i += if ([char]::IsHighSurrogate($Text[$i])) { 2 } else { 1 }
+    $wide = ($cp -ge 0x1100 -and $cp -le 0x115F) -or ($cp -ge 0x2E80 -and $cp -le 0xA4CF) -or
+      ($cp -ge 0xAC00 -and $cp -le 0xD7A3) -or ($cp -ge 0xF900 -and $cp -le 0xFAFF) -or
+      ($cp -ge 0xFE30 -and $cp -le 0xFE6F) -or ($cp -ge 0xFF00 -and $cp -le 0xFF60) -or
+      ($cp -ge 0xFFE0 -and $cp -le 0xFFE6) -or ($cp -ge 0x20000 -and $cp -le 0x3FFFD)
+    $w += if ($wide) { 2 } else { 1 }
+  }
+  $w
+}
+
+# 每行不含旗標、不超過 80 欄；空輸出算失敗（對應舊 check_menu_lines）
+function Test-MenuLines {
+  param([string]$Text)
+  if (-not $Text) { Write-Verdict -Ok $false -Name '抓不到選單輸出'; return }
+  $flagRe = '(^|\s|（|\(|、|，|；|：|「|/)--?[A-Za-z]'
+  $rowRe = '^( *[0-9]+\) [a-z0-9-]+ +)(\[[^\]]*\] *)?(.*)$'
+  $brRe = '（|\(|\['
+  $flagged = ''; $wide = ''; $bracket = ''
+  $starts = @()
+  foreach ($line in ($Text -split "`n")) {
+    if ($line -match $flagRe) { $flagged += "[$line]" }
+    if ((Get-DispWidth $line) -gt 80) { $wide += "[$line]" }
+    $m = [regex]::Match($line, $rowRe)
+    if (-not $m.Success) { $bracket += "[無法解析：$line]"; continue }
+    $prefix = $m.Groups[1].Value + $m.Groups[2].Value
+    if ($m.Groups[3].Value -match $brRe) { $bracket += "[$line]" }
+    $starts += Get-DispWidth $prefix
+  }
+  Assert-Equal '選單行不含旗標' '' $flagged
+  Assert-Equal '選單行不超過 80 欄' '' $wide
+  Assert-Equal '描述欄不含括號' '' $bracket
+  Assert-Equal '各列描述起始欄位相同' 1 (@($starts | Select-Object -Unique).Count)
+}
+
+# 跑選單（q 取消），回傳抓到的選單行；前置片段可替換子命令表
+function Get-MenuLines {
+  param([string]$Shell, [string]$Pre = '')
+  $sn = if ($Pre) { "$Pre; Invoke-OpsMenu" } else { 'Invoke-OpsMenu' }
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet $sn
+  (@($r.Host -split "`n" | Where-Object { $_ -match '^ +[0-9]+\) ' })) -join "`n"
+}
+
+function Test-LibMenu {
+  param([string]$Shell, [string]$Ver)
+  Write-Host '[LIB] 選單行只答「做什麼、要不要確認」：無旗標、80 欄內；旗標細節留在 -Help'
+  # 顯示寬度自證：預期值由舊演算法（字元數 + (位元組數 - 字元數) / 2）手算
+  Assert-Equal '顯示寬度：ASCII 每字 1 欄' 3 (Get-DispWidth 'abc')
+  Assert-Equal '顯示寬度：中文每字 2 欄' 6 (Get-DispWidth '刪資料')
+  Assert-Equal '顯示寬度：全形括號與中文混排' 10 (Get-DispWidth '（q 取消）')
+  Assert-Equal '顯示寬度：全形冒號' 6 (Get-DispWidth '示範：')
+  Test-MenuLines (Get-MenuLines -Shell $Shell)
+  # 標籤欄（PR-OPS-21～23）：標籤在名稱之後、描述之前；任一列有標籤時其餘列補空白，全表都沒有就不留欄
+  $out = Get-MenuLines -Shell $Shell
+  Assert-Contains 'hello 無標籤、補空白對齊（PR-OPS-38）' $out ('  1) hello      ' + (' ' * 9) + '示範：挑選並建立目錄')
+  Assert-Contains 'clean 印出 [刪資料]' $out '  2) clean      [刪資料] 示範：刪除 hello 建立的目錄'
+  $out = Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f"; Tags = @("提權", "停機") }; beta = @{ Desc = "y"; Fn = "f"; Tags = @("刪資料") }; gamma = @{ Desc = "z"; Fn = "f" } }'
+  Assert-Contains '多標籤依詞彙表序、後果在前，半形空白分隔' $out '  1) alpha      [停機 提權] x'
+  Assert-Contains '較短的標籤補空白到最寬的標籤欄' $out '  2) beta       [刪資料]    y'
+  Assert-Contains '沒標籤的列補空白' $out ('  3) gamma      ' + (' ' * 12) + 'z')
+  Test-MenuLines $out
+  Assert-Equal '全表沒有標籤時不留欄' '  1) alpha      x' (Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f" } }')
+  # 表外的詞（PR-OPS-46）：畫選單即結束碼 1，點名那個詞與子命令名
+  $bad = '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "f"; Tags = @("危險") } }; '
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet ($bad + 'Invoke-OpsMenu')
+  Assert-Contains '表外的詞：選單點名詞' $r.Host '危險'
+  Assert-Contains '表外的詞：選單點名子命令' $r.Host 'zap'
+  $r2 = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -Snippet ($bad + 'function Test-OpsTty { $true }; Invoke-OpsMenu')
+  Assert-Equal '表外的詞：畫選單結束碼 1' 1 $r2.ExitCode
+  Assert-NotContains '表外的詞不畫選單' $r.Host '1) zap' '表外的詞不該畫出選單'
+  # 比對手寫的說明（ASCII 片段）：Get-Help 語法段會自動產生 [-Pick] [-WhatIf]，只找旗標名會恆真
+  $h = Invoke-SkeletonCli -Shell $Shell -Arguments '-Help'
+  Assert-Contains '-Help 仍說明 -Pick 的用法' $h.Output '-Pick alpha,gamma'
+  Assert-Contains '-Help 仍示範 hello 的 -WhatIf' $h.Output 'hello -Pick beta -WhatIf'
+}
+
+function Test-LibRun {
+  param([string]$Shell, [string]$Ver)
+  Write-Host '[LIB v3] Resolve-OpsPick（名稱整串精確比對，輸出與 Select-OpsMulti 同形）'
+  $rp = { param($Raw) Get-PickResult (Invoke-SkeletonLib -Shell $Shell -Env @{ RAW = $Raw } -Snippet '"RESULT=" + ((@(Resolve-OpsPick -Flag "-Pick" -Raw $env:RAW -Items "alpha","beta","gamma")) -join ",")') }
+  Assert-Equal '輸出遞增，不照輸入順序' '1,3' (& $rp 'gamma,alpha')
+  Assert-Equal '重複的名稱只出現一次' '2' (& $rp 'beta,beta')
+  $r = Invoke-SkeletonLib -Shell $Shell -Env @{ RAW = 'alph' } -Snippet 'Resolve-OpsPick -Flag "-Pick" -Raw $env:RAW -Items "alpha","beta","gamma"'
+  Assert-Contains '錯誤訊息列出可用的名稱（逗號串接）' $r.Output 'alpha,beta,gamma'
+
+  Write-Host '[LIB] Invoke-OpsRun 與 LASTEXITCODE'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Invoke-OpsRun -Display "echo hi" -Action { Write-Host ran }; "done"'
+  Assert-Contains '執行 Action' $r.Output 'ran'
+  Assert-Contains '先印 + 指令' $r.Output '+ echo hi'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$Script:Cmdlet = $null; try { Invoke-OpsRun -Display x -Action { & (Get-Process -Id $PID).Path -NoProfile -Command "exit 3" }; "noerr" } catch { "caught" }'
+  Assert-Contains '外部程式非 0 結束碼會丟例外' $r.Output 'caught'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'try { Invoke-OpsRun -Display x -Action { & (Get-Process -Id $PID).Path -NoProfile -Command "exit 0" }; "ok" } catch { "caught" }'
+  Assert-Contains '外部程式 0 不丟例外' $r.Output 'ok'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'try { Invoke-OpsRun -Display x -Action { cmd /c "exit 5" | Out-Null; "ignored" } ; "ok" } catch { "caught" }'
+  Assert-Contains '前一個外部程式的舊值不外洩（Action 內自行處理）' $r.Output 'caught'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'try { Write-Error "boom"; "after" } catch { "stopped" }'
+  Assert-Contains 'ErrorActionPreference=Stop 生效（非終止錯誤被攔成例外）' $r.Output 'stopped'
+
+  Write-Host '[LIB] 一表三用：子命令表、選單、分派'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$v=(Get-Command $env:SK).Parameters["Command"].Attributes.Where({$_.TypeId.Name -eq "ValidateSetAttribute"}).ValidValues -join ","; $t=($Script:SubCommands.Keys -join ","); "same=$($v -eq $t)"; foreach($k in $Script:SubCommands.Keys){ "fn=$([bool](Get-Command $Script:SubCommands[$k].Fn -ErrorAction SilentlyContinue))" }'
+  Assert-Contains 'ValidateSet 與子命令表一致' $r.Output 'same=True'
+  Assert-NotContains '每個子命令都有對應函式' $r.Output 'fn=False' '有子命令沒有對應函式'
+  $dm = New-TestPath "menu-$Ver"
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "1`n1`n`n" -Env @{ HELLO_DIR = $dm } -Snippet 'function Test-OpsTty { $true }; Invoke-OpsMenu'
+  Assert-Contains '選單執行前印出等價指令' $r.Output '-> skeleton.ps1 hello'
+  Write-Verdict -Ok (Test-Path -LiteralPath "$dm\alpha") -Name '選單路徑建立被選的 alpha' -FailName '選單路徑沒建立 alpha'
+  foreach ($a in 'q', '') {
+    $r = Invoke-SkeletonLib -Shell $Shell -StdIn "$a`n" -Snippet 'function Test-OpsTty { $true }; Invoke-OpsMenu'
+    Assert-Equal "選單輸入「$a」取消回 1" 1 $r.ExitCode
+  }
+  Assert-Equal '選單 EOF 取消回 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Invoke-OpsMenu').ExitCode
+  $dc = New-TestPath "menu-cancel-$Ver"
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -Env @{ HELLO_DIR = $dc } -Snippet 'function Test-OpsTty { $true }; Invoke-OpsCommand hello'
+  Assert-Equal 'hello 選單取消回 1' 1 $r.ExitCode
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $dc)) -Name '選單取消不建立' -FailName '選單取消卻建立了目錄'
+}
+
+function Test-LibTags {
+  param([string]$Shell, [string]$Ver)
+  $tty = 'function Test-OpsTty { $true }; '
+  $notty = 'function Test-OpsTty { $false }; '
+  $del = '$script:OpsConsequenceTags = @("刪資料"); '
+  # 畫面（中文不經管線）
+  $hostOf = { param($In, $Sn) (Invoke-SkeletonLib -Shell $Shell -StdIn $In -HostFile -Snippet $Sn).Host }
+
+  Write-Host '[LIB v9] Confirm-OpsTags（PR-OPS-26～28）'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($notty + $del + '$r = Confirm-OpsTags -Prompt "P" -Yes; "R=$r"')
+  Assert-Contains '-Yes 直接通過（沒有終端機也一樣）' $r.Output 'R=True'
+  Assert-Equal '-Yes 時不提問' '' (& $hostOf '' ($tty + $del + '[void](Confirm-OpsTags -Prompt "P" -Yes)'))
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($notty + $del + 'Confirm-OpsTags -Prompt "P"')
+  Assert-Equal '沒有 -Yes 又沒終端機結束碼 2' 2 $r.ExitCode
+  Assert-Contains '沒終端機的訊息點名 -Yes' (& $hostOf '' ($notty + $del + 'Confirm-OpsTags -Prompt "P"')) '-Yes'
+  Assert-Contains '提示以「這會刪資料。」開頭、接作者提示（連續）' (Invoke-SkeletonLib -Shell $Shell -StdIn "n`n" -HostFile -Snippet ($tty + $del + '[void](Confirm-OpsTags -Prompt "ZZ？")')).HostRaw '這會刪資料。ZZ？ [y/N] '
+  Assert-Contains '兩個後果以「、」分隔' (& $hostOf "n`n" ($tty + '$script:OpsConsequenceTags = @("停機", "刪資料"); [void](Confirm-OpsTags -Prompt "ZZ？")')) '這會停機、刪資料。ZZ？'
+  $ct = { param($In) Get-PickResult (Invoke-SkeletonLib -Shell $Shell -StdIn $In -Snippet ($tty + $del + '$r = Confirm-OpsTags -Prompt "P"; "RESULT=$r"')) }
+  Assert-Equal 'Enter 視同 No' 'False' (& $ct "`n")
+  Assert-Equal 'n 是 No' 'False' (& $ct "n`n")
+  Assert-Equal '輸入結束視同 No' 'False' (& $ct '')
+  Assert-Equal '其他輸入視同 No' 'False' (& $ct "maybe`n")
+  Assert-Equal 'y 通過' 'True' (& $ct "y`n")
+  Assert-Equal 'YES 通過（不分大小寫）' 'True' (& $ct "YES`n")
+
+  Write-Host '[LIB v9] Invoke-OpsRun 的未確認防護（PR-OPS-29～32）'
+  $guard = $tty + $del + '$script:OpsCurrentCommand = "wipe"; '
+  $run = 'Invoke-OpsRun -Display "do-it" -Action { Write-Host ran }'
+  $out = & $hostOf '' ($guard + $run)
+  Assert-NotContains '未確認時指令不執行' $out 'ran' '未確認時指令不該執行'
+  Assert-Equal '未確認結束碼 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet ($guard + $run)).ExitCode
+  Assert-Contains '訊息點名子命令名' $out 'wipe'
+  Assert-Contains '訊息點名 Confirm-OpsTags' $out 'Confirm-OpsTags'
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "n`n" -Snippet ($guard + '[void](Confirm-OpsTags -Prompt "P"); ' + $run)
+  Assert-Equal '答 No 之後仍被擋' 1 $r.ExitCode
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "y`n" -Snippet ($guard + '[void](Confirm-Ops "P"); ' + $run)
+  Assert-Equal 'Confirm-Ops 答 y 不解鎖' 1 $r.ExitCode
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "y`n" -Snippet ($guard + '[void](Confirm-OpsTags -Prompt "P"); ' + $run)
+  Assert-Contains '確認通過後照常執行' $r.Output 'ran'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($guard + '[void](Confirm-OpsTags -Prompt "P" -Yes); ' + $run)
+  Assert-Contains '-Yes 通過後照常執行' $r.Output 'ran'
+  $wi = '$script:Cmdlet = [pscustomobject]@{}; Add-Member -InputObject $script:Cmdlet -MemberType ScriptMethod -Name ShouldProcess -Value { param($a, $b) $false }; '
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($guard + $wi + $run + '; "survived"')
+  Assert-Contains '-WhatIf 時不因未確認而拒絕' $r.Output 'survived'
+  Assert-NotContains '-WhatIf 只印、不執行' $r.Output 'ran' '-WhatIf 不該執行指令'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($tty + '$script:OpsConsequenceTags = @(); ' + $run)
+  Assert-Contains '沒掛後果標籤的子命令不要求確認' $r.Output 'ran'
+  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "y`n" -Snippet ($tty + '[void](Confirm-Ops "P")')
+  Assert-Equal 'Confirm-Ops 行為不變：仍可獨立使用' 0 $r.ExitCode
+
+  Write-Host '[LIB v9] 經真實分派器 Invoke-OpsCommand（PR-OPS-29、28）'
+  $tbl = 'function Test-OpsAdmin { $true }; $Script:SubCommands = [ordered]@{ wipe = @{ Desc = "x"; Fn = "Invoke-Wipe"; Tags = @("提權", "刪資料") }; plain = @{ Desc = "y"; Fn = "Invoke-Plain"; Tags = @("連網") } }; function Invoke-Plain { Invoke-OpsRun -Display p -Action { Write-Host ranplain } }; '
+  $wipeBare = "function Invoke-Wipe { $run }; Invoke-OpsCommand wipe"
+  $out = & $hostOf '' ($tty + $tbl + $wipeBare)
+  Assert-NotContains '分派器：未確認的後果子命令不執行' $out 'ran' '分派器：未確認的後果子命令不該執行'
+  Assert-Contains '分派器：訊息點名子命令與 Confirm-OpsTags' $out 'wipe'
+  Assert-Equal '分派器：未確認結束碼 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet ($tty + $tbl + $wipeBare)).ExitCode
+  $out = & $hostOf "y`n" ($tty + $tbl + "function Invoke-Wipe { [void](Confirm-OpsTags -Prompt 'GO？'); $run }; Invoke-OpsCommand wipe")
+  Assert-Contains '分派器：確認後執行' $out 'ran'
+  Assert-Contains '分派器：提示只列後果標籤' $out '這會刪資料。GO？'
+  Assert-NotContains '前提標籤不入「這會…。」' $out '提權' '前提標籤不該出現在「這會…。」'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($tty + $tbl + 'Invoke-OpsCommand plain')
+  Assert-Contains '分派器：只掛前提標籤的子命令不要求確認' $r.Output 'ranplain'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($tty + $tbl + 'function Invoke-Wipe { [void](Confirm-OpsTags -Prompt "x" -Yes) }; Invoke-OpsCommand wipe; Invoke-OpsCommand plain')
+  Assert-Contains '分派器：換子命令時重置確認與標籤' $r.Output 'ranplain'
+  # 表外的詞（PR-OPS-46）：執行該子命令即結束碼 1，點名詞與子命令名
+  $badTbl = '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "Invoke-Zap"; Tags = @("危險") } }; function Invoke-Zap { Write-Host zapran }; '
+  Assert-Equal '表外的詞：執行子命令結束碼 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet ($tty + $badTbl + 'Invoke-OpsCommand zap')).ExitCode
+  $out = & $hostOf '' ($tty + $badTbl + 'Invoke-OpsCommand zap')
+  Assert-Contains '表外的詞：點名那個詞' $out '危險'
+  Assert-Contains '表外的詞：點名子命令名' $out 'zap'
+  Assert-NotContains '表外的詞不進子命令' $out 'zapran' '表外的詞不該進子命令'
+
+  Write-Host '[LIB v9] 提權檢查（PR-OPS-34～36）：非管理員不得進入掛提權的子命令'
+  # 流程：標籤驗證 → Set-OpsRunCommand → 提權檢查 → 子命令；Test-OpsAdmin 在 ops-lib 區段外，測試覆寫它。
+  # 開發機非管理員、CI 是管理員，所以凡用到提權標籤的片段都明確固定 Test-OpsAdmin。
+  $flag = New-TestPath "el-flag-$Ver"
+  $saps = New-TestPath "el-saps-$Ver"
+  $elEnv = @{ FLAG = $flag; SAPS = $saps }
+  $adm = 'function Test-OpsAdmin { $true }; '
+  $noadm = 'function Test-OpsAdmin { $false }; '
+  $elt = '$Script:SubCommands = [ordered]@{ probe = @{ Desc = "x"; Fn = "Invoke-Probe"; Tags = @("提權") }; plain = @{ Desc = "y"; Fn = "Invoke-Probe"; Tags = @("連網") }; both = @{ Desc = "z"; Fn = "Invoke-Both"; Tags = @("提權", "刪資料") } }; function Invoke-Probe { [IO.File]::WriteAllText($env:FLAG, "x") }; function Invoke-Both { if (Confirm-OpsTags -Prompt "GO？") { [IO.File]::WriteAllText($env:FLAG, "x") } }; function Start-Process { [IO.File]::WriteAllText($env:SAPS, "x") }; '
+  $pick = '$script:BoundArgs["Pick"] = @("a", "b c"); '
+  $hr = { param($In, $Sn) Invoke-StepLib -Shell $Shell -NoStepMode -StdIn $In -Env $elEnv -Snippet $Sn }
+  $arrows = { param($Text) (@($Text -split "`n" | Where-Object { $_.StartsWith('-> ') })) -join "`n" }
+  Remove-Item -LiteralPath $flag, $saps -Force -ErrorAction SilentlyContinue
+  $r = & $hr '' ($noadm + $elt + $pick + 'Invoke-OpsCommand probe')
+  Assert-Equal '非管理員掛提權：結束碼 2' 2 $r.ExitCode
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $flag)) -Name '非管理員掛提權：不執行任何步驟' -FailName '非管理員掛提權：子命令被執行了'
+  Assert-Contains '訊息說明以系統管理員身分開啟 PowerShell' $r.Host '系統管理員'
+  Assert-Contains '訊息點名 PowerShell' $r.Host 'PowerShell'
+  Assert-Contains '印出具名參數形式的等價指令' $r.Host '-> '
+  $rw = & $hr '' ($adm + $elt + $pick + 'Set-OpsRunCommand -Script $ScriptName -Name probe -Bound $script:BoundArgs; Write-OpsResume')
+  $want = & $arrows $rw.Host
+  Assert-Contains "期望行含 -Pick a,'b c'（引號同繼續指令）" $want "probe -Pick a,'b c'"
+  Assert-Equal '等價指令與 Write-OpsResume 同一行' $want (& $arrows $r.Host)
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $saps)) -Name '不以 Start-Process 重新啟動' -FailName 'Start-Process 被呼叫了'
+  Assert-NotContains '被擋時沒有提示' $r.Host '[y/N]' '被擋時不該有提示'
+  # -WhatIf 不豁免：ShouldProcess 回 false 也一樣擋，且 -> 行保留 -WhatIf
+  Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue
+  $r = & $hr '' ($noadm + $elt + $wi + $pick + '$script:BoundArgs["WhatIf"] = [switch]$true; Invoke-OpsCommand probe')
+  Assert-Equal '-WhatIf 也被擋：結束碼 2' 2 $r.ExitCode
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $flag)) -Name '-WhatIf 被擋：無副作用' -FailName '-WhatIf 繞過了提權檢查'
+  Assert-Contains '-> 行保留 -WhatIf' $r.Host '-WhatIf'
+  # 提權早於確認
+  $r = & $hr "y`n" ($noadm + $elt + 'Invoke-OpsCommand both')
+  Assert-Equal '提權先於確認：結束碼 2' 2 $r.ExitCode
+  Assert-NotContains '提權先於確認，不提問' $r.Host '[y/N]' '提權不足時不該先問確認'
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $flag)) -Name '提權先於確認：無副作用' -FailName '提權先於確認：子命令被執行了'
+  # 選單進入
+  $r = & $hr "1`n" ($noadm + $elt + '$Script:SubCommands = [ordered]@{ probe = $Script:SubCommands["probe"] }; $script:StepMode = $true; $script:BoundArgs["Step"] = [switch]$true; Invoke-OpsMenu')
+  Assert-Equal '選單進入也被擋：結束碼 2' 2 $r.ExitCode
+  Write-Verdict -Ok (-not (Test-Path -LiteralPath $flag)) -Name '選單進入：無副作用' -FailName '選單繞過了提權檢查'
+  Assert-Contains '選單進入：有 -> 行且帶 -Step' $r.Host 'probe -Step'
+  # 管理員或沒掛提權：照舊
+  $r = & $hr '' ($adm + $elt + 'Invoke-OpsCommand probe')
+  Assert-Equal '管理員掛提權：結束碼 0' 0 $r.ExitCode
+  Write-Verdict -Ok (Test-Path -LiteralPath $flag) -Name '管理員掛提權：照常執行' -FailName '管理員被擋了'
+  Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue
+  $r = & $hr '' ($noadm + $elt + 'Invoke-OpsCommand plain')
+  Assert-Equal '非管理員、沒掛提權：結束碼 0' 0 $r.ExitCode
+  Write-Verdict -Ok (Test-Path -LiteralPath $flag) -Name '沒掛提權：不被提權閘擋' -FailName '沒掛提權被誤擋'
+  # 真實（未覆寫）的身分函式：可呼叫、回 bool
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$r = Test-OpsAdmin; "T=" + $r.GetType().Name'
+  Assert-Contains 'Test-OpsAdmin 未覆寫時回 bool' $r.Output 'T=Boolean'
+  # 靜態：預設實作讀 WindowsPrincipal；骨架沒有任何重新啟動或提權啟動的呼叫（AST）
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$b = (Get-Command Test-OpsAdmin).ScriptBlock.ToString(); "W=" + ($b -match "WindowsPrincipal" -and $b -match "IsInRole")'
+  Assert-Contains '預設 Test-OpsAdmin 用 WindowsPrincipal／IsInRole' $r.Output 'W=True'
+  $r = Invoke-SkeletonCommand -Shell $Shell -Env @{ SKP = $script:Sk } -Command '$t=$null;$e=$null;$ast=[System.Management.Automation.Language.Parser]::ParseFile($env:SKP,[ref]$t,[ref]$e); $bad=@("start-process","saps","start","invoke-command","icm"); $n=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] -and $bad -contains $x.GetCommandName().ToLower() },$true)).Count; $v=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandParameterAst] -and $x.ParameterName -eq "Verb" },$true)).Count; "relaunch=$n verb=$v"'
+  Assert-Equal '骨架沒有重新啟動或 -Verb（PR-OPS-36）' 'relaunch=0 verb=0' $r.Output
+  # CLI：不論身分，內建子命令照舊
+  $helloEnv = @{ HELLO_DIR = (New-TestPath "el-hello-$Ver") }
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha', '-WhatIf' -Env $helloEnv
+  Assert-Equal 'CLI：hello -WhatIf 不論身分結束碼 0' 0 $r.ExitCode
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'clean', '-WhatIf' -Env $helloEnv
+  Assert-Equal 'CLI：clean -WhatIf 不論身分結束碼 0' 0 $r.ExitCode
+}
+
+function Test-CliClean {
+  param([string]$Shell, [string]$Ver)
+  Write-Host '[STATIC] 子命令標籤集合（PR-OPS-38）與 ValidateSet'
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet 'Write-Host ("hello=" + @($Script:SubCommands["hello"]["Tags"]).Count); Write-Host ("clean=" + ((@($Script:SubCommands["clean"]["Tags"]) -join ",") -ceq "刪資料")); Write-Host ("noconfirm=" + (-not (@($Script:SubCommands.Values | Where-Object { $_.ContainsKey("Confirm") }).Count)))'
+  Assert-Contains 'hello 的標籤集合為空' $r.Host 'hello=0'
+  Assert-Contains 'clean 的標籤集合恰為刪資料' $r.Host 'clean=True'
+  Assert-Contains '子命令表不再有 Confirm 欄' $r.Host 'noconfirm=True'
+
+  Write-Host '[CLI v9] clean 端到端（PR-OPS-37、26、27、30）'
+  $cd = New-TestPath "clean-$Ver"
+  $env1 = @{ HELLO_DIR = $cd }
+  $mk = {
+    Remove-Item -LiteralPath $cd -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Path "$cd\alpha", "$cd\beta" -Force | Out-Null
+  }
+  $both = { (Test-Path -LiteralPath "$cd\alpha") -and (Test-Path -LiteralPath "$cd\beta") }
+  & $mk
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'clean', '-WhatIf' -Env $env1
+  Assert-Equal '-WhatIf 沒有終端機也結束碼 0（不經 Confirm-OpsTags）' 0 $r.ExitCode
+  Write-Verdict -Ok (& $both) -Name '-WhatIf 不刪除' -FailName '-WhatIf 卻刪了目錄'
+  Assert-Contains '-WhatIf 印出將執行的指令' $r.Output '+ rm -rf'
+  & $mk
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'clean' -Env $env1
+  Assert-Equal '沒有 -Yes 又沒終端機結束碼 2' 2 $r.ExitCode
+  Assert-Contains '訊息點名 -Yes' $r.Output '-Yes'
+  Write-Verdict -Ok (& $both) -Name '被拒絕時什麼都沒刪' -FailName '被拒絕卻刪了目錄'
+  $before = $r.Output.Substring(0, [Math]::Max(0, $r.Output.IndexOf('-Yes')))
+  Assert-Contains '目錄清單先於錯誤訊息輸出（alpha）' $before "$cd\alpha"
+  Assert-Contains '目錄清單先於錯誤訊息輸出（beta）' $before "$cd\beta"
+  Assert-NotContains '只列出實際存在的目錄' $r.Output 'gamma' '只列出實際存在的目錄'
+  & $mk
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'clean', '-Yes' -Env $env1
+  Assert-Equal '-Yes 結束碼 0' 0 $r.ExitCode
+  Write-Verdict -Ok ((-not (Test-Path -LiteralPath "$cd\alpha")) -and (-not (Test-Path -LiteralPath "$cd\beta"))) -Name '-Yes 刪除 hello 建的目錄' -FailName '-Yes 沒有刪掉目錄'
+  New-Item -ItemType Directory -Path "$cd\keep" -Force | Out-Null
+  [void](Invoke-SkeletonCli -Shell $Shell -Arguments 'clean', '-Yes' -Env $env1)
+  Write-Verdict -Ok (Test-Path -LiteralPath "$cd\keep") -Name '不碰 hello 之外的目錄' -FailName '刪到了 hello 之外的目錄'
+  Remove-Item -LiteralPath $cd -Recurse -Force -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Path $cd -Force | Out-Null
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha' -Env $env1
+  Assert-Equal 'hello 不要求確認' 0 $r.ExitCode
+}
+
 # ---------- 主流程 ----------
 function Invoke-Main {
   # 平台檢查先於一切：非 Windows 不跑任何斷言、不起任何子行程
@@ -718,6 +1026,10 @@ function Invoke-Main {
         Test-Cli -Shell $shell
         Test-LibCore -Shell $shell -Ver $ver
         Test-LibPickers -Shell $shell -Ver $ver
+        Test-LibMenu -Shell $shell -Ver $ver
+        Test-LibRun -Shell $shell -Ver $ver
+        Test-LibTags -Shell $shell -Ver $ver
+        Test-CliClean -Shell $shell -Ver $ver
       }
     }
   }
