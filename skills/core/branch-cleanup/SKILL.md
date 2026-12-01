@@ -6,9 +6,10 @@ disable-model-invocation: true
 
 # Branch Cleanup
 
-Prepare one feature branch for its PR. Repeated revisions can
-leave superseded ADRs, swollen user stories, interim decisions, and stale spec
-passages. Card the evidence, let the user choose, then commit a verified
+Prepare one feature branch for its PR. Each writing step saw only its own
+change; this skill reads the whole branch as **one change** — the net diff —
+and catches what no single step could: debris that repeated revisions left
+across commits. Card the evidence, let the user choose, then commit a verified
 branch that states the final facts.
 
 ## 1. Bound the current branch
@@ -23,15 +24,33 @@ Find the branch's start with `git merge-base HEAD main` and
 commits and choose the one with the fewest commits between it and `HEAD`. If
 distinct candidates tie, or no common ancestor exists, ask for a start commit.
 Read `git log <start>..HEAD` and `git diff <start>..HEAD`. This scope comes from
-local history; upstream tracking and PR metadata are irrelevant. Read the host
-repo's rules for ADRs, user stories, specs, decision logs, and document checks.
+local history; upstream tracking and PR metadata are irrelevant.
+
+Then load the document rules this branch's files answer to:
+
+- Load the `/domain-modeling` skill via the Skill tool — mandatory. Its rules
+  govern `GLOSSARY.md` and ADRs, including overridden ADRs.
+- Read the host's `docs/agents/domain.md` and `CLAUDE.md`: the 現行文件與歷史文件
+  section governs every current doc, `GLOSSARY.md` defines 文件快取資訊, and any
+  other document rule the host records applies as written.
 
 ## 2. Card the branch debris
 
-Trace the changed feature documents through branch commits and their current
-state. Follow their indexes, capability links, and references across the repo.
-Search the changed code and config for evidence of the final behavior. Keep
-the scan about this branch's feature, not unrelated repository cleanup.
+Read the net diff as if one author wrote it in one sitting, and hold every
+changed document to the rules loaded in §1. Follow each changed document's
+indexes, capability links, and references across the repo. Keep the scan about
+this branch's feature, not unrelated repository cleanup.
+
+Three debris classes have no owning rule elsewhere; card them here:
+
+- **User stories** — repeated or obsolete story prose and acceptance criteria
+  across same-goal stories, including broken cross-references.
+- **Dead code** — symbols, files, test helpers, comments, or config this branch
+  added that nothing at the tip references. Search the tip for each addition;
+  when the host's `CLAUDE.md` records a dead-code command, run it and keep only
+  findings inside the net diff.
+- **Conflicting final facts** — two documents, or a document and the code,
+  stating different final behavior.
 
 Give every candidate its own line in this form:
 
@@ -39,25 +58,13 @@ Give every candidate its own line in this form:
 <evidence> → <final fact and source> → <proposed action> → <files and references>
 ```
 
-Separate document candidates from code and config candidates. Look for:
-
-- branch-created ADRs wholly or partly superseded by a later decision;
-- repeated or obsolete user-story prose and acceptance criteria, including
-  broken cross-references;
-- spec passages and branch-local decision-log entries recording intermediate
-  states rather than the final behavior;
-- a document passage duplicated elsewhere in the feature's current truth;
-- **document cache information** that the changed code, config, or one mechanical
-  lookup answers directly;
-- code, test helpers, comments, or configuration introduced by this branch and
-  now demonstrably unreferenced or superseded.
-
-Later commit time alone does not establish a final fact. Use explicit
-supersession, current governing documents, and implementation evidence. Where
-sources conflict without a clear winner, show the conflicting passages and ask
-the user to decide before editing that fact. Route unrelated repository-wide
-truth drift to `/audit-truth`, behavior-preserving structural changes to
-`/refactor`, and repo-wide document normalization to `/bootstrap-truth`.
+Separate document candidates from code and config candidates. Later commit time
+alone does not establish a final fact. Use explicit supersession, current
+governing documents, and implementation evidence. Where sources conflict
+without a clear winner, show the conflicting passages and ask the user to
+decide before editing that fact. Route unrelated repository-wide truth drift to
+`/audit-truth`, behavior-preserving structural changes to `/refactor`, and
+repo-wide document normalization to `/bootstrap-truth`.
 
 Offer numbered items and clear groupings. Wait for the user to select the exact
 items or groups and settle any open fact conflicts. Unselected and forwarded
@@ -65,16 +72,11 @@ items stay in the session report only.
 
 ## 3. Apply the selected closeout
 
-Follow the host repo's document roles. Keep final behavior in its governing
-spec, decision reasons and trade-offs in active ADRs, and testable acceptance
-conditions in user stories. For a superseded ADR, load the `/domain-modeling`
-skill via the Skill tool — mandatory — and apply its rule for an overridden
-ADR. Condense repeated prose within or across
-same-goal stories while preserving story ID traceability and every testable
-behavior that remains in the final design. Collapse branch-local interim
-decision-log entries when host rules allow it, retaining any final rationale.
-If a host rule conflicts with a selected action, show the conflict to the user.
-Apply each user verdict to every downstream document it affects.
+Apply each selected item by the rule that carded it. Condense user stories
+while preserving story ID traceability and every testable behavior that
+remains in the final design. If a host rule conflicts with a selected action,
+show the conflict to the user. Apply each user verdict to every downstream
+document it affects.
 
 Group selected work by purpose and verification method. For each group:
 
