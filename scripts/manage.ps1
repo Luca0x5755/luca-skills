@@ -1,31 +1,32 @@
 ﻿<#
 .SYNOPSIS
-把 skills/core 與 skills/draft 的技能連進代理的個人技能目錄，或移除、檢查這些連結。
+把本 repo 的技能連進代理的技能目錄。
 
 .DESCRIPTION
-draft 也連 —— 桶的分界是「對外發佈與否」，不是「本機能不能用」。
-沒辦法在本機叫起來的 draft，等於沒辦法被試用，等於永遠畢不了業。archive 不連。
-用 Junction 而非 SymbolicLink：Windows 上不需管理員權限或開發者模式。
-連結後改這個 repo 的檔案會立刻生效，不需重裝。
+也能移除或檢查這些連結。
+不帶參數執行時，先選動作，再選代理。
+給排程或其他腳本呼叫時，請寫明子命令與代理。
+只給代理名稱，等於 install。例：./manage.ps1 claude
 
-只處理「本 repo 建立」的連結（目標落在本 repo 的 core/ 或 draft/ 底下，斷鏈也算）；
-外來的同名技能一律不碰。
-
-  - 不帶參數且有終端機：先選動作（install／uninstall／status），再選代理。
-  - 代理名稱（claude、copilot、codex）單獨當子命令，等同 install 該代理，供自動化沿用。
-  - 結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤。未知的子命令由參數繫結器擋下（-File 下結束碼為 1）。
+結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤。
+子命令打錯時，結束碼是 1，不是 2。
 
 .PARAMETER Command
-install、uninstall、status，或直接給代理名稱（claude、copilot、codex）。
-  install：順手清掉已封存或改名的過期連結；支援 -WhatIf。
-  uninstall：只移除本 repo 建立的連結，不碰外來技能；支援 -WhatIf；-Yes 接受但不再有作用（相容舊的無人值守呼叫）。
-  status：唯讀；有缺漏、斷鏈、過期或同名衝突時結束碼 1。
+要做的動作：install、uninstall 或 status。
+也可以只給代理名稱，等於 install。
+  install：會一併移除失效的舊連結。加 -WhatIf 只列出要做的事。
+  uninstall：只移除本 repo 建的連結。其他技能不會動。加 -WhatIf 只列出要移除的連結。
+  status：發現任何問題，結束碼是 1。
 
 .PARAMETER Agent
-要處理的代理，可多個、可重複（重複只處理一次）。省略時有終端機就詢問，沒有終端機結束碼 2。
+要處理的代理：claude、copilot、codex。
+可以一次給多個代理。
+沒給代理時，會在終端機上詢問。
+沒有終端機又沒給代理，結束碼是 2。
 
 .PARAMETER Yes
-接受但不再有作用：uninstall 不再確認，保留旗標是讓既有的無人值守呼叫不報錯。
+已無作用。
+保留給舊的呼叫方式。
 
 .PARAMETER Help
 顯示這份說明。
@@ -36,19 +37,21 @@ install、uninstall、status，或直接給代理名稱（claude、copilot、cod
 
 .EXAMPLE
 ./manage.ps1 claude
-同上，只裝 Claude Code（install 的別名）。
+只安裝到 Claude Code。
 
 .EXAMPLE
 ./manage.ps1 uninstall claude -WhatIf
-只印將移除的連結，什麼都不改。
+列出要移除的連結。不會真的移除。
 
 .EXAMPLE
 ./manage.ps1 status copilot
-檢查 Copilot 的連結狀態；有缺漏、斷鏈、過期或同名衝突時結束碼 1。
+檢查 Copilot 的連結。
 #>
 
 # 上方說明區塊給操作者（-Help 印它），維護者筆記寫在這裡的註解；與 #> 之間的空行不能拿掉，
 # 緊接的註解會被 Get-Help 併進最後一個 .EXAMPLE。
+#   - 只處理「本 repo 建立」的連結（目標落在本 repo 的 core/ 或 draft/ 底下，斷鏈也算）；外來的同名技能一律不碰。
+#   - 未知的子命令由參數繫結器擋下，-File 下結束碼為 1（不是 2）。
 #   - ops-lib 區段逐字複製、不准手改；要改就改 skills/draft/ops-script/skeleton.ps1 並升版號。
 #   - 測試接縫：環境變數 MANAGE_LIB=1，只定義函式、不跑主流程。
 #   - 本檔必須存成 UTF-8 with BOM（Windows PowerShell 5.1 的 ANSI 碼頁會讀壞非 ASCII）。
@@ -449,7 +452,10 @@ function Get-StaleLink {
 function Assert-DestOutsideRepo {
     param([string]$Dest)
     $destItem = Get-Item -LiteralPath $Dest -Force -ErrorAction SilentlyContinue
-    if ($destItem -and $destItem.LinkType -and "$($destItem.Target)" -like "$repo*") {
+    if (-not ($destItem -and $destItem.LinkType)) { return }
+    # 比對到路徑邊界：只寫 -like "$repo*" 會把隔壁的 "$repo-other" 也當成本 repo。
+    $target = "$($destItem.Target)".TrimEnd('\', '/')
+    if ($target -eq $repo -or $target -like "$repo\*" -or $target -like "$repo/*") {
         Stop-OpsScript -Title "$Dest 指向本 repo（$($destItem.Target)）" -Fix '移除它再重跑'
     }
 }
@@ -529,12 +535,6 @@ function Uninstall-Agent {
     }
 }
 
-function Invoke-Uninstall {
-    $agents = @(Resolve-Agent 'uninstall' '移除')
-    foreach ($a in $agents) { Uninstall-Agent $a }
-    Complete-OpsRun
-}
-
 # 唯讀：把一個代理的技能目錄分成 缺少／斷鏈／同名衝突／過期 四種異常，全無異常才算正常。
 function Get-AgentProblem {
     param([string]$Dest)
@@ -572,11 +572,6 @@ function Show-AgentStatus {
     if ($clean) { Write-OpsPass "$Name 的 $($Skills.Count) 個技能都已連結" }
 }
 
-function Invoke-Status {
-    foreach ($a in @(Resolve-Agent 'status' '檢查')) { Show-AgentStatus $a }
-    Complete-OpsRun
-}
-
 # 子命令表：選單、用法與分派都讀它。Fn 是處理函式；Verb 是選代理時的動詞。
 # 新增子命令 = 加一列 + 一個函式 + ValidateSet 補一個值。
 # Tags 從 $TagVocab 挑；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
@@ -605,8 +600,58 @@ function Get-OpsRowTags {
     @($tags | Sort-Object { $order.IndexOf($_) })
 }
 
-# -Detailed：參數說明與範例都印，但不印每個參數的 Required／Position 等欄位
-function Write-Usage { Write-Host ((Get-Help $SelfPath -Detailed | Out-String).TrimEnd()) }
+# Get-OpsHelpField 物件 欄位：Get-Help 物件缺欄位是常態（沒寫說明的 -WhatIf 就沒有 description），StrictMode 下直接取會丟例外。
+function Get-OpsHelpField {
+    param([object]$Object, [string]$Name)
+    if ($null -eq $Object) { return }
+    $prop = $Object.PSObject.Properties[$Name]
+    if ($prop) { $prop.Value }
+}
+
+# Get-OpsHelpLine 段落...：把 Get-Help 的段落物件（帶 .Text）攤成行，去掉行尾空白與頭尾空行；段落之間的空行保留。
+function Get-OpsHelpLine {
+    param([object[]]$Block = @())
+    $lines = @($Block | Where-Object { $_ } | ForEach-Object { "$(Get-OpsHelpField $_ 'Text')" -split '\r?\n' } | ForEach-Object { $_.TrimEnd() })
+    $first = 0; $last = $lines.Count - 1
+    while ($first -le $last -and -not $lines[$first]) { $first++ }
+    while ($last -ge $first -and -not $lines[$last]) { $last-- }
+    if ($first -gt $last) { return }
+    $lines[$first..$last]
+}
+
+# Format-OpsUsageParam 參數 [-Bare]：語法段的一格，例 [[-Command] <String>]、[-Yes]；-Bare 只印 -Command <String>。
+function Format-OpsUsageParam {
+    param([object]$Param, [switch]$Bare)
+    $isSwitch = $Param.type.name -eq 'SwitchParameter'
+    $name = if ($isSwitch -or $Bare) { "-$($Param.name)" } elseif ($Param.position -ne 'named') { "[-$($Param.name)]" } else { "-$($Param.name)" }
+    $cell = if ($isSwitch) { $name } else { "$name <$($Param.type.name)>" }
+    if ($Bare -or $Param.required -eq 'true') { return $cell }
+    "[$cell]"
+}
+
+# Write-Usage：-Help 的內容只來自檔頭說明區塊，排版自己做。Get-Help -Detailed 原樣輸出會帶 CommonParameters 樣板、
+# REMARKS、沒寫說明的 -Confirm、範例後成串的空行與行尾空白。範例的說明在 7 併進 code、在 5.1 放進 remarks，攤平後同形。
+function Write-Usage {
+    $h = Get-Help $SelfPath -Full
+    $params = @($h.parameters.parameter | Where-Object { $_.name -ne 'Confirm' })
+    $syntax = @($params | ForEach-Object { Format-OpsUsageParam $_ }) -join ' '
+    $out = @("用法：$ScriptName $syntax", '', "$($h.Synopsis)".Trim(), '')
+    $out += @(Get-OpsHelpLine (Get-OpsHelpField $h 'description'))
+    $out += '', '參數：'
+    foreach ($p in $params) {
+        $desc = @(Get-OpsHelpLine (Get-OpsHelpField $p 'description'))
+        if ($desc.Count -eq 0) { continue }
+        $out += '  ' + (Format-OpsUsageParam $p -Bare)
+        $out += @($desc | ForEach-Object { if ($_) { "      $_" } else { '' } })
+    }
+    $out += '', '範例：'
+    foreach ($e in @(Get-OpsHelpField (Get-OpsHelpField $h 'examples') 'example')) {
+        $lines = @(Get-OpsHelpLine (@([pscustomobject]@{ Text = $e.code }) + @(Get-OpsHelpField $e 'remarks')))
+        $out += '  ' + $lines[0]
+        $out += @($lines | Select-Object -Skip 1 | ForEach-Object { "      $_" })
+    }
+    Write-Host ($out -join [Environment]::NewLine)
+}
 
 # 用法錯誤：先印用法，再以結束碼 2 收尾。
 function Stop-OpsUsage {
@@ -615,33 +660,34 @@ function Stop-OpsUsage {
     Stop-OpsScript -Code 2 -Title $Title -Fix $Fix
 }
 
-# 互動選代理：走 ops-lib 的多選器；選定後直接處理，不再確認。
-# 沒選就確定或讀到 EOF 取消（結束碼 1）。
-function Read-AgentSelection {
-    param([string]$Verb)
-    $picks = @(Select-OpsMulti -Title "要${Verb}哪些代理？" -Items $AgentNames)
-    if ($picks.Count -eq 0) { Stop-OpsScript -Title '已取消' -Fix '沒有選任何代理，什麼都沒做' }
-    $picked = @($picks | ForEach-Object { $AgentNames[$_ - 1] })
-    Write-Host "即將${Verb}：$($picked -join ', ')"
-    return $picked
-}
-
-# 參數給了代理就驗證後使用；沒給就詢問（需要終端機），不替操作者挑。
-function Resolve-Agent {
-    param([string]$Name, [string]$Verb)
-    $given = @($script:AgentArgs | Where-Object { $_ })
-    if ($given.Count -gt 0) {
-        foreach ($a in $given) {
-            if ($AgentNames -notcontains $a) { Stop-OpsUsage "未知的代理：$a" "可用：$($AgentNames -join '、')" }
-        }
-        return @($given | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
+# Get-AgentPick：回傳選中的代理編號（同 Select-OpsMulti）。給了名稱就交 Resolve-OpsPick 比對，不認得的結束碼 2；
+# 沒給就在終端機上多選，不替操作者挑；沒終端機結束碼 2，沒選或 EOF 結束碼 1。
+# 名稱先轉小寫：參數繫結器本來就不分大小寫（./manage.ps1 Claude 一直可用），Resolve-OpsPick 卻分。
+function Get-AgentPick {
+    param([string]$Name, [string[]]$Given)
+    if ($Given.Count -gt 0) {
+        return @(Resolve-OpsPick -Flag '代理' -Raw @($Given | ForEach-Object { $_.ToLowerInvariant() }) -Items $AgentNames)
     }
     if (-not (Test-OpsTty -Stream In)) {
         Stop-OpsUsage '沒有指定代理' "例：$ScriptName $Name claude；或在終端機中執行以互動選擇"
     }
-    $picked = @(Read-AgentSelection $Verb)
-    if ($script:FromMenu) { Write-Host "-> $ScriptName $Name $($picked -join ' ')" }
-    $picked
+    $picks = @(Select-OpsMulti -Title "要$($SubCommands[$Name].Verb)哪些代理？" -Items $AgentNames)
+    if ($picks.Count -eq 0) { Stop-OpsScript -Title '已取消' -Fix '沒有選任何代理，什麼都沒做' }
+    $picks
+}
+
+# Resolve-Agent：兩條路產生同樣的編號，共用這段收尾。代理一律補登進繼續指令（-Agent 不進 $BoundArgs，
+# 因為 ./manage.ps1 claude 的代理在 -Command 裡）；互動選的先印摘要，從選單進來的再印等價指令。
+function Resolve-Agent {
+    param([string]$Name)
+    $given = @($script:AgentArgs | Where-Object { $_ })
+    $agents = @(Get-AgentPick -Name $Name -Given $given | ForEach-Object { $AgentNames[$_ - 1] })
+    Add-OpsResumeArg -Flag '-Agent' -Value $agents
+    if ($given.Count -eq 0) {
+        Write-Host "即將$($SubCommands[$Name].Verb)：$($agents -join ', ')"
+        if ($script:FromMenu) { Write-OpsResume }
+    }
+    $agents
 }
 
 function Write-InstallHint {
@@ -656,9 +702,19 @@ function Write-InstallHint {
 }
 
 function Invoke-Install {
-    $agents = @(Resolve-Agent 'install' '安裝')
+    $agents = @(Resolve-Agent 'install')
     foreach ($a in $agents) { Install-Agent $a }
     if ($script:NFail -eq 0) { Write-InstallHint $agents }
+    Complete-OpsRun
+}
+
+function Invoke-Uninstall {
+    foreach ($a in @(Resolve-Agent 'uninstall')) { Uninstall-Agent $a }
+    Complete-OpsRun
+}
+
+function Invoke-Status {
+    foreach ($a in @(Resolve-Agent 'status')) { Show-AgentStatus $a }
     Complete-OpsRun
 }
 
@@ -743,5 +799,9 @@ $script:FromMenu = $false
 if ($env:MANAGE_LIB -ne '1') {
     $script:Cmdlet = $PSCmdlet
     $script:AgentArgs = @($Agent)
+    # 繼續指令的原參數：函式讀不到腳本的 $PSBoundParameters，在這裡抄一份。代理由 Resolve-Agent 補登。
+    foreach ($key in $PSBoundParameters.Keys) {
+        if (@('Command', 'Help', 'Agent') -notcontains $key) { $script:BoundArgs[$key] = $PSBoundParameters[$key] }
+    }
     Invoke-Main
 }

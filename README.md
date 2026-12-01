@@ -21,7 +21,7 @@ Windows：
 .\scripts\manage.ps1                    # 互動：先選動作（install／uninstall／status），再選代理（1 Claude Code、2 Copilot、3 Codex，可多選）
 .\scripts\manage.ps1 install claude     # 或直接指定：claude、copilot、codex，可接多個
 .\scripts\manage.ps1 claude             # install claude 的簡寫
-.\scripts\manage.ps1 uninstall claude   # 移除本 repo 建立的連結（互動時會確認；無終端機加 -Yes）
+.\scripts\manage.ps1 uninstall claude   # 移除本 repo 建立的連結，不確認
 .\scripts\manage.ps1 status claude      # 檢查連結狀態
 ```
 
@@ -31,7 +31,7 @@ Linux / macOS：
 bash scripts/manage.sh                   # 互動選擇，同上
 bash scripts/manage.sh install claude    # 或直接指定：claude、copilot、codex，可接多個
 bash scripts/manage.sh claude            # install claude 的簡寫
-bash scripts/manage.sh uninstall claude  # 移除本 repo 建立的連結（互動時會確認；無終端機加 -y）
+bash scripts/manage.sh uninstall claude  # 移除本 repo 建立的連結，不確認
 bash scripts/manage.sh status claude     # 檢查連結狀態
 ```
 

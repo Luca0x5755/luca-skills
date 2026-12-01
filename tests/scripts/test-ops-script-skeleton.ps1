@@ -702,6 +702,14 @@ function Test-LibPickers {
   Assert-Contains '不給修法時印通用句' $r.Host '改用選項或參數傳入所需的值，或在終端機中執行'
   $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet 'Write-Usage'
   Assert-Contains '-Help 寫出結束碼' $r.Host '結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤'
+  # 排版自己做：Get-Help 原樣輸出的樣板段落、成串空行、行尾空白都不該出現（5.1 的段名還會本地化）
+  $helpLines = @($r.Host -split '\r?\n')
+  Write-Verdict ($helpLines[0] -like '用法：skeleton.ps1 *') '-Help 第一行是用法' "-Help 第一行不是用法：$($helpLines[0])"
+  foreach ($word in 'CommonParameters', 'REMARKS', 'EXAMPLE', 'Get-Help', '-Confirm') {
+    Assert-NotContains "-Help 不帶 Get-Help 樣板 $word" $r.Host $word "-Help 仍帶 Get-Help 的 $word"
+  }
+  Write-Verdict (@($helpLines | Where-Object { $_ -match '\s$' }).Count -eq 0) '-Help 沒有行尾空白' '-Help 有行尾空白'
+  Write-Verdict ($r.Host -notmatch '\n\s*\n\s*\n') '-Help 沒有連續空行' '-Help 有連續兩行以上的空行'
 
   Write-Host '[LIB v6] 子命令選單就是一次 Select-OpsOne'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet 'Invoke-OpsMenu'

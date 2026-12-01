@@ -400,8 +400,58 @@ function Get-OpsRowTags {
     @($tags | Sort-Object { $order.IndexOf($_) })
 }
 
-# -Detailed：參數說明與範例都印，但不印每個參數的 Required／Position 等欄位
-function Write-Usage { Write-Host ((Get-Help $SelfPath -Detailed | Out-String).TrimEnd()) }
+# Get-OpsHelpField 物件 欄位：Get-Help 物件缺欄位是常態（沒寫說明的 -WhatIf 就沒有 description），StrictMode 下直接取會丟例外。
+function Get-OpsHelpField {
+    param([object]$Object, [string]$Name)
+    if ($null -eq $Object) { return }
+    $prop = $Object.PSObject.Properties[$Name]
+    if ($prop) { $prop.Value }
+}
+
+# Get-OpsHelpLine 段落...：把 Get-Help 的段落物件（帶 .Text）攤成行，去掉行尾空白與頭尾空行；段落之間的空行保留。
+function Get-OpsHelpLine {
+    param([object[]]$Block = @())
+    $lines = @($Block | Where-Object { $_ } | ForEach-Object { "$(Get-OpsHelpField $_ 'Text')" -split '\r?\n' } | ForEach-Object { $_.TrimEnd() })
+    $first = 0; $last = $lines.Count - 1
+    while ($first -le $last -and -not $lines[$first]) { $first++ }
+    while ($last -ge $first -and -not $lines[$last]) { $last-- }
+    if ($first -gt $last) { return }
+    $lines[$first..$last]
+}
+
+# Format-OpsUsageParam 參數 [-Bare]：語法段的一格，例 [[-Command] <String>]、[-Yes]；-Bare 只印 -Command <String>。
+function Format-OpsUsageParam {
+    param([object]$Param, [switch]$Bare)
+    $isSwitch = $Param.type.name -eq 'SwitchParameter'
+    $name = if ($isSwitch -or $Bare) { "-$($Param.name)" } elseif ($Param.position -ne 'named') { "[-$($Param.name)]" } else { "-$($Param.name)" }
+    $cell = if ($isSwitch) { $name } else { "$name <$($Param.type.name)>" }
+    if ($Bare -or $Param.required -eq 'true') { return $cell }
+    "[$cell]"
+}
+
+# Write-Usage：-Help 的內容只來自檔頭說明區塊，排版自己做。Get-Help -Detailed 原樣輸出會帶 CommonParameters 樣板、
+# REMARKS、沒寫說明的 -Confirm、範例後成串的空行與行尾空白。範例的說明在 7 併進 code、在 5.1 放進 remarks，攤平後同形。
+function Write-Usage {
+    $h = Get-Help $SelfPath -Full
+    $params = @($h.parameters.parameter | Where-Object { $_.name -ne 'Confirm' })
+    $syntax = @($params | ForEach-Object { Format-OpsUsageParam $_ }) -join ' '
+    $out = @("用法：$ScriptName $syntax", '', "$($h.Synopsis)".Trim(), '')
+    $out += @(Get-OpsHelpLine (Get-OpsHelpField $h 'description'))
+    $out += '', '參數：'
+    foreach ($p in $params) {
+        $desc = @(Get-OpsHelpLine (Get-OpsHelpField $p 'description'))
+        if ($desc.Count -eq 0) { continue }
+        $out += '  ' + (Format-OpsUsageParam $p -Bare)
+        $out += @($desc | ForEach-Object { if ($_) { "      $_" } else { '' } })
+    }
+    $out += '', '範例：'
+    foreach ($e in @(Get-OpsHelpField (Get-OpsHelpField $h 'examples') 'example')) {
+        $lines = @(Get-OpsHelpLine (@([pscustomobject]@{ Text = $e.code }) + @(Get-OpsHelpField $e 'remarks')))
+        $out += '  ' + $lines[0]
+        $out += @($lines | Select-Object -Skip 1 | ForEach-Object { "      $_" })
+    }
+    Write-Host ($out -join [Environment]::NewLine)
+}
 
 # 用法錯誤：先印用法，再以結束碼 2 收尾。
 function Stop-OpsUsage {

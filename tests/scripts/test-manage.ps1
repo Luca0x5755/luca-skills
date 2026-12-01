@@ -130,6 +130,21 @@ try {
     Assert-That ($result.ExitCode -eq 0) 'duplicate agent names failed'
     Assert-That (@($result.Output -match '^== codex').Count -eq 1) "duplicate agent installed twice: $($result.Output -join ' | ')"
 
+    Write-Host 'agent names are case-insensitive as before, unknown names list the valid ones'
+    Reset-Home
+    $result = Invoke-Manage -Arguments @('install', 'Claude')
+    Assert-That ($result.ExitCode -eq 0 -and (Test-Linked 'claude')) "a capitalised agent name stopped working: $($result.Output -join ' | ')"
+    $result = Invoke-Manage -Arguments @('install', 'nope')
+    Assert-That ($result.ExitCode -eq 2) "an unknown agent should exit 2, got $($result.ExitCode)"
+    Assert-That (@($result.Output -like '*claude,copilot,codex*').Count -ge 1) "an unknown agent did not list the valid names: $($result.Output -join ' | ')"
+
+    Write-Host 'a failed run prints a continue command that carries the agents and the original switches'
+    Reset-Home
+    New-Item -ItemType Directory -Path (Get-SkillPath 'codex') -Force | Out-Null
+    $result = Invoke-Manage -Arguments @('install', 'codex', '-WhatIf')
+    Assert-That ($result.ExitCode -eq 1) "a collision should exit 1, got $($result.ExitCode)"
+    Assert-That (@($result.Output -match '^-> manage\.ps1 install -WhatIf -Agent codex$').Count -eq 1) "the continue command lost the agent or -WhatIf: $($result.Output -join ' | ')"
+
     Write-Host 'a dangling link left by graduation is replaced'
     Reset-Home
     $staleLink = Get-SkillPath 'codex'
@@ -288,7 +303,8 @@ try {
   }
   $helpText = (Invoke-Manage -Arguments @('-Help')).Output -join "`n"
   # 比對手寫的說明句：Get-Help 的語法段會自動產生 [-Yes] [-WhatIf]，只找旗標名會恆真
-  Assert-That ($helpText -match '支援 -WhatIf；-Yes 接受但不再有作用') '-Help no longer explains -WhatIf and -Yes for uninstall'
+  Assert-That ($helpText -match 'uninstall：.*加 -WhatIf 只列出要移除的連結') '-Help no longer explains -WhatIf for uninstall'
+  Assert-That ($helpText -match '-Yes\s+已無作用') '-Help no longer explains that -Yes has no effect'
   $subLines = @($helpText -split "`n" | Where-Object { $_ -match '^\s+(install|uninstall|status)：' })
   Assert-That ($subLines.Count -eq 3 -and -not ($subLines -match '\[')) "-Help subcommand lines must carry no tag: $($subLines -join ' | ')"
   # 舊的確認機制整套拿掉
@@ -301,6 +317,13 @@ try {
     Assert-That (-not $helpText.Contains($word)) "-Help shows the maintainer note '$word'"
   }
   Assert-That ($helpText.Contains('結束碼：0 完成')) '-Help does not state the exit codes'
+  # -Help 自己排版：不帶 Get-Help 的樣板段落、沒有行尾空白與連續空行
+  Assert-That ($helpText.StartsWith('用法：manage.ps1 ')) "-Help should start with the usage line: $(($helpText -split "`n")[0])"
+  foreach ($word in 'CommonParameters', 'REMARKS', 'EXAMPLE', '-Confirm') {
+    Assert-That (-not $helpText.Contains($word)) "-Help still carries the Get-Help boilerplate '$word'"
+  }
+  Assert-That (-not ($helpText -match '(?m)[ \t]$')) '-Help has trailing whitespace'
+  Assert-That (-not ($helpText -match '\n\s*\n\s*\n')) '-Help has consecutive blank lines'
 
   Write-Host 'end of input cancels the menu and the agent prompt'
   Reset-Home
@@ -328,7 +351,7 @@ try {
     Assert-That ($result.ExitCode -eq 0 -and (Test-Linked 'codex')) "menu install failed: $($result.Output -join [Environment]::NewLine)"
     Assert-That (-not (Test-Path (Join-Path $testHome '.claude\skills'))) 'menu selection installed an unselected agent'
     Assert-That (-not ($result.Output -match '確認繼續')) 'install still asked for confirmation'
-    Assert-That (@($result.Output -match '^-> manage\.ps1 install codex$').Count -eq 1) "the menu did not print the equivalent command: $($result.Output -join ' | ')"
+    Assert-That (@($result.Output -match '^-> manage\.ps1 install -Agent codex$').Count -eq 1) "the menu did not print the equivalent command: $($result.Output -join ' | ')"
     foreach ($line in '  1) install', '  2) uninstall', '  3) status') {
       Assert-That (@($result.Output | Where-Object { $_ -like "$line*" }).Count -eq 1) "menu is missing: $line"
     }

@@ -1,31 +1,33 @@
 #!/usr/bin/env bash
 #/ 用法：manage.sh [子命令] [代理...] [選項]
-#/ 把 skills/core 與 skills/draft 的技能連進代理的個人技能目錄，或移除、檢查這些連結。
-#/ 不帶參數且有終端機時先選動作、再選代理；帶子命令時直接執行（可供排程與其他腳本呼叫）。
+#/
+#/ 把本 repo 的技能連進代理的技能目錄。
+#/ 也能移除或檢查這些連結。
+#/ 不帶參數執行時，先選動作，再選代理。
+#/ 給排程或其他腳本呼叫時，請寫明子命令與代理。
 #/
 #/ 子命令：
 #/   install     把技能連進代理目錄
 #/   uninstall   移除本 repo 建的連結
 #/   status      唯讀檢查連結狀態
 #/
-#/ install：順手清掉已封存或改名的過期連結。
-#/   --dry-run    只印將執行的指令，什麼都不改
-#/ uninstall：只移除本 repo 建立的連結，不碰外來技能。
-#/   --dry-run    只印將移除的連結，什麼都不改
-#/   -y, --yes    接受但不再有作用（相容舊的無人值守呼叫）
-#/ status：有缺漏、斷鏈、過期或同名衝突時結束碼 1。
+#/ install：會一併移除失效的舊連結。
+#/   --dry-run    只列出要做的事，不實際執行
+#/ uninstall：只移除本 repo 建的連結。其他技能不會動。
+#/   --dry-run    只列出要移除的連結，不實際移除
+#/   -y, --yes    已無作用，保留給舊的呼叫方式
+#/ status：發現任何問題，結束碼是 1。
 #/
-#/ 代理：claude、copilot、codex，可多個；省略時有終端機就詢問、沒有就結束碼 2。
-#/ 代理名稱單獨當子命令，等同 install 該代理（bash scripts/manage.sh claude）。
+#/ 代理：claude、copilot、codex。
+#/ 可以一次給多個代理。
+#/ 沒給代理時，會在終端機上詢問。
+#/ 沒有終端機又沒給代理，結束碼是 2。
+#/ 只給代理名稱，等於 install。例：bash scripts/manage.sh claude
 #/
 #/ 選項：
 #/   -h, --help   顯示這份說明
 #/
 #/ 結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤
-#
-# draft 也連 —— 桶的分界是「對外發佈與否」，不是「本機能不能用」。
-# 沒辦法在本機叫起來的 draft，等於沒辦法被試用，等於永遠畢不了業。archive 不連。
-# 連結後改這個 repo 的檔案會立刻生效，不需重裝。
 #
 # 只處理「本 repo 建立」的連結（目標落在本 repo 的 core/ 或 draft/ 底下，斷鏈也算）；外來的同名技能一律不碰。
 #   - 子命令表就是上方的 `#/` 行：--help 逐字印出它們，選單與分派解析同一批行。
@@ -423,7 +425,7 @@ menu_items() {
   done < <(table_rows)
 }
 
-# run_menu：先選動作（一次 select_one）；代理在動作裡再選，等價指令在選完代理後印（FROM_MENU）。取消 exit 1。
+# run_menu：先選動作（一次 select_one）；代理在動作裡再選，選完由 resolve_agents 印等價指令（FROM_MENU）。取消 exit 1。
 # 取消直接 exit、呼叫端不以 `||` 接它：函式在 `||` 左側時 errexit 失效，子命令失敗會被吞掉。
 run_menu() {
   local idx items=()
@@ -507,11 +509,12 @@ as_root() {
 # ---- 代理與技能 ----
 AGENT_NAMES=(claude copilot codex)
 AGENTS=()
+GIVEN=()
 DRY=0
+# YES 由 ops-lib 的 confirm_tags 讀；manage.sh 沒有掛後果標籤的子命令，-y 只為相容舊呼叫而收下。
 YES=0
 FROM_MENU=0
 SKILLS=()
-SKILL_NAMES=" "
 
 # 代理各自的個人技能目錄。Codex 讀 ~/.agents/skills；Copilot 也讀這裡，
 # 但 Copilot 改連自己的目錄，避免同一個技能被載入兩次。
@@ -544,12 +547,16 @@ load_skills() {
   shopt -s nullglob
   for skill in "$REPO"/skills/core/*/ "$REPO"/skills/draft/*/; do SKILLS+=("${skill%/}"); done
   shopt -u nullglob
-  # 名稱表只放資料夾名，供 has_skill 比對
-  SKILL_NAMES=" "
-  for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do SKILL_NAMES="$SKILL_NAMES${skill##*/} "; done
 }
 
-has_skill() { case "$SKILL_NAMES" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+# has_skill 名稱：逐一與技能資料夾名整串比對；不用空白拼接（含空白的名稱會同時對上兩個）。
+has_skill() {
+  local skill
+  for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
+    if [[ "${skill##*/}" == "$1" ]]; then return 0; fi
+  done
+  return 1
+}
 
 # 目標落在本 repo 的 core/ 或 draft/ 底下就算本 repo 管理，不要求目標仍存在：
 # 技能畢業或封存後舊連結成了斷鏈，它仍是本 repo 建的，要能被替換或移除。
@@ -564,14 +571,14 @@ is_managed_skill_link() {
 }
 
 # 防呆：$dest 本身若指回這個 repo，會把連結寫進 repo 自己的樹裡。
+# 比對到路徑邊界：只寫 "$REPO"* 會把隔壁的 "$REPO-other" 也當成本 repo。
 guard_dest() {
   local resolved
-  if [ -L "$1" ]; then
-    resolved="$(resolve_directory "$1")" || return 0
-    case "$resolved" in
-      "$REPO"*) die "$1 指向本 repo（$resolved）" "移除它再重跑" ;;
-    esac
-  fi
+  [ -L "$1" ] || return 0
+  resolved="$(resolve_directory "$1")" || return 0
+  case "$resolved" in
+    "$REPO" | "$REPO"/*) die "$1 指向本 repo（$resolved）" "移除它再重跑" ;;
+  esac
 }
 
 # 與 repo 技能同名、卻不由本 repo 管理的項目，一行一個。
@@ -604,12 +611,48 @@ list_stale_links() {
   done < <(list_owned_links "$1")
 }
 
-# ---- 選代理 ----
-# 逐一整串比對去重；不用空白拼接比對（見 ops-script 規則）。
-add_agent() {
-  local a
-  for a in ${AGENTS[@]+"${AGENTS[@]}"}; do [[ "$a" == "$1" ]] && return 0; done
-  AGENTS+=("$1")
+# ---- 解析參數與選代理 ----
+# parse_agent_args 子命令 收--dry-run 收-y 參數...：後兩個是 0／1。選項填 DRY、YES；
+# 不以 - 開頭的參數都是代理名稱，原樣收進 GIVEN，由 resolve_agents 交給 pick_by_name 比對。
+parse_agent_args() {
+  local name=$1 dry_ok=$2 yes_ok=$3 arg
+  shift 3
+  GIVEN=(); DRY=0; YES=0
+  for arg in "$@"; do
+    case "$arg" in
+      -h | --help) usage; exit 0 ;;
+      --dry-run) ((dry_ok)) || usage_error "$name 不支援 --dry-run" "用 --help 查看用法"; DRY=1 ;;
+      -y | --yes) ((yes_ok)) || usage_error "$name 不支援 $arg" "用 --help 查看用法"; YES=1 ;;
+      -*) usage_error "$name 未知的參數：$arg" "選項見 --help" ;;
+      *) GIVEN+=("$arg") ;;
+    esac
+  done
+}
+
+# pick_agents 子命令 動詞：stdout 印選中的代理編號（同 multiselect）。給了名稱就比對、不認得的結束碼 2；
+# 沒給就在終端機上多選，不替操作者挑；沒終端機結束碼 2，沒選或 EOF 結束碼 1。
+pick_agents() {
+  local name=$1 verb=$2 picks
+  if ((${#GIVEN[@]})); then
+    picks=$(pick_by_name 代理 "$(IFS=,; printf '%s' "${GIVEN[*]}")" "${AGENT_NAMES[@]}") || exit $?
+  else
+    _is_tty 0 || usage_error "沒有指定代理" "例：$SCRIPT_NAME $name claude；或在終端機中執行以互動選擇"
+    picks=$(multiselect "要${verb}哪些代理？" "${AGENT_NAMES[@]}") || die "已取消" "沒有選任何代理，什麼都沒做"
+  fi
+  printf '%s\n' "$picks"
+}
+
+# resolve_agents 子命令 動詞：兩條路產生同樣的編號，共用這段收尾填 AGENTS。
+# 互動選來的代理補登進繼續指令，失敗重跑不必再選；從選單進來的，接著印等價指令。
+resolve_agents() {
+  local picks idx
+  picks=$(pick_agents "$@") || exit $?
+  AGENTS=()
+  for idx in $picks; do AGENTS+=("${AGENT_NAMES[idx - 1]}"); done
+  if ((${#GIVEN[@]})); then return 0; fi
+  printf '即將%s：%s\n' "$2" "$(join_agents)" >&2
+  resume_arg "${AGENTS[@]}"
+  if ((FROM_MENU)); then print_resume; fi
 }
 
 join_agents() {
@@ -618,55 +661,30 @@ join_agents() {
   printf '%s' "${out%, }"
 }
 
-# 互動選代理：走 ops-lib 的多選器；選定後直接處理，不再確認。
-# 沒選就確定或讀到 EOF 取消（結束碼 1）。
-read_agents() {
-  local verb=$1 picks idx
-  picks=$(multiselect "要${verb}哪些代理？" "${AGENT_NAMES[@]}") || die "已取消" "沒有選任何代理，什麼都沒做"
-  AGENTS=()
-  for idx in $picks; do AGENTS+=("${AGENT_NAMES[idx - 1]}"); done
-  printf '即將%s：%s\n' "$verb" "$(join_agents)" >&2
-}
-
-# 參數給了代理就沿用；沒給就詢問（需要終端機），不替操作者挑。
-resolve_agents() {
+# prepare 子命令 動詞 收--dry-run 收-y 參數...：三個子命令共用的開場，依序解析參數、擋 MSYS、載入技能、決定代理。
+prepare() {
   local name=$1 verb=$2
-  if ((${#AGENTS[@]})); then return 0; fi
-  _is_tty 0 || usage_error "沒有指定代理" "例：$SCRIPT_NAME $name claude；或在終端機中執行以互動選擇"
-  read_agents "$verb"
-  if ((FROM_MENU)); then printf '→ %s %s %s\n' "$SCRIPT_NAME" "$name" "${AGENTS[*]}"; fi
-}
-
-# parse_agent_args 子命令 允許的旗標(dry|yes ...) 參數...：填 AGENTS、DRY、YES。
-parse_agent_args() {
-  local name=$1 allowed=$2 arg
-  shift 2
-  AGENTS=(); DRY=0; YES=0
-  for arg in "$@"; do
-    case "$arg" in
-      -h | --help) usage; exit 0 ;;
-      claude | copilot | codex) add_agent "$arg" ;;
-      --dry-run)
-        case " $allowed " in *" dry "*) DRY=1 ;; *) usage_error "$name 不支援 --dry-run" "用 --help 查看用法" ;; esac ;;
-      -y | --yes)
-        case " $allowed " in *" yes "*) YES=1 ;; *) usage_error "$name 不支援 $arg" "用 --help 查看用法" ;; esac ;;
-      *) usage_error "$name 未知的參數：$arg" "代理只能是 ${AGENT_NAMES[*]}；選項見 --help" ;;
-    esac
-  done
+  parse_agent_args "$name" "$3" "$4" "${@:5}"
+  refuse_msys "$name" ${GIVEN[@]+"${GIVEN[@]}"}
+  load_skills
+  resolve_agents "$name" "$verb"
 }
 
 print_install_hint() {
-  case " ${AGENTS[*]} " in *" claude "*) echo "Claude Code：重開後輸入 /ask-luca 確認。" ;; esac
-  # $ask-luca 是要原樣印給使用者的技能呼叫語法，不是要展開的變數
-  # shellcheck disable=SC2016
-  case " ${AGENTS[*]} " in *" codex "*) echo 'Codex：重開後輸入 /skills 查看，並用 $ask-luca 明確呼叫技能。' ;; esac
-  case " ${AGENTS[*]} " in
-    *" copilot "*)
-      echo "Copilot：重開後問「有哪些 skills 可以用？」確認。"
-      echo "注意：Copilot 不支援 disable-model-invocation，編排型技能"
-      echo "（implement、to-tickets…）在那邊會變成代理可自行呼叫。"
-      ;;
-  esac
+  local agent
+  for agent in "${AGENTS[@]}"; do
+    # $ask-luca 是要原樣印給使用者的技能呼叫語法，不是要展開的變數
+    # shellcheck disable=SC2016
+    case "$agent" in
+      claude) echo "Claude Code：重開後輸入 /ask-luca 確認。" ;;
+      copilot)
+        echo "Copilot：重開後問「有哪些 skills 可以用？」確認。"
+        echo "注意：Copilot 不支援 disable-model-invocation，編排型技能"
+        echo "（implement、to-tickets…）在那邊會變成代理可自行呼叫。"
+        ;;
+      codex) echo 'Codex：重開後輸入 /skills 查看，並用 $ask-luca 明確呼叫技能。' ;;
+    esac
+  done
 }
 
 # ---- install ----
@@ -704,10 +722,7 @@ install_agent() {
 
 cmd_install() {
   local agent
-  parse_agent_args install dry "$@"
-  refuse_msys install "${AGENTS[@]+"${AGENTS[@]}"}"
-  load_skills
-  resolve_agents install 安裝
+  prepare install 安裝 1 0 "$@"
   for agent in "${AGENTS[@]}"; do install_agent "$agent"; done
   if ((N_FAIL == 0)); then print_install_hint; fi
   finish
@@ -715,28 +730,24 @@ cmd_install() {
 
 # ---- uninstall ----
 uninstall_agent() {
-  local agent=$1 dest link links found=0
+  local agent=$1 dest link links
   dest="$(dest_for "$agent")"
   guard_dest "$dest"
   step "$agent : $dest"
   while IFS= read -r link; do
-    [ -n "$link" ] && warn "略過（不由本 repo 管理）：$link"
+    warn "略過（不由本 repo 管理）：$link"
   done < <(list_conflicts "$dest")
+  # 先列完再刪：邊讀目錄邊刪，find 會不會回報剛刪掉的項目沒有保證。
   links="$(list_owned_links "$dest")"
+  if [ -z "$links" ]; then skip "$agent 沒有本 repo 建立的連結"; return 0; fi
   while IFS= read -r link; do
-    [ -n "$link" ] || continue
-    found=1
     if run "$DRY" rm -- "$link"; then pass "removed ${link##*/}"; else fail "${link##*/}：移除失敗"; fi
   done <<<"$links"
-  if ((found == 0)); then skip "$agent 沒有本 repo 建立的連結"; fi
 }
 
 cmd_uninstall() {
   local agent
-  parse_agent_args uninstall "dry yes" "$@"
-  refuse_msys uninstall "${AGENTS[@]+"${AGENTS[@]}"}"
-  load_skills
-  resolve_agents uninstall 移除
+  prepare uninstall 移除 1 1 "$@"
   for agent in "${AGENTS[@]}"; do uninstall_agent "$agent"; done
   finish
 }
@@ -756,9 +767,7 @@ status_agent() {
     elif [ ! -f "$link/SKILL.md" ]; then broken+=("$name")
     fi
   done
-  while IFS= read -r link; do
-    [ -n "$link" ] && stale+=("${link##*/}")
-  done < <(list_stale_links "$dest")
+  while IFS= read -r link; do stale+=("${link##*/}"); done < <(list_stale_links "$dest")
   report_problem "$agent" '缺少（跑 install 補上）' ${missing[@]+"${missing[@]}"} && clean=0
   report_problem "$agent" '斷鏈（跑 install 重連）' ${broken[@]+"${broken[@]}"} && clean=0
   report_problem "$agent" '同名但不由本 repo 管理（install 會拒絕，請自行處理）' ${conflict[@]+"${conflict[@]}"} && clean=0
@@ -777,10 +786,7 @@ report_problem() {
 
 cmd_status() {
   local agent
-  parse_agent_args status "" "$@"
-  refuse_msys status "${AGENTS[@]+"${AGENTS[@]}"}"
-  load_skills
-  resolve_agents status 檢查
+  prepare status 檢查 0 0 "$@"
   for agent in "${AGENTS[@]}"; do status_agent "$agent"; done
   finish
 }
