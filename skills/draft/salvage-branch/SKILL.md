@@ -12,14 +12,14 @@ The branch is evidence. Read it with `git show` / `git log` / `git diff` only �
 
 Two facts shape every step:
 
-- **The tip lies.** A branch closed out before abandonment has had its interim decisions condensed into a final state; ADRs rewritten in place and decision-log entries folded leave no trace at the tip. Reversals — and the reasons behind the final design — live only in `git log -p` and in issue files deleted mid-branch.
+- **The tip lies.** A branch closed out before abandonment has had its interim decisions condensed into a final state; ADRs rewritten in place or deleted when overridden leave no trace at the tip. Reversals — and the reasons behind the final design — live only in `git log -p` and in issue files deleted mid-branch.
 - **Drift reaches intent.** Stories and glossary terms written mid-branch absorb the solution being built — routes, screens, columns, endpoints. So a seed describes what a user can see and the concepts behind it, at the altitude of a story; the build's mechanics stay on the branch.
 
 ## 1. Bound the increment
 
 Take the branch name from the user (a local branch or `origin/<name>`); ask when none is given. The start is `git merge-base <branch> main`, or the merge-base with `dev` when `dev` exists and is the integration branch — the nearer candidate wins, a tie or no common ancestor → ask for a start commit. Branch tip equals start → nothing to salvage; say so and stop.
 
-Locate the design documents through the host's `docs/agents/domain.md` (glossary, capability files, ADRs, decision log) and `docs/agents/issue-tracker.md` (where specs and tickets live, local or remote). Either file missing → infer locations from paths and headings; step 4 shows the inference to the user.
+Locate the design documents through the host's `docs/agents/domain.md` (glossary, capability files, ADRs, and any other document it lists) and `docs/agents/issue-tracker.md` (where specs and tickets live, local or remote). Either file missing → infer locations from paths and headings; step 4 shows the inference to the user.
 
 Done when the start commit is fixed and every document role has a location, recorded or inferred.
 
@@ -40,7 +40,7 @@ Done when every design-document path the branch touched is in the inventory or n
 
 This step is working material: no seed prints it. Its one product is the reasons a seed's 為什麼 quotes.
 
-Walk `git log -p --reverse <start>..<branch>` over the inventory. A **reversal** is a settled statement later replaced, deleted or contradicted: a glossary definition or `_Avoid_` line, a promise, an ADR body rewritten under the same number, a decision-log entry edited or folded, an option once rejected and later adopted. A wording polish is no reversal, and neither is a later commit date alone. Note each with the original, the replacement, the commits and the reason — a quote from a commit message, document or deleted issue, or `理由未記` where none states one. Read the Why or background section of every deleted spec and ticket that has one.
+Walk `git log -p --reverse <start>..<branch>` over the inventory. A **reversal** is a settled statement later replaced, deleted or contradicted: a glossary definition or `_Avoid_` line, a promise, an ADR body rewritten under the same number, an ADR deleted, an option once rejected and later adopted. A wording polish is no reversal, and neither is a later commit date alone. Note each with the original, the replacement, the commits and the reason — a quote from a commit message, document or deleted issue, or `理由未記` where none states one. Read the Why or background section of every deleted spec and ticket that has one.
 
 What survives at the tip is the final design, however it got there: a decision first made to fix friction in what the branch had already built is still final design when the tip keeps it, and its stated reason is still a reason.
 

@@ -37,4 +37,4 @@ draft 技能的試用紀錄，只增不改。畢業判準見 `CLAUDE.md`〈新�
 
 ## 2026-11-19 — feasibility 刪除（grilling 定案）
 
-- **feasibility** — 刪除（分支 `feature/success-indicators`）：無實戰紀錄；成功指標移進 `/to-spec`，理由見 `docs/decision-log.md` 2026-11-19。
+- **feasibility** — 刪除（分支 `feature/success-indicators`）：無實戰紀錄；成功指標移進 `/to-spec`，理由見 PR #91。

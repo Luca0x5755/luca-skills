@@ -303,7 +303,7 @@ marker='現行文件不寫票號、議題編號、工作日期、遷移紀錄與
 if [ ! -f "$tpl" ]; then
   err "$tpl 不存在 — 現行文件的分類沒有家"
 else
-  for part in '## 現行文件與歷史文件' '現行文件' '歷史文件' '決策日誌' '`日期：`' '承諾 ID' '產品版本號' "$marker"; do
+  for part in '## 現行文件與歷史文件' '現行文件' '歷史文件' 'git 歷史' '`日期：`' '承諾 ID' '產品版本號' "$marker"; do
     grep -qF -- "$part" "$tpl" || err "$tpl 缺少「$part」— 分類範本不完整"
   done
 fi

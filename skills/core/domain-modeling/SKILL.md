@@ -32,7 +32,14 @@ Whenever the target's `docs/agents/domain.md` has a 現行文件與歷史文件 
 
 Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. One status line at the top: `Status: Proposed` until the change implementing it flips it to `Accepted` — unbuilt work must not read as settled. No template ceremony beyond that.
 
-**`docs/decision-log.md`** — one line per decision that fails the gate but deserves a trace: date, decision, one clause of why. Single file, append-only, no template. Deliberately not in `GLOSSARY.md`: the glossary is in-force truth; the log is history.
+**An ADR states only the decision still in force.** When a later decision overrides one, in the same change that lands the override:
+
+- **Fully overridden** → delete the old ADR. The new ADR lists the old approach under its rejected alternatives — the approach and why it loses — and carries over any still-useful context.
+- **Partly overridden** → rewrite the old ADR in place so only the surviving decision remains, and list the dropped part under the new ADR's rejected alternatives.
+
+Update every reference to a deleted or rewritten ADR. The status line stays `Proposed` or `Accepted`; the old text lives in git.
+
+**A decision that fails the gate gets no file.** Its reason rides in the 設計決定 section of the PR that lands it.
 
 ## Sharpening a term
 

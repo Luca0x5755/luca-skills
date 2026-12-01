@@ -22,7 +22,7 @@ PR-TRUTH-14 — `/setup-skills` 把 capability 檔形狀（現況、服務對象
 PR-TRUTH-15 — `bootstrap-truth` 第 4 步照 `/setup-skills` Section G 安裝同一支檢查腳本，取代原本的雙向孤兒檢查描述。
 PR-TRUTH-16 — 技能文字裡「孤兒章節報紅」一類的規則，改寫成「由 /setup-skills 安裝的檢查擋下」；不再宣稱沒有檢查在執行的規則。
 PR-TRUTH-17 — 檢查腳本的測試留在本 repo，對 PR-TRUTH-03、07、08、10、12 各有一組紅、綠案例；`bash scripts/check.sh` 通過。
-PR-TRUTH-18 — 技能文字、GLOSSARY、decision-log 與 commit 訊息不提及促成這次改動的參考專案，也不取它的內容當範例；範例一律用通用情境。
+PR-TRUTH-18 — 技能文字、GLOSSARY、commit 訊息與 PR 內文不提及促成這次改動的參考專案，也不取它的內容當範例；範例一律用通用情境。
 
 ## 驗證
 
