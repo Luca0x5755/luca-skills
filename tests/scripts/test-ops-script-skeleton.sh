@@ -26,11 +26,11 @@ lib() {
   shift
   SKELETON_LIB=1 bash -c 'source "$1"; code=$2; shift 2; eval "$code"' _ "$SK" "$code" "$@"
 }
-# menu_rows [前置程式碼] [參數...]：跑 run_menu、立刻讀到 EOF，取畫面上的清單列（「  N) …」）
+# menu_rows [前置程式碼] [參數...]：跑 run_menu、立刻讀到 EOF，取畫面上的子命令列（「  N) …」，N 從 1 起；0 號說明列不算）
 menu_rows() {
   local pre=${1:-:}
   shift $(($# > 0 ? 1 : 0))
-  lib "$pre; run_menu" "$@" </dev/null 2>&1 | grep -E '^ +[0-9]+\) '
+  lib "$pre; run_menu" "$@" </dev/null 2>&1 | grep -E '^ +[1-9][0-9]*\) '
 }
 
 echo "[CLI] --help 與用法"
@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v9 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v10 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -152,6 +152,18 @@ for a in q ""; do
   printf '%s\n' "$a" | lib 'run_menu' >/dev/null 2>&1; expect "選單輸入「$a」取消回 1" 1 $?
 done
 lib 'run_menu' </dev/null >/dev/null 2>&1; expect "選單 EOF 取消回 1" 1 $?
+
+echo "[LIB v10] 子命令選單的 0 號列印 --help 再回選單"
+out=$(lib 'run_menu' </dev/null 2>&1)
+expect "選單最後一列是 0) 顯示 --help 說明" "  0) 顯示 --help 說明" "$(grep -E '^ +[0-9]+\) ' <<<"$out" | tail -n 1)"
+out=$(printf '0
+q
+' | HELLO_DIR="$tmp/menu-zero" lib '_is_tty() { return 0; }; run_menu' 2>&1); rc=$?
+contains "選 0 印出 --help 全文" "$out" "結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤"
+expect "選 0 之後重畫選單" 2 "$(grep -c '要做什麼？（q 取消）' <<<"$out" | tr -d ' ')"
+expect "選 0 再 q 回 1" 1 "$rc"
+case "$out" in *"→ "*) verdict ng "選 0 再 q 不該執行任何子命令" ;; *) verdict ok "選 0 再 q 不執行任何子命令" ;; esac
+if [ -e "$tmp/menu-zero" ]; then verdict ng "選 0 再 q 不該建立目錄"; else verdict ok "選 0 再 q 沒有副作用"; fi
 
 echo "[回歸] 審查發現的缺陷"
 # 選單路徑不得吞掉子命令的失敗（函式在 || 左側時 errexit 失效）
@@ -358,6 +370,27 @@ so $'\n'; contains "標題行帶取消說明" "$SO_ERR" "標題（q 取消）"
 contains "清單列沒有勾選框" "$SO_ERR" "  1) 項目1"
 contains "輸入行是「輸入編號：」" "$SO_ERR" "輸入編號："
 so $'\n' 10; contains "10 項時 9 號補一格空白" "$SO_ERR" "   9) 項目9"
+
+echo "[LIB v10] select_one --help-with：0 印說明、重畫清單，永遠不回傳 0"
+# soh <輸入> [項目數]：同 so，但開說明參數；說明函式 hh 只印一行標記
+soh() {
+  local n=${2:-3} items=() i
+  for ((i = 1; i <= n; i++)); do items+=("項目$i"); done
+  lib 'hh() { echo HELP-MARK; }; select_one --help-with hh 標題 "$@"' "${items[@]}" \
+    <<<"$1" >"$tmp/so.out" 2>"$tmp/so.err"; SO_RC=$?
+  SO_OUT=$(cat "$tmp/so.out") SO_ERR=$(cat "$tmp/so.err")
+}
+soh $'0\n2\n'; expect "輸入 0 之後再選 2，stdout 只有 2" "2" "$SO_OUT"
+contains "輸入 0 印出說明" "$SO_ERR" "HELP-MARK"
+expect "印完說明重畫標題" 2 "$(grep -c '標題（q 取消）' <<<"$SO_ERR" | tr -d ' ')"
+soh $'\n'; contains "最後一列是 0) 顯示 --help 說明" "$(tail -n 2 <<<"$SO_ERR" | head -n 1)" "  0) 顯示 --help 說明"
+soh $'\n' 10; contains "10 項時 0 號補一格空白" "$SO_ERR" "   0) 顯示 --help 說明"
+for a in 00 " 0 "; do
+  soh "$a"$'\n\n'; contains "輸入「$a」也算 0" "$SO_ERR" "HELP-MARK"
+done
+soh $'0\n\n'; expect "0 之後取消，回 1" 1 "$SO_RC"
+expect "0 之後取消，stdout 為空" "" "$SO_OUT"
+so $'\n'; case "$SO_ERR" in *"0) "*) verdict ng "沒開說明參數不該畫 0 號列" ;; *) verdict ok "沒開說明參數不畫 0 號列" ;; esac
 
 echo "[LIB v6] pick_one_by_name：pick_by_name 的單選版"
 # po <值>：設定 PO_OUT、PO_ERR 與 PO_RC
@@ -666,14 +699,14 @@ expect "非 root：clean --dry-run 照舊 0" 0 $?
 expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
 expect "骨架沒有 sudo 呼叫" "" "$(grep -nE '^[^#]*sudo +("\$|-)' "$SK" | grep -v '→ sudo')"
 
-echo "[結構 v9] ops-lib 區段與 manage.sh 逐字相同"
+echo "[結構 v10] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
 
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v9" "$(cat "$SM")" "ops-lib v9"
+contains "SKILL.md 標明 v10" "$(cat "$SM")" "ops-lib v10"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"

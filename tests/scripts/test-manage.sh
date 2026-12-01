@@ -80,9 +80,9 @@ disp_width() {
   b=$(LC_ALL=C bash -c 'printf %s "${#1}"' _ "$1")
   echo $((c + (b - c) / 2))
 }
-# 選單畫面：run_menu 立刻讀到 EOF 取消；清單列用 awk 挑（grep 沒對上回 1，pipefail 會中止）
+# 選單畫面：run_menu 立刻讀到 EOF 取消；子命令列（編號從 1 起，0 號說明列另外檢查）用 awk 挑（grep 沒對上回 1，pipefail 會中止）
 screen="$(MANAGE_LIB=1 bash -c 'source "$1"; run_menu' _ "$script" </dev/null 2>&1 || true)"
-out="$(awk '/^ +[0-9]+\) /' <<<"$screen")"
+out="$(awk '/^ +[1-9][0-9]*\) /' <<<"$screen")"
 check eq "$(printf '%s\n' "$out" | awk 'END { print NR }')" 3 '選單應恰有 3 列'
 # 全形字不放進方括號：C locale 按位元組比對，（ 與 ： 共用前兩個位元組，會互相誤中
 FLAG_RE='(^|[[:space:]]|（|\(|、|，|；|：|「|/)--?[A-Za-z]'
@@ -313,6 +313,18 @@ check eq "$rc" 1 '選代理時讀到 EOF 應結束碼 1'
 t '1\n1,3'
 check eq "$rc" 1 '輸入錯誤後讀到 EOF 應結束碼 1'
 [ ! -e "$test_home/.claude/skills" ] || { echo '✗ 取消後仍安裝了技能' >&2; exit 1; }
+
+echo 'interactive: menu row 0 prints --help and returns to the menu'
+reset_home
+check eq "$(awk '/^ +[0-9]+\) /' <<<"$screen" | tail -n 1)" '  0) 顯示 --help 說明' '選單最後一列應是 0) 顯示 --help 說明'
+t '0
+q
+'
+check eq "$rc" 1 '選 0 再 q 應結束碼 1'
+check eq "$(count_lines '^結束碼：')" 1 '選 0 應印出 --help 全文'
+check eq "$(count_lines '要做什麼？（q 取消）')" 2 '選 0 之後應重畫選單'
+check eq "$(count_lines '^→ ')" 0 '選 0 再 q 不該執行任何子命令'
+[ ! -e "$test_home/.claude/skills" ] || { echo '✗ 選 0 再 q 仍安裝了技能' >&2; exit 1; }
 
 echo 'interactive: the menu picks the action, then installs only the chosen agent without confirmation'
 t '1\n3\n\n'

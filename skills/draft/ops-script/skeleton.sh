@@ -38,7 +38,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v9 ----
+# ---- BEGIN ops-lib v10 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -250,10 +250,13 @@ multiselect() {
 }
 
 # ---- 單選器 ----
-# select_one 標題 項目...：畫面與提示走 stderr；輸入有效編號即選定，stdout 印該編號（1 起算）、回傳 0。
+# select_one [--help-with 函式] 標題 項目...：畫面與提示走 stderr；輸入有效編號即選定，stdout 印該編號（1 起算）、回傳 0。
 # Enter、q 或讀到 EOF 回傳 1、stdout 無輸出；越界或看不懂的輸入說明後重問（只讀一個值，忽略它等於沒反應）。
+# --help-with：清單最後多一列 0，選 0 就呼叫該函式（輸出導到 stderr）再重畫；0 在迴圈內消化，永遠不回傳。
 select_one() {
-  local title=$1 line="" i n w
+  local help_fn="" title line="" i n w
+  if [[ "${1-}" == "--help-with" ]]; then help_fn=$2; shift 2; fi
+  title=$1
   shift
   local items=("$@")
   n=${#items[@]}
@@ -261,10 +264,15 @@ select_one() {
   while true; do
     printf '%s（q 取消）\n' "$title" >&2
     for ((i = 0; i < n; i++)); do printf '  %*d) %s\n' "$w" "$((i + 1))" "${items[i]}" >&2; done
+    if [[ -n "$help_fn" ]]; then printf '  %*d) %s\n' "$w" 0 "顯示 --help 說明" >&2; fi
     printf '輸入編號：' >&2
     # 不設 IFS=：讓 read 去掉前後空白，「 3 」照樣選得到。
     read -r line || return 1
     case "$line" in "" | [qQ]) return 1 ;; esac
+    if [[ -n "$help_fn" && "$line" =~ ^[0-9]{1,6}$ ]] && ((10#$line == 0)); then
+      "$help_fn" >&2
+      continue
+    fi
     if [[ "$line" =~ ^[0-9]{1,6}$ ]] && ((10#$line >= 1 && 10#$line <= n)); then
       printf '%d\n' "$((10#$line))"
       return 0
@@ -416,7 +424,7 @@ run_menu() {
   local idx name items=()
   check_table
   mapfile -t items < <(menu_items)
-  idx=$(select_one "要做什麼？" "${items[@]}") || exit 1
+  idx=$(select_one --help-with usage "要做什麼？" "${items[@]}") || exit 1
   name=$(table_rows | sed -n "${idx}p")
   printf '→ %s %s%s\n' "$SCRIPT_NAME" "$name" "${*:+ $*}"
   run_command "$name" "$@"

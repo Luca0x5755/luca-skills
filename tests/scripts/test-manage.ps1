@@ -262,7 +262,10 @@ try {
 
   Write-Host 'menu rows say what and whether it asks; flag details stay in -Help'
   $screen = @((Invoke-Manage -Tty -StandardInput '').Output)
-  $menu = @($screen | Where-Object { $_ -match '^\s+\d+\) ' })
+  # 子命令列編號從 1 起；0 號說明列另外檢查
+  $menu = @($screen | Where-Object { $_ -match '^\s+[1-9]\d*\) ' })
+  $zeroRow = @($screen | Where-Object { $_ -match '^\s+\d+\) ' })[-1]
+  Assert-That ($zeroRow -eq '  0) 顯示 -Help 說明') "the last menu row should be the help row, got: $zeroRow"
   Assert-That (@($screen -like '*要做什麼？（q 取消）*').Count -eq 1) "the menu has no title line: $($screen -join ' | ')"
   Assert-That (@($screen -like '*選擇編號*').Count -eq 0) 'the menu still prints its own number prompt'
   Assert-That ($menu.Count -eq 3) "expected 3 menu rows, got $($menu.Count)"
@@ -308,6 +311,15 @@ try {
   $result = Invoke-Manage -Tty -StandardInput "1`n1,3"
   Assert-That ($result.ExitCode -eq 1) 'end of input after an error should exit 1'
   Assert-That (-not (Test-Path (Join-Path $testHome '.claude\skills'))) 'a cancelled selection installed skills'
+
+  Write-Host 'menu row 0 prints -Help and returns to the menu'
+  Reset-Home
+  $result = Invoke-Manage -Tty -StandardInput "0`nq`n"
+  Assert-That ($result.ExitCode -eq 1) "0 then q should exit 1, got $($result.ExitCode)"
+  Assert-That (@($result.Output -match '結束碼：0 完成').Count -ge 1) "0 did not print -Help: $($result.Output -join ' | ')"
+  Assert-That (@($result.Output -like '*要做什麼？（q 取消）*').Count -eq 2) 'the menu was not redrawn after 0'
+  Assert-That (@($result.Output -match '^-> ').Count -eq 0) '0 then q ran a subcommand'
+  Assert-That (-not (Test-Path (Join-Path $testHome '.claude\skills'))) '0 then q installed skills'
 
   if ($IsWindows) {
     Write-Host 'the menu picks the action first, then installs only the chosen agent without confirmation'
