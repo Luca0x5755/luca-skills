@@ -67,10 +67,9 @@ items stay in the session report only.
 
 Follow the host repo's document roles. Keep final behavior in its governing
 spec, decision reasons and trade-offs in active ADRs, and testable acceptance
-conditions in user stories. Within the same decision lineage, fold useful
-reasons from a branch-created, fully superseded ADR into the surviving ADR;
-delete the old file and update every index and reference. Retain any distinct
-decision in a partly superseded ADR. Condense repeated prose within or across
+conditions in user stories. For a superseded ADR, load the `/domain-modeling`
+skill via the Skill tool — mandatory — and apply its rule for an overridden
+ADR. Condense repeated prose within or across
 same-goal stories while preserving story ID traceability and every testable
 behavior that remains in the final design. Collapse branch-local interim
 decision-log entries when host rules allow it, retaining any final rationale.
