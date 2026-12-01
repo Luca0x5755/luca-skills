@@ -208,7 +208,7 @@ else
 fi
 
 echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試；PowerShell 測試只在 Windows job 跑、且 Windows job 不跑 bash"
-[ -f tests/test-tooling.sh ] || err "tests/test-tooling.sh 不存在 — [8]、[11]、[25]–[28] 會沒人跑"
+[ -f tests/test-tooling.sh ] || err "tests/test-tooling.sh 不存在 — [8]、[11]、[25]–[27] 會沒人跑"
 grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workflows/check.yml 2>/dev/null \
   || err ".github/workflows/check.yml 沒有呼叫 tests/test-tooling.sh — 行為測試會靜默停跑"
 # check.sh 只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘
