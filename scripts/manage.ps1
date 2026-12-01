@@ -83,7 +83,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v9 ----
+# ---- BEGIN ops-lib v10 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -313,21 +313,27 @@ function Select-OpsMulti {
 }
 
 # ---- 單選器 ----
-# Select-OpsOne -Title -Items：畫面與提示走 host；輸入有效編號即選定，管線輸出該編號（1 起算）。
+# Select-OpsOne -Title -Items [-Help]：畫面與提示走 host；輸入有效編號即選定，管線輸出該編號（1 起算）。
 # Enter、q 或讀到 EOF 什麼都不輸出；越界或看不懂的輸入說明後重問（只讀一個值，忽略它等於沒反應）。
+# -Help：清單最後多一列 0，選 0 就執行該區塊（它寫進管線的也改印到 host）再重畫；0 在迴圈內消化，永遠不輸出。
 function Select-OpsOne {
-    param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items)
+    param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items, [scriptblock]$Help)
     $w = "$($Items.Count)".Length
     while ($true) {
         Write-Host "$Title（q 取消）"
         for ($i = 0; $i -lt $Items.Count; $i++) {
             Write-Host ('  {0}) {1}' -f "$($i + 1)".PadLeft($w), $Items[$i])
         }
+        if ($Help) { Write-Host ('  {0}) 顯示 -Help 說明' -f '0'.PadLeft($w)) }
         Write-Host '輸入編號：' -NoNewline
         $line = [Console]::In.ReadLine()
         if ($null -eq $line) { return }
         $line = $line.Trim()
         if ($line -eq '' -or $line -eq 'q') { return }  # -eq 不分大小寫，Q 也算
+        if ($Help -and $line -match '^[0-9]{1,6}$' -and [int]$line -eq 0) {
+            & $Help | ForEach-Object { Write-Host $_ }
+            continue
+        }
         if ($line -match '^[0-9]{1,6}$' -and [int]$line -ge 1 -and [int]$line -le $Items.Count) { return [int]$line }
         Write-Host "無效的選項：$line"
     }
@@ -714,7 +720,7 @@ function Invoke-OpsMenu {
     $width = 0
     foreach ($n in $names) { $width = [Math]::Max($width, (Get-OpsDisplayWidth $cols[$n])) }
     $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc -Col $cols[$_] -Width $width -Desc $SubCommands[$_].Desc) })
-    $idx = @(Select-OpsOne -Title '要做什麼？' -Items $items)
+    $idx = @(Select-OpsOne -Title '要做什麼？' -Items $items -Help { Write-Usage })
     if ($idx.Count -eq 0) { exit 1 }
     $script:FromMenu = $true
     Invoke-OpsCommand $names[$idx[0] - 1]
