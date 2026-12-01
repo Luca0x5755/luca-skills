@@ -49,7 +49,7 @@ PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修�
 PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 以上的版本時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代後果標籤帶來的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v11，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
-PR-OPS-45 — PR-OPS-21～24、26～40、44、46、57、58、60～64 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-45 — PR-OPS-21～24、26～40、44、46、57、58、60～64、66、67 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
 PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
 PR-OPS-48 — PowerShell 骨架測試是 `tests/scripts/test-ops-script-skeleton.ps1`，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行。
@@ -70,10 +70,12 @@ PR-OPS-62 — bash：`EUID` 為 0 且沒有 `SUDO_USER`（root 的排程、容�
 PR-OPS-63 — bash：`as_root DRY 指令...` 與 `run` 同形：印出將執行的指令、`DRY=1` 時不執行、掛後果標籤而未通過 `confirm_tags` 時拒絕。已是 root 時直接執行；否則有終端機經 `sudo <指令>`、沒有終端機經 `sudo -n <指令>` 執行，印出的指令就是實際執行的那一行。
 PR-OPS-64 — bash：沒掛提權的子命令以非 root 執行時，分派器不呼叫 `sudo`。
 PR-OPS-65 — `SKILL.md` 寫明 bash 逐行提權的規則（`as_root`、取得憑證的時機、拒絕以 `sudo` 跑整支、真正的 root 照常）與 v11 的遷移（區段外的分派器一併複製、root 指令包上 `as_root`、`sudo` 排程改成操作者的 crontab 加 NOPASSWD）；`POWERSHELL.md` 寫明整個行程為管理員是刻意與 bash 不同與理由，並列「UAC 輸入另一個管理員帳號」為已知限制；`TAGS.md` 的提權判準分寫兩平台。
+PR-OPS-66 — bash：子命令的參數中有一個整詞為 `-h` 或 `--help` 時，分派器在標籤檢查與提權之前印出 `--help` 說明到 stdout、以結束碼 0 結束，不呼叫 `sudo`、不進子命令；骨架與 `manage.sh` 皆同。`--help` 只是某個值的一部分（`--pick=--help`）時不算。
+PR-OPS-67 — bash：子命令列的標籤沒照詞彙表順序寫時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名子命令與寫錯的順序，並給出照詞彙表排好的 `[...]`；骨架與 `manage.sh` 皆同。PowerShell 的 `Tags` 照舊依詞彙表排序後顯示，不檢查宣告順序（說明不顯示標籤，沒有不一致可擋）。
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35、37、38、44、46、57、58、60～64，以及 PR-OPS-14、65 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、33、60～64 只在 bash。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35、37、38、44、46、57、58、60～64、66、67，以及 PR-OPS-14、65 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、33、60～64、66、67 只在 bash。
 - `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一輪；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46、57、58，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-OPS-39、40、57（`manage.*` 的選單），PR-OPS-61 在 `manage.sh` 的拒絕，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[20] 守 PR-OPS-54、55（Windows job 不跑 bash、有跑 PowerShell 骨架測試）。

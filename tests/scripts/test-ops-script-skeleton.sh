@@ -549,10 +549,20 @@ expect "hello 在選單沒有標籤" "" "$(menu_rows | sed -n 's/^ *[0-9]*) hell
 hw=$(disp_width "$(sed -nE 's/^(  hello +).*$/\1/p' <<<"$help_out")")
 cw=$(disp_width "$(sed -nE 's/^(  clean +(\[[^]]*\] )?).*$/\1/p' <<<"$help_out")")
 expect "--help 兩列描述起始欄位相同" "$cw" "$hw"
-printf '#/   a   [連網 刪資料 提權 停機] x\n#/   b   y\n' >"$tmp/table-order"
+printf '#/   a   [停機 刪資料 提權 連網] x\n#/   b   y\n' >"$tmp/table-order"
 out=$(menu_rows 'SELF=$1' "$tmp/table-order")
-contains "多個標籤依詞彙表順序，後果在前" "$out" "[停機 刪資料 提權 連網] x"
+contains "照詞彙表順序的多個標籤原樣顯示" "$out" "[停機 刪資料 提權 連網] x"
 check_menu_lines "$out"
+
+echo "[LIB 分派器] 標籤不照詞彙表順序就結束碼 1（--help 原樣印 #/ 列，選單與說明才會一致）"
+printf '#/   a   [連網 停機] x\n#/   b   y\n' >"$tmp/table-misorder"
+# 選無標籤的 b：表裡任一列亂序，選單就不畫、b 也不執行
+lib "SELF=\$1; cmd_b() { echo RAN; }; $tty0; run_menu" "$tmp/table-misorder" <<<2 >"$tmp/misorder.out" 2>&1; expect "畫選單遇亂序結束碼 1" 1 $?
+case "$(cat "$tmp/misorder.out")" in *RAN*) verdict ng "表有亂序列時選單不該執行任何子命令" ;; *) verdict ok "表有亂序列時選單不執行" ;; esac
+contains "訊息點名子命令與寫錯的順序" "$(cat "$tmp/misorder.out")" "子命令 a 的標籤沒照詞彙表順序：連網 停機"
+contains "訊息給出正確順序" "$(cat "$tmp/misorder.out")" "改成：[停機 連網]"
+lib 'SELF=$1; cmd_a() { echo RAN; }; run_command a' "$tmp/table-misorder" </dev/null >"$tmp/misorder.out" 2>&1; expect "直接跑亂序子命令結束碼 1" 1 $?
+case "$(cat "$tmp/misorder.out")" in *RAN*) verdict ng "亂序子命令不該執行" ;; *) verdict ok "亂序子命令不執行" ;; esac
 
 echo "[LIB] PR-OPS-46：標籤不在詞彙表"
 printf '#/   a   [需確認] x\n' >"$tmp/table-bad"
@@ -713,6 +723,22 @@ case "$out" in *"[y/N]"*) verdict ng "提權失敗時不該先問確認" ;; *) v
 HELLO_DIR="$tmp/el-hello" SUDO_USER='' lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
 expect "非 root：hello --dry-run 照舊 0" 0 $?
 expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
+
+echo "[LIB 分派器] --help 不被提權擋住"
+SUDO_RC=1 sl "$EL; run_command probe --help"
+expect "掛提權的子命令 --help：結束碼 0" 0 "$rc"
+expect "掛提權的子命令 --help：不碰 sudo" "" "$(log)"
+[ ! -e "$tmp/flag" ] && verdict ok "掛提權的子命令 --help：不進子命令" || verdict ng "掛提權的子命令 --help：子命令被執行了"
+# 說明走 stdout（錯誤路徑的 usage_error 也印說明，但走 stderr）
+out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' SUDO_RC=1 lib "$EL; run_command probe --help" "$tmp/table-el" "$tmp/flag" 2>/dev/null </dev/null)
+contains "掛提權的子命令 --help：說明印在 stdout" "$out" "  probe   [提權] x"
+SUDO_RC=1 sl "$EL; run_command probe a -h"
+expect "-h 在其他參數之後：結束碼 0、不碰 sudo" "0:" "$rc:$(log)"
+rm -f "$tmp/flag" "$SUDO_LOG"
+PATH="$tmp/bin:$PATH" SUDO_USER=alice lib "$EL; _is_root() { return 0; }; run_command probe --help" "$tmp/table-el" "$tmp/flag" >/dev/null 2>&1 </dev/null
+expect "以 sudo 跑整支，子命令 --help 照常 0" 0 $?
+SUDO_RC=1 sl "$EL; run_command probe --pick=--help"
+expect "--help 只是值的一部分：不當成說明，照常要求提權" 2 "$rc"
 
 echo "[LIB v11] PR-OPS-63：as_root 只把那一行交給 sudo"
 printf '#/   probe   [提權] x\n#/   guard   [覆寫 提權] y\n' >"$tmp/table-ar"

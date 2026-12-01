@@ -335,8 +335,8 @@ table_rows() { sed -n 's/^#\/   \([a-z][a-z0-9-]*\)[[:space:]].*$/\1/p' "$SELF";
 table_desc() { sed -n "s/^#\/   $1[[:space:]]\{1,\}//p" "$SELF"; }
 
 # 子命令標籤：子命令列的描述以「[詞 詞]」開頭就是標籤，詞只能取自詞彙表（見 TAGS.md）。
-# 前七個是後果標籤（會觸發確認），其餘是前提標籤。`#/` 列要照詞彙表順序寫、並手動補空白對齊：
-# 選單會重排並補齊欄位，--help 則原樣印。
+# 前七個是後果標籤（會觸發確認），其餘是前提標籤。`#/` 列要照詞彙表順序寫（check_tags 擋亂序，
+# 因為 --help 原樣印 #/ 列）、並手動補空白對齊：選單會補齊欄位，--help 不會。
 TAG_VOCAB=(停機 重啟 覆寫 刪資料 斷線 計費 對外 提權 連網 跨機)
 TAG_CONSEQ_N=7
 # 目前子命令的後果標籤（以「、」分隔）與是否已通過 confirm_tags；run_command 設定，confirm_tags 與 run 讀取。
@@ -359,6 +359,10 @@ check_tags() {
     for v in "${TAG_VOCAB[@]}"; do if [[ "$w" == "$v" ]]; then hit=1; fi; done
     ((hit)) || die "子命令 $1 的標籤不在詞彙表：$w" "可用的詞：${TAG_VOCAB[*]}"
   done
+  local written=${TAG_WORDS[*]+"${TAG_WORDS[*]}"} want=()
+  mapfile -t want < <(tag_list "$1")
+  [[ "${want[*]+"${want[*]}"}" == "$written" ]] ||
+    die "子命令 $1 的標籤沒照詞彙表順序：$written" "改成：[${want[*]}]"
 }
 
 # check_table：整張表逐列檢查，畫選單前先過。
@@ -468,13 +472,17 @@ require_elevation() {
 }
 
 run_command() {
-  local name=$1
+  local name=$1 a
   shift
   RESUME_CMD=$name; RESUME_ARGS=("$@")
   # 整行精確比對；不用空白拼接，否則含空白的名稱會同時對上兩列。
   if ! table_rows | grep -Fx -- "$name" >/dev/null; then
     usage_error "未知子命令：$name" "用 --help 查看可用的子命令"
   fi
+  # 說明不是執行：任何檢查（標籤、提權）之前先放行。逐個參數比對整個詞；值本身就是 --help 的（--pick --help）也當成要說明。
+  for a in "$@"; do
+    case "$a" in -h | --help) usage; return 0 ;; esac
+  done
   check_tags "$name"
   require_elevation "$name"
   TAGS_CONSEQ=$(tag_conseq "$name"); TAGS_CONFIRMED=0
