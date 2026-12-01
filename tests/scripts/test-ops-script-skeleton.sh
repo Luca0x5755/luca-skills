@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v10 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v11 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -642,71 +642,111 @@ expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
 
-echo "[LIB] PR-OPS-33：非 root 執行掛提權的子命令，進入前結束碼 2"
-printf '#/   probe   [提權] x
-' >"$tmp/table-el"
-EL='SELF=$1; f=$2; cmd_probe() { touch "$f"; }; _is_root() { return 1; }'
-rm -f "$tmp/flag"
-out=$(lib "$EL; run_command probe a 'b c'" "$tmp/table-el" "$tmp/flag" 2>&1 </dev/null); rc=$?
-expect "非 root 掛提權：結束碼 2" 2 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "非 root 掛提權：不執行任何步驟" || verdict ng "非 root 掛提權：步驟被執行了"
-contains "印出等價的 sudo 指令（%q 引號）" "$out" "→ sudo ${SK##*/} probe a b\ c"
-
-# 之後的斷言都要求：不提示密碼、不呼叫 sudo、不卡住
+echo "[LIB v11] PR-OPS-33、60～65：bash 逐行提權"
+# 假 sudo：記下每次收到的參數（一行一次），結束碼取 SUDO_RC（預設 0）；前綴參數之後的指令照跑。
 mkdir -p "$tmp/bin"
-printf '#!/bin/sh
-echo called >>"%s/sudo-log"
-' "$tmp" >"$tmp/bin/sudo"; chmod +x "$tmp/bin/sudo"
-rm -f "$tmp/sudo-log" "$tmp/flag"
-out=$(PATH="$tmp/bin:$PATH" lib "$EL; run_command probe --dry-run" "$tmp/table-el" "$tmp/flag" 2>&1 </dev/null); rc=$?
-expect "--dry-run 也被擋：結束碼 2" 2 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "--dry-run 也被擋：無副作用" || verdict ng "--dry-run 繞過了提權檢查"
-contains "--dry-run 的 sudo 行帶 --dry-run" "$out" "→ sudo ${SK##*/} probe --dry-run"
-case "$out" in *"+ "*) verdict ng "--dry-run 被擋時不該印預覽指令" ;; *) verdict ok "--dry-run 被擋時不印預覽" ;; esac
-[ ! -e "$tmp/sudo-log" ] && verdict ok "不以 sudo 重新執行" || verdict ng "sudo 被呼叫了"
-case "$out" in *"[sudo]"* | *assword* | *密碼*) verdict ng "不該提示密碼" ;; *) verdict ok "不提示密碼" ;; esac
-out=$(printf '1
-' | PATH="$tmp/bin:$PATH" lib "$EL; $tty0; run_menu" "$tmp/table-el" "$tmp/flag" 2>&1); rc=$?
-expect "選單進入也被擋：結束碼 2" 2 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "選單進入：無副作用" || verdict ng "選單繞過了提權檢查"
-contains "選單進入：有 sudo 行" "$out" "→ sudo ${SK##*/} probe"
-out=$(printf '1
-' | lib "$EL; $tty0; run_menu --step" "$tmp/table-el" "$tmp/flag" 2>&1); rc=$?
-contains "選單轉交 --step：sudo 行帶 --step" "$out" "→ sudo ${SK##*/} probe --step"
-[ ! -e "$tmp/sudo-log" ] && verdict ok "選單路徑沒呼叫 sudo" || verdict ng "選單路徑呼叫了 sudo"
-rm -f "$tmp/flag"
-lib "$EL; _is_root() { return 0; }; run_command probe" "$tmp/table-el" "$tmp/flag" >/dev/null 2>&1 </dev/null; rc=$?
-expect "root 掛提權：結束碼 0" 0 "$rc"
-[ -e "$tmp/flag" ] && verdict ok "root 掛提權：照常執行" || verdict ng "root 被擋了"
-printf '#/   plain   x
-#/   conseq   [覆寫] y
-#/   both   [刪資料 提權] z
-' >"$tmp/table-el2"
-EL2='SELF=$1; f=$2; cmd_plain() { touch "$f"; }; cmd_conseq() { touch "$f"; }; cmd_both() { confirm_tags 確定; touch "$f"; }; _is_root() { return 1; }'
-for c in plain conseq; do
-  rm -f "$tmp/flag"
-  lib "$EL2; run_command $c" "$tmp/table-el2" "$tmp/flag" >/dev/null 2>&1 </dev/null
-  [ -e "$tmp/flag" ] && verdict ok "非 root：$c 不被提權閘擋" || verdict ng "非 root：$c 被誤擋"
+cat >"$tmp/bin/sudo" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$SUDO_LOG"
+[ "${SUDO_RC:-0}" = 0 ] || exit "$SUDO_RC"
+while [ $# -gt 0 ]; do
+  case "$1" in -n | -v) shift ;; --) shift; break ;; *) break ;; esac
 done
-rm -f "$tmp/flag"
-out=$(lib "$EL2; $tty0; run_command both" "$tmp/table-el2" "$tmp/flag" 2>&1 <<<y); rc=$?
-expect "提權先於確認：結束碼 2" 2 "$rc"
-case "$out" in *"[y/N]"*) verdict ng "提權不足時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
-HELLO_DIR="$tmp/el-hello" lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
-expect "非 root：hello --dry-run 照舊 0" 0 $?
-HELLO_DIR="$tmp/el-hello" lib '_is_root() { return 1; }; run_command clean --dry-run' >/dev/null 2>&1 </dev/null
-expect "非 root：clean --dry-run 照舊 0" 0 $?
-expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
-expect "骨架沒有 sudo 呼叫" "" "$(grep -nE '^[^#]*sudo +("\$|-)' "$SK" | grep -v '→ sudo')"
+[ $# -gt 0 ] && exec "$@"
+exit 0
+SH
+chmod +x "$tmp/bin/sudo"
+export SUDO_LOG="$tmp/sudo-log"
+printf '#/   probe   [提權] x\n#/   plain   y\n' >"$tmp/table-el"
+EL='SELF=$1; f=$2; cmd_probe() { touch "$f"; }; cmd_plain() { touch "$f"; }; _is_root() { return 1; }'
+# sl <片段> [stdin 檔]：以假 sudo、無 SUDO_USER 跑片段；輸出進 $out、結束碼進 $rc
+sl() {
+  rm -f "$tmp/flag" "$SUDO_LOG"
+  out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' lib "$1" "$tmp/table-el" "$tmp/flag" 2>&1 <"${2:-/dev/null}"); rc=$?
+}
+log() { cat "$SUDO_LOG" 2>/dev/null; }
 
-echo "[結構 v10] ops-lib 區段與 manage.sh 逐字相同"
+sl "$EL; $tty0; run_command probe"
+expect "非 root＋終端機：先跑 sudo -v" "-v" "$(log)"
+expect "非 root＋終端機：結束碼 0" 0 "$rc"
+[ -e "$tmp/flag" ] && verdict ok "非 root＋終端機：取得憑證後進子命令" || verdict ng "非 root＋終端機：子命令沒執行"
+sl "$EL; run_command probe"
+expect "非 root＋無終端機：跑 sudo -n true" "-n true" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "非 root＋無終端機：免密碼可得就進子命令" || verdict ng "非 root＋無終端機：子命令沒執行"
+SUDO_RC=1 sl "$EL; run_command probe a 'b c'"
+expect "無終端機拿不到憑證：結束碼 2" 2 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "無終端機拿不到憑證：不執行任何步驟" || verdict ng "無終端機拿不到憑證：步驟被執行了"
+contains "修法點名 NOPASSWD" "$out" "NOPASSWD"
+contains "修法給不帶 sudo 的等價指令（%q 引號）" "$out" "→ ${SK##*/} probe a b\ c"
+for c in probe plain; do
+  rm -f "$tmp/flag" "$SUDO_LOG"
+  out=$(PATH="$tmp/bin:$PATH" SUDO_USER=alice lib "$EL; _is_root() { return 0; }; run_command $c x" "$tmp/table-el" "$tmp/flag" 2>&1 </dev/null); rc=$?
+  expect "以 sudo 跑整支（$c）：結束碼 2" 2 "$rc"
+  [ ! -e "$tmp/flag" ] && verdict ok "以 sudo 跑整支（$c）：不執行" || verdict ng "以 sudo 跑整支（$c）：被執行了"
+  contains "以 sudo 跑整支（$c）：印不帶 sudo 的指令" "$out" "→ ${SK##*/} $c x"
+done
+rm -f "$tmp/flag" "$SUDO_LOG"
+out=$(PATH="$tmp/bin:$PATH" SUDO_USER=alice lib "$EL; _is_root() { return 0; }; $tty0; run_menu" "$tmp/table-el" "$tmp/flag" 2>&1 <<<1); rc=$?
+expect "以 sudo 開選單選子命令：結束碼 2" 2 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "以 sudo 開選單：不執行" || verdict ng "以 sudo 開選單：被執行了"
+out=$(SUDO_USER=alice SKELETON_LIB='' bash "$SK" --help 2>&1 </dev/null); rc=$?
+expect "以 sudo 跑 --help 照常 0" 0 "$rc"
+SUDO_RC=1 sl "$EL; $tty0; run_command probe"
+expect "終端機 sudo -v 失敗：結束碼 1" 1 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "終端機 sudo -v 失敗：不執行任何步驟" || verdict ng "終端機 sudo -v 失敗：步驟被執行了"
+SUDO_RC=1 sl "$EL; run_command probe --dry-run"
+expect "--dry-run 不豁免：拿不到憑證仍結束碼 2" 2 "$rc"
+case "$out" in *"+ "*) verdict ng "--dry-run 被擋時不該印預覽指令" ;; *) verdict ok "--dry-run 被擋時不印預覽" ;; esac
+printf '1\n' >"$tmp/in1"
+sl "$EL; $tty0; run_menu" "$tmp/in1"
+expect "選單進入也先取得憑證" "-v" "$(log)"
+sl "$EL; run_command plain"
+expect "沒掛提權：不呼叫 sudo" "" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "沒掛提權：照常執行" || verdict ng "沒掛提權：被擋了"
+sl "$EL; _is_root() { return 0; }; run_command probe"
+expect "真正的 root 掛提權：不呼叫 sudo" "" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "真正的 root 掛提權：照常執行" || verdict ng "真正的 root 被擋了"
+printf '#/   both   [刪資料 提權] z\n' >"$tmp/table-el2"
+rm -f "$tmp/flag" "$SUDO_LOG"
+out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' SUDO_RC=1 lib "SELF=\$1; f=\$2; cmd_both() { confirm_tags 確定; touch \"\$f\"; }; _is_root() { return 1; }; $tty0; run_command both" "$tmp/table-el2" "$tmp/flag" 2>&1 <<<y); rc=$?
+case "$out" in *"[y/N]"*) verdict ng "提權失敗時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
+HELLO_DIR="$tmp/el-hello" SUDO_USER='' lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
+expect "非 root：hello --dry-run 照舊 0" 0 $?
+expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
+
+echo "[LIB v11] PR-OPS-63：as_root 只把那一行交給 sudo"
+printf '#/   probe   [提權] x\n#/   guard   [覆寫 提權] y\n' >"$tmp/table-ar"
+AR='SELF=$1; f=$2; _is_root() { return 1; }; cmd_probe() { as_root "${DRY:-0}" touch "$f"; }; cmd_guard() { as_root 0 touch "$f"; }'
+ar() {  # ar <片段> [stdin]：同 sl，但用 table-ar
+  rm -f "$tmp/flag" "$SUDO_LOG"
+  out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' lib "$1" "$tmp/table-ar" "$tmp/flag" 2>&1 <"${2:-/dev/null}"); rc=$?
+}
+ar "$AR; $tty0; run_command probe"
+expect "終端機：sudo 收到 -v 再收到指令" "$(printf -- '-v\ntouch %s' "$tmp/flag")" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "終端機：as_root 執行了指令" || verdict ng "終端機：as_root 沒執行"
+contains "印出的指令帶 sudo" "$out" "+ sudo touch $tmp/flag"
+ar "$AR; run_command probe"
+expect "無終端機：sudo 收到 -n 與指令" "$(printf -- '-n true\n-n touch %s' "$tmp/flag")" "$(log)"
+ar "$AR; DRY=1; run_command probe"
+expect "--dry-run：只取憑證、不跑指令" "-n true" "$(log)"
+[ ! -e "$tmp/flag" ] && verdict ok "--dry-run：as_root 不執行" || verdict ng "--dry-run：as_root 竟執行了"
+contains "--dry-run：印出實際會跑的 sudo 指令" "$out" "+ sudo -n touch $tmp/flag"
+ar "$AR; _is_root() { return 0; }; run_command probe"
+expect "真正的 root：不呼叫 sudo" "" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "真正的 root：as_root 直接執行" || verdict ng "真正的 root：as_root 沒執行"
+contains "真正的 root：印出的指令不帶 sudo" "$out" "+ touch $tmp/flag"
+ar "$AR; run_command guard"
+expect "後果標籤未確認：as_root 也擋，結束碼 1" 1 "$rc"
+[ ! -e "$tmp/flag" ] && verdict ok "後果標籤未確認：as_root 不執行" || verdict ng "後果標籤未確認：as_root 竟執行了"
+
+echo "[結構 v11] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
 
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v10" "$(cat "$SM")" "ops-lib v10"
+contains "SKILL.md 標明 v11" "$(cat "$SM")" "ops-lib v11"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
@@ -718,6 +758,10 @@ contains "SKILL.md：resume_arg 用法" "$doc" "resume_arg --pick alpha,gamma"
 contains "SKILL.md：不自動加 -y" "$doc" "never with \`-y\` added"
 contains "維護規則：兩個版號即有一支沒同步" "$doc" "two different version numbers"
 contains "陷阱：read 讀到輸入結尾" "$doc" "read -r x ||"
+contains "SKILL.md：提權逐行經 as_root" "$doc" 'goes through `as_root "$dry" <command>...`'
+contains "SKILL.md：以 sudo 跑整支一律拒絕" "$doc" 'root with `SUDO_USER` set) exits `2` for every subcommand'
+contains "SKILL.md：v11 同步要帶區段外的分派器" "$doc" 'Syncing a bash script to v11 also copies the dispatcher functions'
+contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'
 contains "陷阱：grep -q 與 pipefail" "$doc" "SIGPIPE"
 contains "陷阱：-u 下的空陣列" "$doc" '${arr[@]}'
 contains "陷阱：local x=\$(cmd)" "$doc" 'local x=$(cmd)'

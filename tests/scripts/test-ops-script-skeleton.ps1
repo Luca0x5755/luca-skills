@@ -192,9 +192,9 @@ function Test-StaticFile {
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
   $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
   $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v10 ----'
+  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v11 ----'
   $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v10 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
+  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v11 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
   $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsTags Assert-OpsTty Write-OpsStep',
     'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
     'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',

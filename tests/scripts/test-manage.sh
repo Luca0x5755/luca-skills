@@ -304,6 +304,19 @@ rc=0
 out="$(HOME="$test_home" MANAGE_LIB=1 bash -c 'source "$1"; _os_name() { echo MINGW64_NT-10.0; }; main install --help' _ "$script" </dev/null 2>&1)" || rc=$?
 check eq "$rc" 0 'MSYS 下 install --help 不該被擋'
 
+echo 'running the whole script under sudo is refused, --help still works'
+reset_home
+for action in install uninstall status; do
+  rc=0
+  out="$(HOME="$test_home" SUDO_USER=alice MANAGE_LIB=1 bash -c 'source "$1"; _is_root() { return 0; }; main "$2" claude' _ "$script" "$action" </dev/null 2>&1)" || rc=$?
+  check eq "$rc" 2 "以 sudo 跑 $action 應結束碼 2"
+  check grep -q "→ manage.sh $action claude" <<<"$out" "以 sudo 跑 $action 時沒印不帶 sudo 的指令"
+done
+[ ! -e "$test_home/.claude" ] || { echo '✗ 以 sudo 跑被擋下後仍建立了目錄' >&2; exit 1; }
+rc=0
+HOME="$test_home" SUDO_USER=alice MANAGE_LIB=1 bash -c 'source "$1"; _is_root() { return 0; }; main --help' _ "$script" </dev/null >/dev/null 2>&1 || rc=$?
+check eq "$rc" 0 '以 sudo 跑 --help 不該被擋'
+
 echo 'interactive: end of input cancels the menu and the agent prompt'
 reset_home
 t ''
