@@ -22,8 +22,6 @@ jobs:
       - run: pwsh -NoProfile -File tests/scripts/test-manage.ps1
         env:
           MANAGE_TEST_SHELL: powershell.exe
-      # [28] PowerShell 骨架測試只在這裡跑：Windows runner 同時有 5.1 與 7，新測試一次驗兩個版本
+      # [28] PowerShell 骨架測試只在這裡跑：Windows runner 同時有 5.1 與 7，一次驗兩個版本
+      # 整個 Windows job 不跑 bash（check.sh [20] 強制）
       - run: pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
-      # 舊的 bash 版先保留，ISSUE-005 切換時刪
-      - run: bash tests/scripts/test-ops-script-skeleton-ps.sh
-        shell: bash

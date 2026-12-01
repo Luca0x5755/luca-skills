@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 行為測試：hook、安裝器、setup-skills 模板與 ops-script 骨架。編號與 check.sh 共用，
 # [8]、[11]、[25]–[27] 住這裡；check.sh 只放靜態不變量（[20] 強制）。
-# PowerShell 測試只在 Windows 跑：[28] 由 CI 的 Windows job 跑，不在這裡（[20] 強制）。
+# PowerShell 測試只在 Windows 跑：骨架測試由 CI 的 Windows job 跑，不在這裡（[20] 強制）。
 # 這些測試慢，不進 Stop hook，由 CI 跑；本機改了受測檔案（hooks/、scripts/、
 # setup-skills 模板、ops-script 骨架）就手動跑一次 — 在 Linux（Windows 上用 WSL）跑，不用 Git Bash；
 # 本機跑不了就交給 CI。

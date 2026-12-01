@@ -207,7 +207,7 @@ else
   git symbolic-ref --short -q HEAD | grep -qiF -e "$terms" && err "分支名含私有名單詞 — 換一個一般化的分支名"
 fi
 
-echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試；PowerShell 測試只在 Windows CI 跑"
+echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試；PowerShell 測試只在 Windows job 跑、且 Windows job 不跑 bash"
 [ -f tests/test-tooling.sh ] || err "tests/test-tooling.sh 不存在 — [8]、[11]、[25]–[28] 會沒人跑"
 grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workflows/check.yml 2>/dev/null \
   || err ".github/workflows/check.yml 沒有呼叫 tests/test-tooling.sh — 行為測試會靜默停跑"
@@ -219,11 +219,33 @@ for t in test-issues-check test-truth-map-check test-ops-script-skeleton; do
     || err "tests/test-tooling.sh 沒有呼叫 tests/scripts/$t.sh — 這個測試會沒人跑"
 done
 # test-tooling.sh 在 Linux 跑，PowerShell 測試只在 Windows 跑：Linux 上的 pwsh 碰不到 Windows 專屬的 API，會誤紅
-grep -nE 'pwsh|powershell|\.ps1|skeleton-ps' tests/test-tooling.sh | grep -vE '^[0-9]+:[[:space:]]*#' | sed 's/^/      /' | grep . \
+grep -nE 'pwsh|powershell|\.ps1' tests/test-tooling.sh | grep -vE '^[0-9]+:[[:space:]]*#' | sed 's/^/      /' | grep . \
   && err "tests/test-tooling.sh 跑了 PowerShell（見上）— PowerShell 測試只放 .github/workflows/check.yml 的 Windows job"
-# Windows job 是 PowerShell 測試唯一的家，也是唯一同時有 5.1 與 7 的地方
-grep -qF 'test-ops-script-skeleton-ps.sh' .github/workflows/check.yml 2>/dev/null \
-  || err ".github/workflows/check.yml 的 Windows job 沒有跑 test-ops-script-skeleton-ps.sh — PowerShell 骨架會沒人驗證"
+# Windows job 是 PowerShell 測試唯一的家，也是唯一同時有 5.1 與 7 的地方；
+# 它不跑 bash（ubuntu job 本來就用 bash，不在檢查範圍）。依縮排切出 job 區塊：
+# 從 "  windows-installer:" 到下一個同層（或更淺）的鍵，不靠 job 的順序。輸出「行號:原文」。
+wf=.github/workflows/check.yml
+win_block=$(awk '
+  /^  windows-installer:/ { f = 1; next }
+  f && /^([^ #]|[ ][^ #]|[ ][ ][^ #])/ { f = 0 }
+  f                       { print NR ":" $0 }' "$wf" 2>/dev/null)
+if [ -z "$win_block" ]; then
+  err "$wf 找不到 windows-installer job — PowerShell 測試會沒人跑，Windows 守門也無從檢查"
+else
+  # shell: bash、單行 run: bash …、以及 run: | 區塊的第一行以 bash 開頭，都算 Windows 上跑 bash
+  bash_lines=$(printf '%s\n' "$win_block" | awk '
+    { n = index($0, ":"); line = substr($0, n + 1) }
+    line ~ /^[ \t]*#/ { next }
+    blk && line ~ /^[ \t]*$/ { next }
+    blk { blk = 0; if (line ~ /^[ \t]*bash([ \t]|$)/) print; next }
+    line ~ /shell:[ \t]*bash/ { print; next }
+    line ~ /run:[ \t]*[|>][-+]?[ \t]*$/ { blk = 1; next }
+    line ~ /run:[ \t]*bash([ \t]|$)/ { print }')
+  [ -n "$bash_lines" ] && err "$wf 的 Windows job 跑了 bash（行號:內容）— 測試與 CI 不跨系統，改用 pwsh：
+$(printf '%s\n' "$bash_lines" | sed 's/^/      /')"
+  printf '%s\n' "$win_block" | grep -vE '^[0-9]+:[[:space:]]*#' | grep -qF 'pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1' \
+    || err "$wf 的 Windows job 沒有跑 tests/scripts/test-ops-script-skeleton.ps1 — PowerShell 骨架會沒人驗證"
+fi
 
 echo "[21] README 錨點：README 內部與 repo 內 .md 連進 README.md#… 的連結，都對得到標題"
 # 錨點規則仿 github-slugger（GitHub 實際渲染結果已核對）：小寫、刪標點／符號／分隔字元（保留 - 與空白）、空白換 -、重名加 -1、-2…
