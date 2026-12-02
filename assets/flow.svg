@@ -82,7 +82,6 @@
 
     <!-- 不用：沿左側溝槽直下，只進 /implement -->
     <path d="M 206 334 L 186 334 L 186 716 L 300 716 L 300 732" class="edge"/>
-    <text x="162" y="340" text-anchor="end" class="edge-label">不用</text>
     <text x="196" y="708" class="edge-label">直接做</text>
 
     <!-- stage 2 -->
