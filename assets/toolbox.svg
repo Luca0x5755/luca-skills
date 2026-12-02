@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="946" viewBox="0 0 980 946" font-family="'Noto Sans TC','Microsoft JhengHei','微軟正黑體','PingFang TC',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" font-family="'Noto Sans TC','Microsoft JhengHei','微軟正黑體','PingFang TC',sans-serif">
   <title>Luca's Skills 工具箱：元技能</title>
   <desc>不在主流程線上的元技能：動工對象是代理與文件本身，不是你的 codebase。白卡為使用者觸發，淡靛青卡為模型觸發，虛線框為 draft。</desc>
 
@@ -8,89 +8,94 @@
       .user  { fill: #FFFFFF; stroke: #B9C6D9; }
       .model { fill: #E3EAF3; stroke: #7E93B4; }
       .draft { stroke-dasharray: 6 4; }
-      .skill { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 24px; fill: #1F2933; }
+      .skill { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 20px; fill: #1F2933; }
       .sub   { font-size: 18px; fill: #5B6B78; }
       .note  { font-size: 18px; fill: #5B6B78; }
     </style>
   </defs>
 
-  <rect width="980" height="946" fill="#FFFFFF"/>
+  <rect width="980" height="540" fill="#FFFFFF"/>
 
   <!-- header -->
   <g id="header">
-    <text x="48" y="84" font-size="40" font-weight="700" fill="#1F2933">工具箱：對代理與文件動工的元技能</text>
-    <text x="48" y="118" class="note">主流程（上圖）動的是你的 codebase；這裡動的是代理、技能與文件本身。</text>
+    <text x="48" y="72" font-size="40" font-weight="700" fill="#1F2933">工具箱：給代理和文件用</text>
+    <text x="48" y="106" class="note">主流程改的是你的程式。這裡改的是代理和文件。</text>
   </g>
   <g id="legend">
-    <rect x="740" y="40" width="20" height="20" rx="4" class="box user"/>
-    <text x="770" y="56" class="note">白卡 = 使用者觸發</text>
-    <rect x="740" y="72" width="20" height="20" rx="4" class="box model"/>
-    <text x="770" y="88" class="note">淡靛青 = 模型觸發</text>
-    <rect x="740" y="104" width="20" height="20" rx="4" class="box user draft"/>
-    <text x="770" y="120" class="note">虛線框 = draft，試用中</text>
+    <rect x="740" y="36" width="20" height="20" rx="4" class="box user"/>
+    <text x="770" y="52" class="note">白卡 = 你打字才會跑</text>
+    <rect x="740" y="66" width="20" height="20" rx="4" class="box model"/>
+    <text x="770" y="82" class="note">藍卡 = AI 會自己跑</text>
+    <rect x="740" y="96" width="20" height="20" rx="4" class="box user draft"/>
+    <text x="770" y="112" class="note">虛線 = 試用中</text>
   </g>
 
-  <!-- cards -->
+  <!-- cards：三欄，每列一個主題 -->
   <g id="cards">
-    <rect x="48" y="150" width="436" height="104" rx="8" class="box model"/>
-    <text x="266" y="186" text-anchor="middle" class="skill">/writing-for-agents</text>
-    <text x="266" y="216" text-anchor="middle" class="sub">寫或改技能、AGENTS.md、CLAUDE.md 之前，</text>
-    <text x="266" y="240" text-anchor="middle" class="sub">先載入這個</text>
+    <!-- 寫給代理看的東西 -->
+    <rect x="48" y="140" width="280" height="80" rx="8" class="box model"/>
+    <text x="188" y="168" text-anchor="middle" class="skill">/writing-for-agents</text>
+    <text x="188" y="192" text-anchor="middle" class="sub">寫技能前先載入。</text>
+    <text x="188" y="212" text-anchor="middle" class="sub">改 CLAUDE.md 也要。</text>
 
-    <rect x="508" y="150" width="436" height="104" rx="8" class="box model"/>
-    <text x="726" y="186" text-anchor="middle" class="skill">/wizard</text>
-    <text x="726" y="216" text-anchor="middle" class="sub">撞上只有人能做的步驟 —</text>
-    <text x="726" y="240" text-anchor="middle" class="sub">開通、憑證、CI secrets、第三方後台</text>
+    <rect x="350" y="140" width="280" height="80" rx="8" class="box model draft"/>
+    <text x="490" y="168" text-anchor="middle" class="skill">/writing-hooks</text>
+    <text x="490" y="192" text-anchor="middle" class="sub">要加 hook 時用。</text>
+    <text x="490" y="212" text-anchor="middle" class="sub">hook 沒擋住時也用。</text>
 
-    <rect x="48" y="278" width="436" height="104" rx="8" class="box user"/>
-    <text x="266" y="314" text-anchor="middle" class="skill">/wait-what</text>
-    <text x="266" y="344" text-anchor="middle" class="sub">代理講了一段沒讓你聽懂 —</text>
-    <text x="266" y="368" text-anchor="middle" class="sub">停下來，要求重講一次</text>
+    <rect x="652" y="140" width="280" height="80" rx="8" class="box model draft"/>
+    <text x="792" y="168" text-anchor="middle" class="skill">/ops-script</text>
+    <text x="792" y="192" text-anchor="middle" class="sub">寫部署、備份腳本時用。</text>
+    <text x="792" y="212" text-anchor="middle" class="sub">給你現成的骨架。</text>
 
-    <rect x="508" y="278" width="436" height="104" rx="8" class="box user"/>
-    <text x="726" y="314" text-anchor="middle" class="skill">/to-questionnaire</text>
-    <text x="726" y="344" text-anchor="middle" class="sub">這個決策你答不了 —</text>
-    <text x="726" y="368" text-anchor="middle" class="sub">做成問卷，交給掌握答案的人填</text>
+    <!-- 畫圖與上台 -->
+    <rect x="48" y="236" width="280" height="80" rx="8" class="box model"/>
+    <text x="188" y="264" text-anchor="middle" class="skill">/diagram</text>
+    <text x="188" y="288" text-anchor="middle" class="sub">需要畫圖時用。</text>
+    <text x="188" y="308" text-anchor="middle" class="sub">依看圖的人挑圖型。</text>
 
-    <rect x="48" y="406" width="436" height="104" rx="8" class="box model draft"/>
-    <text x="266" y="442" text-anchor="middle" class="skill">/management-frameworks</text>
-    <text x="266" y="472" text-anchor="middle" class="sub">管理難題不知從何拆起 —</text>
-    <text x="266" y="496" text-anchor="middle" class="sub">從約 60 個框架裡挑一個給你</text>
+    <rect x="350" y="236" width="280" height="80" rx="8" class="box model"/>
+    <text x="490" y="264" text-anchor="middle" class="skill">/svg-palette</text>
+    <text x="490" y="288" text-anchor="middle" class="sub">畫 SVG 時決定配色。</text>
+    <text x="490" y="308" text-anchor="middle" class="sub">可換成公司的顏色。</text>
 
-    <rect x="508" y="406" width="436" height="104" rx="8" class="box model draft"/>
-    <text x="726" y="442" text-anchor="middle" class="skill">/writing-hooks</text>
-    <text x="726" y="472" text-anchor="middle" class="sub">要新增 hook、或 hook 沒擋住該擋的 —</text>
-    <text x="726" y="496" text-anchor="middle" class="sub">判準、沉默紀律、防腐爛</text>
+    <rect x="652" y="236" width="280" height="80" rx="8" class="box user draft"/>
+    <text x="792" y="264" text-anchor="middle" class="skill">/briefing</text>
+    <text x="792" y="288" text-anchor="middle" class="sub">圖要上台報告時用。</text>
+    <text x="792" y="308" text-anchor="middle" class="sub">寫出講稿和問答。</text>
 
-    <rect x="48" y="534" width="436" height="104" rx="8" class="box model"/>
-    <text x="266" y="570" text-anchor="middle" class="skill">/diagram</text>
-    <text x="266" y="600" text-anchor="middle" class="sub">會報、標案、工程文件需要圖 —</text>
-    <text x="266" y="624" text-anchor="middle" class="sub">依受眾挑圖並繪製，缺資訊先給草稿再問</text>
+    <!-- 和人溝通 -->
+    <rect x="48" y="332" width="280" height="80" rx="8" class="box user"/>
+    <text x="188" y="360" text-anchor="middle" class="skill">/wait-what</text>
+    <text x="188" y="384" text-anchor="middle" class="sub">聽不懂代理的話時用。</text>
+    <text x="188" y="404" text-anchor="middle" class="sub">要它重講一次。</text>
 
-    <rect x="508" y="534" width="436" height="104" rx="8" class="box model"/>
-    <text x="726" y="570" text-anchor="middle" class="skill">/svg-palette</text>
-    <text x="726" y="600" text-anchor="middle" class="sub">畫 SVG 的色盤與用色規則 —</text>
-    <text x="726" y="624" text-anchor="middle" class="sub">靛青深淺＋橘強調，CI 色可覆蓋</text>
+    <rect x="350" y="332" width="280" height="80" rx="8" class="box user draft"/>
+    <text x="490" y="360" text-anchor="middle" class="skill">/caveman</text>
+    <text x="490" y="384" text-anchor="middle" class="sub">讓回覆變短，省 token。</text>
+    <text x="490" y="404" text-anchor="middle" class="sub">說「正常模式」就關掉。</text>
 
-    <rect x="48" y="662" width="436" height="104" rx="8" class="box user draft"/>
-    <text x="266" y="698" text-anchor="middle" class="skill">/briefing</text>
-    <text x="266" y="728" text-anchor="middle" class="sub">圖畫好了要上台 —</text>
-    <text x="266" y="752" text-anchor="middle" class="sub">產出口頭講稿＋導讀＋預期質詢，寫成 briefing.md</text>
+    <rect x="652" y="332" width="280" height="80" rx="8" class="box user"/>
+    <text x="792" y="360" text-anchor="middle" class="skill">/to-questionnaire</text>
+    <text x="792" y="384" text-anchor="middle" class="sub">你答不出的決定用它。</text>
+    <text x="792" y="404" text-anchor="middle" class="sub">做成問卷給懂的人填。</text>
 
-    <rect x="508" y="662" width="436" height="104" rx="8" class="box user draft"/>
-    <text x="726" y="698" text-anchor="middle" class="skill">/caveman</text>
-    <text x="726" y="728" text-anchor="middle" class="sub">聊天回覆切繁中電報體，砍廢話省 token —</text>
-    <text x="726" y="752" text-anchor="middle" class="sub">程式碼與文件照常散文，「正常模式」關閉</text>
+    <!-- 其他 -->
+    <rect x="48" y="428" width="280" height="80" rx="8" class="box model"/>
+    <text x="188" y="456" text-anchor="middle" class="skill">/wizard</text>
+    <text x="188" y="480" text-anchor="middle" class="sub">只有人能做的步驟用它。</text>
+    <text x="188" y="500" text-anchor="middle" class="sub">例如開帳號、設密鑰。</text>
+
+    <rect x="350" y="428" width="280" height="80" rx="8" class="box model draft"/>
+    <text x="490" y="456" text-anchor="middle" class="skill">/management-frameworks</text>
+    <text x="490" y="480" text-anchor="middle" class="sub">遇到管理難題時用。</text>
+    <text x="490" y="500" text-anchor="middle" class="sub">幫你挑合適的方法。</text>
+
     <g id="retro">
-      <rect x="48" y="790" width="436" height="104" rx="8" class="box user"/>
-      <text x="266" y="826" text-anchor="middle" class="skill">/retro</text>
-      <text x="266" y="856" text-anchor="middle" class="sub">回看編碼 session，找代理環境的改善</text>
-      <text x="266" y="880" text-anchor="middle" class="sub">依證據排序，由使用者選擇落實項目</text>
+      <rect x="652" y="428" width="280" height="80" rx="8" class="box user"/>
+      <text x="792" y="456" text-anchor="middle" class="skill">/retro</text>
+      <text x="792" y="480" text-anchor="middle" class="sub">做完一段工作後檢討。</text>
+      <text x="792" y="500" text-anchor="middle" class="sub">你挑要改哪幾項。</text>
     </g>
-
-    <rect x="508" y="790" width="436" height="104" rx="8" class="box model draft"/>
-    <text x="726" y="826" text-anchor="middle" class="skill">/ops-script</text>
-    <text x="726" y="856" text-anchor="middle" class="sub">常駐 repo、反覆執行的運維腳本 —</text>
-    <text x="726" y="880" text-anchor="middle" class="sub">選單加子命令、結束碼、--dry-run</text>
   </g>
 </svg>
