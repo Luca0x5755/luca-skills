@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="2526" viewBox="0 0 1320 2526" font-family="'Noto Sans TC','Microsoft JhengHei','微軟正黑體','PingFang TC',sans-serif">
-  <title>Luca's Skills 藍圖：想法 → 出貨（變更驅動＋文件驅動）</title>
-  <desc>主流程藍圖。上段：左側主軸是想清楚與切開，右欄是繞道與文件驅動軌（真相層，真相文件只在 feature branch 上改，隨 PR 與程式碼合併）。下段：建置分成三條並排的路，各自收斂到合併出貨，中間是可選的驗收。最下方是交流道與隨時可用的技能。白卡為使用者觸發，淡靛青卡為模型觸發，虛線框為試用中的 draft，橘邊為本圖唯一重點。元技能見 toolbox.svg。</desc>
+  <title>Luca's Skills 藍圖：想法 → 出貨</title>
+  <desc>主流程藍圖。上段：左側主軸是想清楚與切開，右欄是繞道與設計文件。下段：建置分成三條並排的路，都收斂到合併出貨，中間是可選的驗收。最下方是從別處進場與隨時可用的技能。白卡為使用者觸發，淡靛青卡為模型觸發，虛線框為試用中的 draft，橘邊為本圖唯一重點。元技能見 toolbox.svg。</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -33,18 +33,18 @@
   <!-- header -->
   <g id="header">
     <text x="48" y="88" font-size="40" font-weight="700" fill="#1F2933">主流程：想法 → 出貨</text>
-    <text x="48" y="124" class="note">不確定用哪個？先打 /ask-luca。白卡 = 你打字才會動，淡靛青 = AI 也會自己用。</text>
+    <text x="48" y="124" class="note">不知道用哪個？先打 /ask-luca。</text>
   </g>
   <g id="legend">
     <rect x="850" y="64" width="20" height="20" rx="4" class="box user"/>
-    <text x="880" y="80" class="note">白卡 = 使用者觸發</text>
+    <text x="880" y="80" class="note">白卡 = 你打字才會跑</text>
     <rect x="850" y="96" width="20" height="20" rx="4" class="box model"/>
-    <text x="880" y="112" class="note">淡靛青 = 模型觸發</text>
+    <text x="880" y="112" class="note">藍卡 = AI 會自己跑</text>
     <rect x="1090" y="64" width="20" height="20" rx="4" class="box user draft"/>
-    <text x="1120" y="80" class="note">虛線框 = draft，試用中</text>
+    <text x="1120" y="80" class="note">虛線 = 試用中</text>
     <rect x="1090" y="96" width="20" height="20" rx="4" class="box user"/>
     <rect x="1090" y="96" width="5" height="20" fill="#E07B39"/>
-    <text x="1120" y="112" class="note">橘邊 = 本圖唯一重點</text>
+    <text x="1120" y="112" class="note">橘邊 = 重點</text>
   </g>
 
   <!-- ===== 上段：想清楚、切開 ===== -->
@@ -52,10 +52,10 @@
     <!-- stage 0 -->
     <rect x="48" y="180" width="108" height="64" rx="8" class="rail"/>
     <text x="102" y="206" text-anchor="middle" class="rail-label">階段 0</text>
-    <text x="102" y="232" text-anchor="middle" class="rail-name">前置</text>
+    <text x="102" y="232" text-anchor="middle" class="rail-name">準備</text>
     <rect x="196" y="180" width="420" height="64" rx="8" class="box user"/>
     <text x="406" y="208" text-anchor="middle" class="skill">/setup-skills</text>
-    <text x="406" y="234" text-anchor="middle" class="sub">每個 repo 一次：追蹤器、文件、協作模式</text>
+    <text x="406" y="234" text-anchor="middle" class="sub">每個 repo 只跑一次</text>
     <path d="M 406 244 L 406 286" class="edge"/>
 
     <!-- stage 1 -->
@@ -64,7 +64,7 @@
     <text x="102" y="342" text-anchor="middle" class="rail-name">想清楚</text>
     <rect x="196" y="290" width="420" height="64" rx="8" class="box user"/>
     <text x="406" y="318" text-anchor="middle" class="skill">/grill-with-docs</text>
-    <text x="406" y="344" text-anchor="middle" class="sub">一問一答磨利想法，定了案才寫檔</text>
+    <text x="406" y="344" text-anchor="middle" class="sub">一問一答，把想法問清楚</text>
 
     <!-- detour out / back -->
     <path d="M 616 314 L 688 314" class="edge"/>
@@ -74,11 +74,11 @@
 
     <!-- decision -->
     <rect x="206" y="400" width="400" height="56" rx="10" fill="#FFFFFF" stroke="#4A648F" stroke-width="3"/>
-    <text x="406" y="426" text-anchor="middle" font-size="18" font-weight="600" fill="#1F2933">動手前要先立文件嗎？</text>
-    <text x="406" y="446" text-anchor="middle" font-size="13" fill="#5B6B78">多 session、動 UI — 任一即要</text>
+    <text x="406" y="424" text-anchor="middle" font-size="18" font-weight="600" fill="#1F2933">動手前要先寫文件嗎？</text>
+    <text x="406" y="446" text-anchor="middle" font-size="14" fill="#5B6B78">要做很多次或會改畫面，就要寫</text>
 
     <path d="M 406 456 L 406 506" class="edge"/>
-    <text x="418" y="480" class="edge-label">要 — 先切開</text>
+    <text x="418" y="480" class="edge-label">要</text>
 
     <!-- 不用：沿左側溝槽直下，只進 /implement -->
     <path d="M 206 428 L 186 428 L 186 858 L 300 858 L 300 876" class="edge"/>
@@ -90,62 +90,62 @@
     <text x="102" y="562" text-anchor="middle" class="rail-name">切開</text>
     <rect x="196" y="510" width="420" height="64" rx="8" class="box user"/>
     <text x="406" y="538" text-anchor="middle" class="skill">/to-spec</text>
-    <text x="406" y="564" text-anchor="middle" class="sub">把結論寫成規格，發進議題追蹤器</text>
+    <text x="406" y="564" text-anchor="middle" class="sub">把結論寫成規格</text>
     <path d="M 406 574 L 406 706" class="edge"/>
 
-    <!-- optional detour into the document-driven track -->
+    <!-- optional detour into the design docs -->
     <path d="M 406 634 L 688 634" class="edge"/>
-    <text x="652" y="624" text-anchor="middle" font-size="16" fill="#5B6B78">可選繞道</text>
+    <text x="652" y="624" text-anchor="middle" font-size="16" fill="#5B6B78">需要時</text>
     <path d="M 692 742 L 620 742" class="edge"/>
 
     <rect x="196" y="710" width="420" height="64" rx="8" class="box user"/>
     <text x="406" y="738" text-anchor="middle" class="skill">/to-tickets</text>
-    <text x="406" y="764" text-anchor="middle" class="sub">切成小票，每張一個 session 做得完</text>
+    <text x="406" y="764" text-anchor="middle" class="sub">切成一次做得完的小票</text>
   </g>
 
   <!-- detour panel -->
   <g id="detour-panel">
     <rect x="692" y="180" width="580" height="190" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2" stroke-dasharray="6 4"/>
-    <text x="712" y="212" class="panel-title">繞道：要跑起來才能回答的問題</text>
-    <text x="712" y="240" class="note">狀態模型、商業邏輯、非看不可的 UI</text>
-    <text x="712" y="272" class="note">1. 跑 <tspan class="mono" font-size="18">/handoff</tspan>，它會印出一個文件路徑</text>
-    <text x="712" y="300" class="note">2. 開新 session，第一句貼上路徑，跑 <tspan class="mono" font-size="18">/prototype</tspan></text>
-    <text x="712" y="328" class="note">3. 答案到手，再跑 <tspan class="mono" font-size="18">/handoff</tspan> 拿新路徑</text>
-    <text x="712" y="356" class="note">4. 再開新 session，貼上路徑，回到主流程</text>
+    <text x="712" y="212" class="panel-title">繞道：要跑起來才知道答案</text>
+    <text x="712" y="240" class="note">例如流程狀態、商業規則、要親眼看的畫面</text>
+    <text x="712" y="272" class="note">1. 跑 <tspan class="mono" font-size="18">/handoff</tspan>，記下它給的路徑。</text>
+    <text x="712" y="300" class="note">2. 開新 session，貼上路徑，跑 <tspan class="mono" font-size="18">/prototype</tspan>。</text>
+    <text x="712" y="328" class="note">3. 拿到答案後，再跑 <tspan class="mono" font-size="18">/handoff</tspan>。</text>
+    <text x="712" y="356" class="note">4. 開新 session，貼上新路徑，回主流程。</text>
   </g>
 
-  <!-- document-driven track -->
+  <!-- design docs track -->
   <g id="doc-track">
     <rect x="692" y="400" width="580" height="412" rx="12" fill="#FFFFFF" stroke="#5B6B78" stroke-width="2"/>
-    <text x="982" y="432" text-anchor="middle" class="panel-title">文件驅動軌</text>
+    <text x="982" y="432" text-anchor="middle" class="panel-title">先寫設計文件</text>
 
     <rect x="716" y="450" width="256" height="64" rx="8" class="box user"/>
     <text x="844" y="476" text-anchor="middle" class="skill-sm">/to-architecture</text>
-    <text x="844" y="500" text-anchor="middle" class="sub">技術棧、資料模型、API</text>
+    <text x="844" y="500" text-anchor="middle" class="sub">定技術與資料結構</text>
     <path d="M 844 514 L 844 546" class="edge"/>
 
     <rect x="1008" y="450" width="256" height="64" rx="8" class="box user"/>
     <text x="1136" y="476" text-anchor="middle" class="skill-sm">/frontend-spec</text>
-    <text x="1136" y="500" text-anchor="middle" class="sub">路由、四態頁面、Penpot</text>
+    <text x="1136" y="500" text-anchor="middle" class="sub">定頁面與畫面稿</text>
     <path d="M 1136 514 L 1136 546" class="edge"/>
 
     <!-- truth layer store -->
     <rect x="772" y="550" width="420" height="84" rx="8" class="rail"/>
-    <text x="982" y="584" text-anchor="middle" class="store-title">docs/ 真相層</text>
-    <text x="982" y="614" text-anchor="middle" class="store-sub">合訂規格本＋能力薄檔，互指對應</text>
+    <text x="982" y="584" text-anchor="middle" class="store-title">docs/ 真相文件</text>
+    <text x="982" y="614" text-anchor="middle" class="store-sub">程式照這裡寫</text>
 
     <rect x="716" y="676" width="256" height="64" rx="8" class="box user draft"/>
     <text x="844" y="702" text-anchor="middle" class="skill-sm">/bootstrap-truth</text>
-    <text x="844" y="726" text-anchor="middle" class="sub">接管老專案：立真相</text>
+    <text x="844" y="726" text-anchor="middle" class="sub">幫老專案補文件</text>
     <path d="M 844 672 L 844 638" class="edge"/>
 
     <rect x="1008" y="676" width="256" height="64" rx="8" class="box user draft"/>
     <text x="1136" y="702" text-anchor="middle" class="skill-sm">/audit-truth</text>
-    <text x="1136" y="726" text-anchor="middle" class="sub">守真相：掃矛盾→裁決</text>
+    <text x="1136" y="726" text-anchor="middle" class="sub">找出文件的矛盾</text>
     <path d="M 1136 672 L 1136 638" class="edge"/>
 
-    <text x="982" y="772" text-anchor="middle" class="note">真相文件只在 feature branch 上改，隨 PR 與程式碼一起合併回 main。</text>
-    <text x="982" y="798" text-anchor="middle" class="note">每個技能都讀它；讀取邊不畫。</text>
+    <text x="982" y="772" text-anchor="middle" class="note">文件只在功能分支上改。</text>
+    <text x="982" y="798" text-anchor="middle" class="note">改好的文件跟程式一起合併。</text>
   </g>
 
   <!-- ===== 下段：建置三選一，收斂到合併 ===== -->
@@ -156,7 +156,7 @@
     <path d="M 366 836 L 366 876" class="edge"/>
     <path d="M 734 836 L 734 876" class="edge"/>
     <path d="M 1102 836 L 1102 876" class="edge"/>
-    <text x="746" y="864" class="edge-label">建置方式三選一</text>
+    <text x="746" y="864" class="edge-label">三選一</text>
 
     <!-- stage 3 -->
     <rect x="48" y="880" width="108" height="64" rx="8" class="rail"/>
@@ -165,18 +165,18 @@
 
     <rect x="196" y="880" width="340" height="92" rx="8" class="box user"/>
     <text x="366" y="912" text-anchor="middle" class="skill">/implement</text>
-    <text x="366" y="938" text-anchor="middle" class="sub">一個 session 一張票，有人在看</text>
-    <text x="366" y="962" text-anchor="middle" class="sub">內含 /tdd，收尾跑 /code-review</text>
+    <text x="366" y="938" text-anchor="middle" class="sub">一次做一張票</text>
+    <text x="366" y="962" text-anchor="middle" class="sub">會自動跑 /tdd</text>
 
     <rect x="564" y="880" width="340" height="92" rx="8" class="box user"/>
     <text x="734" y="912" text-anchor="middle" class="skill">/run-queue</text>
-    <text x="734" y="938" text-anchor="middle" class="sub">本機票已核可，無人看管跑完</text>
-    <text x="734" y="962" text-anchor="middle" class="sub">自己開 PR，不經 /branch-cleanup</text>
+    <text x="734" y="938" text-anchor="middle" class="sub">票核准後，不用人看</text>
+    <text x="734" y="962" text-anchor="middle" class="sub">做完自己開 PR</text>
 
     <rect x="932" y="880" width="340" height="92" rx="8" class="box user"/>
     <text x="1102" y="912" text-anchor="middle" class="skill">/implement-spec</text>
-    <text x="1102" y="938" text-anchor="middle" class="sub">整份規格依阻塞圖平行建置</text>
-    <text x="1102" y="962" text-anchor="middle" class="sub">操作者可介入；PR 視追蹤器</text>
+    <text x="1102" y="938" text-anchor="middle" class="sub">整份規格分頭同時做</text>
+    <text x="1102" y="962" text-anchor="middle" class="sub">你可以中途插手</text>
   </g>
 
   <!-- lane A: /implement 的逐票收尾 -->
@@ -190,41 +190,41 @@
 
     <rect x="196" y="1004" width="340" height="64" rx="8" class="box model"/>
     <text x="366" y="1032" text-anchor="middle" class="skill">/code-review</text>
-    <text x="366" y="1058" text-anchor="middle" class="sub">收尾自動跑，通過才 commit</text>
+    <text x="366" y="1058" text-anchor="middle" class="sub">自動檢查這次的改動</text>
     <path d="M 366 1068 L 366 1096" class="edge"/>
 
     <rect x="196" y="1100" width="340" height="64" rx="8" class="box model"/>
     <text x="366" y="1128" text-anchor="middle" class="skill">/git-commit</text>
-    <text x="366" y="1154" text-anchor="middle" class="sub">完成且綠燈就 commit，只到本機</text>
+    <text x="366" y="1154" text-anchor="middle" class="sub">測試通過就存到本機</text>
 
     <!-- ticket loop -->
     <path d="M 196 1132 L 180 1132 L 180 926 L 192 926" class="edge"/>
-    <text x="164" y="968" text-anchor="end" class="edge-label">還有票 → /clear，</text>
-    <text x="164" y="992" text-anchor="end" class="edge-label">開下一張</text>
+    <text x="164" y="968" text-anchor="end" class="edge-label">還有票：</text>
+    <text x="164" y="992" text-anchor="end" class="edge-label">/clear 再做</text>
 
     <path d="M 366 1164 L 366 1196" class="edge"/>
-    <text x="378" y="1188" class="edge-label">票全部做完</text>
+    <text x="378" y="1188" class="edge-label">票都做完</text>
 
     <rect x="196" y="1200" width="340" height="64" rx="8" class="box user"/>
     <text x="366" y="1228" text-anchor="middle" class="skill">/branch-cleanup</text>
-    <text x="366" y="1254" text-anchor="middle" class="sub">收斂最後事實；你挑要清的</text>
+    <text x="366" y="1254" text-anchor="middle" class="sub">清掉反覆修改的殘留</text>
     <path d="M 366 1264 L 366 1296" class="edge"/>
     <text x="378" y="1288" class="edge-label">可選</text>
 
     <rect x="196" y="1300" width="340" height="64" rx="8" class="box model"/>
     <text x="366" y="1328" text-anchor="middle" class="skill">/git-merge</text>
-    <text x="366" y="1354" text-anchor="middle" class="sub">落後或衝突才跑；取捨退出交你</text>
+    <text x="366" y="1354" text-anchor="middle" class="sub">有衝突才跑</text>
 
     <path d="M 366 1364 L 366 1378 L 278 1378 L 278 1396" class="edge"/>
     <path d="M 366 1364 L 366 1378 L 453 1378 L 453 1396" class="edge"/>
 
     <rect x="196" y="1400" width="165" height="64" rx="8" class="box user"/>
     <text x="278" y="1428" text-anchor="middle" class="skill">/git-pr</text>
-    <text x="278" y="1454" text-anchor="middle" class="sub">開 PR、清分支</text>
+    <text x="278" y="1454" text-anchor="middle" class="sub">開 PR</text>
 
     <rect x="371" y="1400" width="165" height="64" rx="8" class="box user draft"/>
     <text x="453" y="1428" text-anchor="middle" class="skill">/git-mr</text>
-    <text x="453" y="1454" text-anchor="middle" class="sub">GitLab 開 MR</text>
+    <text x="453" y="1454" text-anchor="middle" class="sub">GitLab 用</text>
 
     <path d="M 278 1464 L 278 1516" class="edge"/>
     <path d="M 453 1464 L 453 1516" class="edge"/>
@@ -235,31 +235,31 @@
     <path d="M 580 972 L 580 1516" class="edge"/>
     <text x="592" y="1500" class="edge-label">PR 已開好</text>
     <path d="M 1256 972 L 1256 1516" class="edge"/>
-    <text x="1244" y="1500" text-anchor="end" class="edge-label">有 PR 或整合分支</text>
+    <text x="1244" y="1500" text-anchor="end" class="edge-label">做完了</text>
   </g>
 
   <!-- stage 3.5: acceptance -->
   <g id="acceptance">
     <rect x="600" y="1004" width="640" height="384" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
-    <text x="620" y="1036" class="panel-title">階段 3.5 驗收：證據要交給別人簽核時才走</text>
+    <text x="620" y="1036" class="panel-title">階段 3.5 驗收：要給別人簽核才做</text>
 
     <rect x="620" y="1056" width="600" height="92" rx="8" class="box user"/>
     <text x="920" y="1088" text-anchor="middle" class="skill">/test-blueprint</text>
-    <text x="920" y="1114" text-anchor="middle" class="sub">提案層佈局、縫清單（供 /tdd）、CI 時段</text>
-    <text x="920" y="1138" text-anchor="middle" class="sub">核准才落檔；產檢查腳本、CI 與現況報告</text>
+    <text x="920" y="1114" text-anchor="middle" class="sub">規劃要分幾層測試</text>
+    <text x="920" y="1138" text-anchor="middle" class="sub">每個專案只跑一次</text>
     <path d="M 920 1148 L 920 1176" class="edge"/>
-    <text x="932" y="1168" class="edge-label">指派驗收層</text>
+    <text x="932" y="1168" class="edge-label">測試分層</text>
 
     <rect x="620" y="1180" width="600" height="64" rx="8" class="box user"/>
     <text x="920" y="1208" text-anchor="middle" class="skill">/uat-cases</text>
-    <text x="920" y="1234" text-anchor="middle" class="sub">從 spec／user story 推導案例；TC 編號一發即凍結</text>
+    <text x="920" y="1234" text-anchor="middle" class="sub">從規格寫出驗收案例</text>
     <path d="M 920 1244 L 920 1272" class="edge"/>
-    <text x="932" y="1264" class="edge-label">清單</text>
+    <text x="932" y="1264" class="edge-label">案例清單</text>
 
     <rect x="620" y="1276" width="600" height="92" rx="8" class="box user"/>
     <text x="920" y="1308" text-anchor="middle" class="skill">/browser-evidence</text>
-    <text x="920" y="1334" text-anchor="middle" class="sub">截圖、網路紀錄、被測版本；判定不歸它管</text>
-    <text x="920" y="1358" text-anchor="middle" class="sub">清單來自 /uat-cases 或外部；證據 PR 合回基底分支</text>
+    <text x="920" y="1334" text-anchor="middle" class="sub">照案例截圖存證</text>
+    <text x="920" y="1358" text-anchor="middle" class="sub">過不過由人判斷</text>
   </g>
 
   <!-- ship: the one accent of this diagram -->
@@ -267,89 +267,89 @@
     <rect x="196" y="1520" width="1076" height="64" rx="8" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
     <rect x="196" y="1520" width="8" height="64" fill="#E07B39"/>
     <text x="734" y="1550" text-anchor="middle" font-size="24" font-weight="700" fill="#E07B39">合併，出貨</text>
-    <text x="734" y="1574" text-anchor="middle" class="sub">三條路都在這裡收斂；merge 一律是你按</text>
+    <text x="734" y="1574" text-anchor="middle" class="sub">合併一律由你按</text>
     <path d="M 366 1584 L 366 1616" class="edge"/>
     <text x="378" y="1608" class="edge-label">可選</text>
 
     <rect x="196" y="1620" width="340" height="64" rx="8" class="box user"/>
     <text x="366" y="1648" text-anchor="middle" class="skill">/git-release</text>
-    <text x="366" y="1674" text-anchor="middle" class="sub">要發版才跑：版號、摘要、tag</text>
+    <text x="366" y="1674" text-anchor="middle" class="sub">要發新版才跑</text>
 
     <!-- development loop -->
     <path d="M 196 1552 L 170 1552 L 170 322 L 192 322" class="edge" stroke-dasharray="8 5"/>
-    <text x="440" y="282" class="edge-label">回到階段 1，換下一個想法</text>
+    <text x="440" y="282" class="edge-label">下一個想法，回階段 1</text>
   </g>
 
   <!-- session rules -->
   <g id="session-rules">
     <rect x="564" y="1620" width="708" height="140" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
     <text x="584" y="1652" class="panel-title">session 規則</text>
-    <text x="584" y="1682" class="note">階段 1 到 2 同一個 session 一路做完，中間不 /clear。</text>
-    <text x="584" y="1710" class="note">/to-tickets 之後逐票做，每張票各開一個新 session。</text>
-    <text x="584" y="1738" class="note">session 快滿了 → /handoff，開新 session 貼路徑接著做。</text>
+    <text x="584" y="1682" class="note">階段 1 到 2 不要 /clear。</text>
+    <text x="584" y="1710" class="note">切好票後，每張票開新 session。</text>
+    <text x="584" y="1738" class="note">session 快滿了，就跑 /handoff。</text>
   </g>
 
   <!-- on-ramps -->
   <g id="on-ramps">
     <rect x="48" y="1800" width="1224" height="466" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
-    <text x="72" y="1834" class="panel-title">交流道：從外面匯進主流程</text>
+    <text x="72" y="1834" class="panel-title">從別處進場</text>
 
     <rect x="72" y="1858" width="400" height="44" rx="8" class="box user"/>
     <text x="272" y="1887" text-anchor="middle" class="skill-sm">/triage</text>
     <path d="M 472 1880 L 512 1880" class="edge"/>
-    <text x="520" y="1874" class="note">匯入 /implement</text>
-    <text x="520" y="1898" class="note">別人回報的 bug 與需求；自己開的票不用</text>
+    <text x="520" y="1874" class="note">整理別人回報的 bug 和需求。</text>
+    <text x="520" y="1898" class="note">接到 /implement。</text>
 
     <rect x="72" y="1926" width="400" height="44" rx="8" class="box model"/>
     <text x="272" y="1955" text-anchor="middle" class="skill-sm">/diagnosing-bugs</text>
-    <text x="520" y="1942" class="note">難修、時好時壞的 bug 與效能回歸；修好可接 /retro</text>
-    <text x="520" y="1966" class="note">病根在架構不自動轉，由你決定是否跑下一列</text>
+    <text x="520" y="1942" class="note">找出難修 bug 的原因。</text>
+    <text x="520" y="1966" class="note">修好後可跑 /retro 檢討。</text>
 
     <rect x="72" y="1994" width="400" height="44" rx="8" class="box user"/>
     <text x="272" y="2023" text-anchor="middle" class="skill-sm">/improve-codebase-architecture</text>
     <path d="M 472 2016 L 512 2016" class="edge"/>
-    <text x="520" y="2010" class="note">匯入 /grill-with-docs</text>
-    <text x="520" y="2034" class="note">勘查深化機會，挑中一個就成了新想法</text>
+    <text x="520" y="2010" class="note">找出程式結構能改好的地方。</text>
+    <text x="520" y="2034" class="note">接到 /grill-with-docs。</text>
 
     <rect x="72" y="2062" width="400" height="44" rx="8" class="box user"/>
     <text x="272" y="2091" text-anchor="middle" class="skill-sm">/wayfinder</text>
     <path d="M 472 2084 L 512 2084" class="edge"/>
-    <text x="520" y="2078" class="note">匯入 /to-spec</text>
-    <text x="520" y="2102" class="note">題目太大不知從何下手，不能跳過切開</text>
+    <text x="520" y="2078" class="note">題目太大時，先畫出地圖。</text>
+    <text x="520" y="2102" class="note">接到 /to-spec。</text>
 
     <rect x="72" y="2130" width="400" height="44" rx="8" class="box user"/>
     <text x="272" y="2159" text-anchor="middle" class="skill-sm">/research</text>
     <path d="M 472 2152 L 512 2152" class="edge"/>
-    <text x="520" y="2146" class="note">匯入 /grill-with-docs</text>
-    <text x="520" y="2170" class="note">向外取證，交外部裁判檢驗，不下建議；用途是決策才匯入</text>
+    <text x="520" y="2146" class="note">上網查證，只給證據。</text>
+    <text x="520" y="2170" class="note">接到 /grill-with-docs。</text>
 
     <rect x="72" y="2198" width="400" height="44" rx="8" class="box user draft"/>
     <text x="272" y="2227" text-anchor="middle" class="skill-sm">/salvage-branch</text>
     <path d="M 472 2220 L 512 2220" class="edge"/>
-    <text x="520" y="2214" class="note">匯入 /grill-with-docs</text>
-    <text x="520" y="2238" class="note">分支做歪救不回：抽出故事與概念，從 main 重來</text>
+    <text x="520" y="2214" class="note">分支做壞了，從 main 重來。</text>
+    <text x="520" y="2238" class="note">接到 /grill-with-docs。</text>
   </g>
 
   <!-- anytime layer -->
   <g id="anytime">
     <rect x="48" y="2306" width="1224" height="172" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
-    <text x="72" y="2340" class="panel-title">隨時可用：不在流程線上，需要就叫</text>
+    <text x="72" y="2340" class="panel-title">隨時可用：需要就叫</text>
 
     <rect x="72" y="2362" width="240" height="44" rx="8" class="box model"/>
     <text x="192" y="2391" text-anchor="middle" class="skill-sm">/domain-modeling</text>
-    <text x="340" y="2380" class="note">術語模糊、一詞多義；</text>
-    <text x="340" y="2404" class="note">夠格的決策才立 ADR</text>
+    <text x="340" y="2380" class="note">名詞意思不清楚時用。</text>
+    <text x="340" y="2404" class="note">重要決定寫成 ADR。</text>
     <rect x="672" y="2362" width="240" height="44" rx="8" class="box model"/>
     <text x="792" y="2391" text-anchor="middle" class="skill-sm">/grilling</text>
-    <text x="940" y="2380" class="note">一問一答的基本功；</text>
-    <text x="940" y="2404" class="note">還沒有 codebase 時用這個</text>
+    <text x="940" y="2380" class="note">只問問題，不寫檔案。</text>
+    <text x="940" y="2404" class="note">還沒有程式碼時用。</text>
 
     <rect x="72" y="2418" width="240" height="44" rx="8" class="box user draft"/>
     <text x="192" y="2447" text-anchor="middle" class="skill-sm">/refactor</text>
-    <text x="340" y="2447" class="note">不改可觀察行為的結構重整</text>
+    <text x="340" y="2447" class="note">整理結構，不改行為。</text>
     <rect x="672" y="2418" width="240" height="44" rx="8" class="box user draft"/>
     <text x="792" y="2447" text-anchor="middle" class="skill-sm">/study-repo</text>
-    <text x="940" y="2436" class="note">讀懂別人的 repo：先跑起來，</text>
-    <text x="940" y="2460" class="note">再追核心路徑；報告看完就刪</text>
+    <text x="940" y="2436" class="note">讀懂別人的專案。</text>
+    <text x="940" y="2460" class="note">看完報告就刪掉。</text>
   </g>
 </svg>
