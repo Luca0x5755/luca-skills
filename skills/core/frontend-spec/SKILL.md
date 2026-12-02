@@ -84,7 +84,7 @@ Fill [`PAGE-BRIEF.md`](PAGE-BRIEF.md) and pass it as the subagent's prompt.
 
 ## Finish
 
-**Commit — mandatory, commit only.** Follow the `/git-commit` rules for the files this skill wrote; read `git-commit/SKILL.md` first, in the parent of this skill's base directory. The cut-commit is already in; this is the content commit. Nothing written → no commit.
+**Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. The cut-commit is already in; this is the content commit. Nothing written → no commit.
 
 Report the files edited, then the boards by page: drawn, changed, and undone with the reason, and any board whose export failed — `/to-tickets` stops on a missing board export, so name the page to re-export. Say which pages the user has reviewed — only the first was gated — and ask them to review the rest in Penpot. The design master already holds the boards; the snapshot was left alone.
 

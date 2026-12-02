@@ -79,6 +79,6 @@ Before publishing, propose 本機議題 or 遠端議題 with a one-line reason, 
 
 Publish on the side Route chose. On a local markdown tracker, publishing is writing the files **and** committing them; an uncommitted ticket is still a draft.
 
-**Commit — mandatory, commit only.** Follow the `/git-commit` rules for the files this skill wrote; read `git-commit/SKILL.md` first, in the parent of this skill's base directory. Nothing written → no commit.
+**Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 
 Report the URLs or paths and the blocking graph, and say: run `/implement` per ticket, **`/clear`ing context between each one** — each ticket is self-contained, so the last one's context is disposable.

@@ -76,7 +76,7 @@ The verdict binds to a **run**, not to the case. That is what keeps it honest: a
 
 Registering a verdict is its own pass over the file, after the evidence exists — never derived while deriving cases, and never written from a captured exhibit the user has not read.
 
-Then stop. The file is the deliverable; committing it is the user's move via `/git-commit`.
+**Commit — mandatory.** Load the `/git-commit` skill via the Skill tool for the file this skill wrote. Then stop.
 
 ## Where this sits
 

@@ -129,9 +129,9 @@
     <text x="406" y="1054" text-anchor="middle" class="sub">/implement 收尾自動跑，通過才 commit</text>
     <path d="M 406 1064 L 406 1096" class="edge"/>
 
-    <rect x="196" y="1100" width="420" height="64" rx="8" class="box user"/>
+    <rect x="196" y="1100" width="420" height="64" rx="8" class="box model"/>
     <text x="406" y="1128" text-anchor="middle" class="skill">/git-commit</text>
-    <text x="406" y="1154" text-anchor="middle" class="sub">只 commit 你 stage 的，英文訊息，推上遠端</text>
+    <text x="406" y="1154" text-anchor="middle" class="sub">完成且綠燈就自動 commit，英文訊息，只到本機</text>
     <text x="460" y="1195" text-anchor="middle" class="edge-label">票全部做完</text>
 
     <!-- ticket loop -->

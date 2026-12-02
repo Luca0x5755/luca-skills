@@ -36,6 +36,6 @@ Write, before doing anything else:
 
 **A question-sized interview may legitimately end with zero files written.** Write only what the interview settled — never generate a paper trail to prove the session happened.
 
-**Commit — mandatory, commit only.** Follow the `/git-commit` rules for the files this skill wrote; read `git-commit/SKILL.md` first, in the parent of this skill's base directory. Nothing written → no commit.
+**Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 
 Then report the next step as **one hop tagged with its trigger**: `/to-spec` (multi-session / UI surface) when a document must precede the build — more than one session of build, or a UI surface changes; `/implement` otherwise.

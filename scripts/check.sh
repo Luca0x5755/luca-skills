@@ -340,6 +340,21 @@ done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
 grep -qF 'keeps only the contradiction material' skills/draft/bootstrap-truth/SKILL.md \
   || err "skills/draft/bootstrap-truth/SKILL.md 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
+
+echo "[35] git-commit 是模型觸發的本機提交：不推送、訊息走 -F、在 main／master 先開分支；各技能用 Skill tool 載入它"
+f=skills/core/git-commit/SKILL.md
+if [ ! -f "$f" ]; then
+  err "$f 不存在 — CLAUDE.md 的模型觸發提交通則指向它"
+else
+  # 模型自己觸發的 commit 只准停在本機：推送歸 /git-pr
+  grep -qE 'git push|Bash\(git push' "$f" && err "$f 出現 git push — 模型觸發的提交只到本機，推送歸 /git-pr"
+  grep -q '^disable-model-invocation:' "$f" && err "$f 帶 disable-model-invocation — git-commit 是模型觸發，其他技能要能用 Skill tool 載入它"
+  grep -qF 'git commit -F' "$f" || err "$f 缺少 git commit -F — 訊息一律寫檔再傳"
+  grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 先開分支"
+fi
+# 舊寫法：讀兄弟檔案代替載入、把提交留給使用者 — 都是使用者觸發時代的殘留
+stale=$(grep -rlE 'git-commit/SKILL\.md|git-commit.*read its `SKILL|user.s move[^.]*git-commit' skills/core skills/draft 2>/dev/null)
+for s in $stale; do err "$s 還用舊寫法 — 改成「Load the \`/git-commit\` skill via the Skill tool — mandatory」"; done
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

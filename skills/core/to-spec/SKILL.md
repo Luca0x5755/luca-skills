@@ -78,7 +78,7 @@ Specs written before IDs existed get numbered **on demand** — a promise takes 
 
 Publish per `docs/agents/issue-tracker.md` and report the URL or path. On a local markdown tracker, publishing is writing the file **and** committing it; an uncommitted spec is still a draft.
 
-**Commit — mandatory, commit only.** Follow the `/git-commit` rules for the files this skill wrote; read `git-commit/SKILL.md` first, in the parent of this skill's base directory. Nothing written → no commit.
+**Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 
 Then decide the route from the spec just written and report it as **one chain** — each hop tagged with the trigger that fired, hops that did not fire left out: `/frontend-spec` (UI surface) → `/to-tickets` (multi-session).
 

@@ -60,7 +60,7 @@ Any block in the trade-off or protected class → step 5 for the whole merge. Ot
 1. Edit each conflicted file to its resolution, and regenerate generated files.
 2. Confirm no markers remain: `git diff --check` and `git status` show no Unmerged paths.
 3. `git add` each resolved file by explicit path; git already staged the auto-merged files.
-4. Commit by the `/git-commit` rules — read `git-commit/SKILL.md` in the parent of this skill's base directory first. Message as a file via `git commit -F`, commit only. Subject: git's default merge subject (`Merge origin/main into <branch>`). Body: one bullet per conflict — where it was, how it was resolved, and why it counted as resolvable. Nobody reviewed these resolutions; the body is their only record.
+4. Commit: load the `/git-commit` skill via the Skill tool — mandatory. Message as a file via `git commit -F`. Subject: git's default merge subject (`Merge origin/main into <branch>`). Body: one bullet per conflict — where it was, how it was resolved, and why it counted as resolvable. Nobody reviewed these resolutions; the body is their only record.
 
 Report the range merged in, each resolution, and that the merge commit is local until `/git-pr` pushes it.
 
