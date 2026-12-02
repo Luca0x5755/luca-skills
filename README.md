@@ -157,7 +157,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 
 還沒畢業的技能 —— 安裝會一併連入、已可呼叫，但內容仍在真實使用中修訂，隨時可能改動或撤下。用滿試用期、內容修過至少一輪才會搬進上面的正式清單。
 
-- **[audit-truth](./skills/draft/audit-truth/SKILL.md)** — 持續稽核真相層的語意矛盾，問卷裁決後開票。
+- **[audit-truth](./skills/draft/audit-truth/SKILL.md)** — 持續稽核真相層的語意矛盾與文件快取資訊，問卷裁決後開票。
 - **[bootstrap-truth](./skills/draft/bootstrap-truth/SKILL.md)** — 接管專案時一次性把文件瘦身變準、補能力薄檔。
 - **[briefing](./skills/draft/briefing/SKILL.md)** — 把簡報圖變成上台用的講稿、導讀與預期質詢。
 - **[caveman](./skills/draft/caveman/SKILL.md)** — 聊天回覆切換成繁中電報體，省輸出 token。
