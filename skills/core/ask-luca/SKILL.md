@@ -39,6 +39,7 @@ At every **phase boundary** — the gap between two chunks of work — there are
 - **Incoming bugs and requests piling up** → **`/triage`**. Only for issues you did *not* create. Tickets from `/to-tickets` are already agent-ready — do not triage them. Output merges at `/implement`.
 - **Something is broken** → **`/diagnosing-bugs`**. For the ones that resist a first glance: intermittent flakes, regressions between two known-good states. Once the fix is in, suggest `/retro` to ask what would have prevented the bug. A missing seam is a reason for the user to run `/improve-codebase-architecture`, not an automatic hand-off.
 - **A fog too big for one session** → **`/wayfinder`**. Charts a map of decision tickets and resolves them one at a time, producing **decisions, not deliverables**. When the fog clears it merges at **`/to-spec`** — never straight into `/implement`, which throws the map's linked detail away.
+- **A question needs outside evidence** → **`/research`**. Answers it or compiles a list, graded by an outside judge, **evidence, not recommendations**. When the purpose is a decision it merges at **`/grill-with-docs`**.
 
 ## Codebase health
 

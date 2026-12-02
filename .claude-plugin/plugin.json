@@ -32,6 +32,7 @@
     "./skills/core/implement-spec",
     "./skills/core/improve-codebase-architecture",
     "./skills/core/prototype",
+    "./skills/core/research",
     "./skills/core/retro",
     "./skills/core/run-queue",
     "./skills/core/setup-skills",
