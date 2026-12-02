@@ -71,7 +71,7 @@ The coordinator writes the marker on the still-present ticket in the integration
 STALLED (<rule>): <what was built · which check is red · why the loop stopped>
 ```
 
-Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed stop rule, not a speculative diagnosis. Commit only this change under the `/git-commit` rules. Direct and transitive dependents remain **parked**; other ready tickets may continue unless the stop is systemic.
+Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed stop rule, not a speculative diagnosis. Commit only this change: load the `/git-commit` skill via the Skill tool — mandatory. Direct and transitive dependents remain **parked**; other ready tickets may continue unless the stop is systemic.
 
 ## 4. Close the queue and open the PR
 

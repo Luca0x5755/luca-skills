@@ -124,7 +124,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 ### 4・收尾
 
 - **[code-review](./skills/core/code-review/SKILL.md)** ⚡ — 依 repo 規範、規格與既有程式審查 diff。
-- **[git-commit](./skills/core/git-commit/SKILL.md)** — 改動完成且驗證通過就自動提交到本機，寫英文 commit，不推送。
+- **[git-commit](./skills/core/git-commit/SKILL.md)** ⚡ — 改動完成且驗證通過就自動提交到本機，寫英文 commit，不推送。
 - **[branch-cleanup](./skills/core/branch-cleanup/SKILL.md)** — 開 PR 前收斂分支上反覆修訂的文件。
 - **[git-merge](./skills/core/git-merge/SKILL.md)** ⚡ — 合併指定分支並自己解衝突；取捨衝突退出合併、交分析給你。
 - **[git-pr](./skills/core/git-pr/SKILL.md)** — 開 PR，合併後清理分支。
