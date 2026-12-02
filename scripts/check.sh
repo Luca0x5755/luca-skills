@@ -331,6 +331,15 @@ else
   grep -qF 'git commit -F' "$f"     || err "$f 缺少 git commit -F — 合併 commit 要逐條記下解法"
   grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 拒跑 — 乾淨合併的 commit 由 git merge 自寫，guard-git 看不到"
 fi
+
+echo "[34] audit-truth：比對相等即文件快取資訊、問卷獨立一節刪／留、只刪可推導片段、一份文件一張票、不改受稽核文件；bootstrap-truth 只取矛盾"
+f=skills/draft/audit-truth/SKILL.md
+for s in '**Divergent**' '**Equal**' '文件快取資訊' 'section of its own' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 比對相等是文件快取資訊，經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-19～21）"
+done
+grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
+grep -qF 'keeps only the contradiction material' skills/draft/bootstrap-truth/SKILL.md \
+  || err "skills/draft/bootstrap-truth/SKILL.md 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

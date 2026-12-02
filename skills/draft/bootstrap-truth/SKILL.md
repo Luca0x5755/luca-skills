@@ -58,7 +58,7 @@ Anything else — implementation walkthroughs, module inventories, prose paraphr
 1. **Brake check** (above): pick the branch — in-host slimming (default) or migration (`MIGRATION.md`).
 2. **Measure.** File count, language mix, entry points, doc and schema locations. State the reading budget out loud.
 3. **Card the documents, then the code.** Fan out sub-agents: every document returns topics, behaviour claims (verbatim, in the evidence form), duplication and staleness signals; code areas return modules, routes, schemas, DB tables, inferred behaviour claims (evidence form). Docs first — code fills only the holes the documents left. Sub-agents must never invoke this skill.
-4. **Contradiction scan — delegated.** This skill does not implement contradiction detection. Dispatch a sub-agent that applies the `/audit-truth` rules — the sub-agent reads `skills/draft/audit-truth/SKILL.md` first (the Skill tool cannot load user-triggered skills) and returns the contradiction material; it must not invoke this skill.
+4. **Contradiction scan — delegated.** This skill does not implement contradiction detection. Dispatch a sub-agent that applies the `/audit-truth` rules — the sub-agent reads `skills/draft/audit-truth/SKILL.md` first (the Skill tool cannot load user-triggered skills) and returns its findings; it must not invoke this skill. This skill keeps only the contradiction material — 文件快取資訊 is the slimming proposal's to cut (step 5).
 5. **Write the slimming proposal**, then stop for approval. One section per document:
    - **cuts** — duplicated passages, process narrative, code-derivable facts, each with line refs and where the surviving copy lives;
    - **merges** — passages absorbed into a consolidated volume, with destination section;
