@@ -17,7 +17,7 @@ Two facts shape every step:
 
 ## 1. Bound the increment
 
-Take the branch name from the user (a local branch or `origin/<name>`); ask when none is given. The start is `git merge-base <branch> main`, or the merge-base with `dev` when `dev` exists and is the integration branch — the nearer candidate wins, a tie or no common ancestor → ask for a start commit. Branch tip equals start → nothing to salvage; say so and stop.
+Take the branch name from the user (a local branch or `origin/<name>`); ask when none is given. A start commit the user names wins — "drop only the last two commits" is `<branch>~2`. Otherwise the start is `git merge-base <branch> main`, or the merge-base with `dev` when `dev` exists and is the integration branch — the nearer candidate wins, a tie or no common ancestor → ask for a start commit. Branch tip equals start → nothing to salvage; say so and stop.
 
 Locate the design documents through the host's `docs/agents/domain.md` (glossary, capability files, ADRs, and any other document it lists) and `docs/agents/issue-tracker.md` (where specs and tickets live, local or remote). Either file missing → infer locations from paths and headings; step 4 shows the inference to the user.
 
@@ -48,9 +48,9 @@ Done when every decision that survives at the tip has its reason or `理由未�
 
 ## 4. Split by feature
 
-A **feature** is one user goal: it holds at least one user story that stands alone — take every other part away and the story still holds. A part with no story of its own (a menu's wording, a button's place) joins the feature it serves. Attribute by hunk or document section, never by commit: a commit touching two features splits between them. A part that rewrote a feature already on `main` — B fixed midway through A — is a feature of its own, named after B. A part the branch itself later rewrote is a reversal inside one feature; the tip's version is the one that counts.
+A **feature** is one user goal sized for one restart: its seed feeds one `/grill-with-docs` session, so stories the restart would build together share one feature. A part with no story of its own (a menu's wording, a button's place) joins the feature it serves. Attribute by hunk or document section, never by commit: a commit touching two features splits between them. A part that rewrote a feature already on `main` — B fixed midway through A — is a feature of its own, named after B. A part the branch itself later rewrote is a reversal inside one feature; the tip's version is the one that counts.
 
-Send the user one message: each feature with a one-line note of what it holds, the suggested order (rewritten `main` features first, then the features they unblock), the document locations inferred in step 1 and the paths skipped in step 2. Wait for approval; the user may merge, split or rename. A single feature skips the wait.
+Send the user one message holding only: each feature with a one-line note of what it holds, the suggested order (rewritten `main` features first, then the features they unblock), the document locations inferred in step 1 and the paths skipped in step 2. Step 3's reversals stay in your notes. Ask with closed options — 照這樣, or 合併成 N 份 naming which features fold together — and take the user's own words as the fallback. A single feature skips the wait.
 
 Done when the split is approved (or single), every story, rule and surviving decision belongs to one feature, and every term sits in each feature that uses it.
 
@@ -89,7 +89,7 @@ Done when every approved feature has its seed, every reason in 為什麼 rests o
 
 ## 6. Hand over
 
-Report the directory path and the seeds in the suggested order with their 狀態. Then say:
+The report holds only the directory path, the seeds in the suggested order with their 狀態, and — when any exist — one line counting `理由未記` per seed. Then say:
 
 - Keep the abandoned branch until the restart has landed; the seeds cite its commits. Deleting, renaming or tagging it is the user's call.
 - Clearing is `rm -r AI_SALVAGE-<branch-slug>/`.
