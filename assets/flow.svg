@@ -320,9 +320,9 @@
       <text x="340" y="2224" class="note">整份規格平行建置，可由操作者介入；</text>
       <text x="340" y="2248" class="note">串行驗證整合，PR 視追蹤器需要</text>
     </g>
-    <rect x="672" y="2206" width="240" height="44" rx="8" class="box user draft"/>
+    <rect x="672" y="2206" width="240" height="44" rx="8" class="box user"/>
     <text x="792" y="2235" text-anchor="middle" class="skill-sm">/research</text>
-    <text x="940" y="2224" class="note">為一個決策向外取證，交外部裁判檢驗；</text>
-    <text x="940" y="2248" class="note">判決可翻盤，報告看完就刪</text>
+    <text x="940" y="2224" class="note">向外取證回答問題或蒐集清單；</text>
+    <text x="940" y="2248" class="note">交外部裁判檢驗，不下建議，看完就刪</text>
   </g>
 </svg>

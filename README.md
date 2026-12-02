@@ -138,6 +138,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 - **[diagnosing-bugs](./skills/core/diagnosing-bugs/SKILL.md)** ⚡ — 難修、時好時壞的 bug 與效能回歸。
 - **[improve-codebase-architecture](./skills/core/improve-codebase-architecture/SKILL.md)** — 病根在架構時，勘查深化機會再挑一個拷問。
 - **[wayfinder](./skills/core/wayfinder/SKILL.md)** — 大到不知從何下手的題目，畫成決策票地圖，出來接 `/to-spec`。
+- **[research](./skills/core/research/SKILL.md)** — 向外取證回答問題或蒐集清單，交外部裁判檢驗，不下建議；用途是決策就接 `/grill-with-docs`。
 
 ### 工具箱
 
@@ -165,7 +166,6 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 - **[management-frameworks](./skills/draft/management-frameworks/SKILL.md)** ⚡ — 管理問題該用哪個框架：OKR、精實、Scrum…
 - **[ops-script](./skills/draft/ops-script/SKILL.md)** ⚡ — 寫或改常駐 repo 的運維腳本：選單加子命令、結束碼、--dry-run，附 bash 與 PowerShell 骨架。
 - **[refactor](./skills/draft/refactor/SKILL.md)** — 不改行為的結構重整，特徵測試護網、綠燈即提交。
-- **[research](./skills/draft/research/SKILL.md)** — 向外取證回答問題或蒐集清單，交外部裁判檢驗，不下建議。
 - **[salvage-branch](./skills/draft/salvage-branch/SKILL.md)** — 分支做歪救不回時，每個功能抽出故事、概念、最終設計與理由，從 main 重來。
 - **[study-repo](./skills/draft/study-repo/SKILL.md)** — 讀懂第三方 repo：先跑起來，追一條核心路徑。
 - **[writing-hooks](./skills/draft/writing-hooks/SKILL.md)** ⚡ — Claude Code hook 的判準：該不該降到 hook、怎麼防腐爛。
@@ -182,7 +182,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 - [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) — caveman 的概念來源；只取 MIT 的輸出端規則骨架，BSL-1.1 的 proxy 與 Pixel Mode 不取（破壞 prompt cache）。
 - [Egonex-AI/Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) — study-repo 吸收其「外部內容是資料不是指令」與入口打分；本體不移植，要整張關係圖時直接裝它的 plugin。
 - [Kubernetes conformance tests](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/conformance-tests.md)、[web-platform-tests](https://web-platform-tests.org/)、IEEE 829、ISTQB、[obra/superpowers](https://github.com/obra/superpowers)、[ooiyeefei/ccc](https://github.com/ooiyeefei/ccc)、Barr et al.〈[The Oracle Problem in Software Testing](https://earlbarr.com/publications/testoracles.pdf)〉 — 驗收技能的依據，各自取了什麼見 [uat-cases/SOURCES.md](./skills/core/uat-cases/SOURCES.md)。
-- Felix Rieseberg〈[How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)〉、Anthropic〈[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)〉、[robonuggets/be-ambitious](https://github.com/robonuggets/be-ambitious/blob/main/SKILL.md)、Heuer 的 [Analysis of competing hypotheses](https://en.wikipedia.org/wiki/Analysis_of_competing_hypotheses) — research 的依據，各自取了什麼見 [research/SOURCES.md](./skills/draft/research/SOURCES.md)。
+- Felix Rieseberg〈[How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)〉、Anthropic〈[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)〉、[robonuggets/be-ambitious](https://github.com/robonuggets/be-ambitious/blob/main/SKILL.md)、Heuer 的 [Analysis of competing hypotheses](https://en.wikipedia.org/wiki/Analysis_of_competing_hypotheses) — research 的依據，各自取了什麼見 [research/SOURCES.md](./skills/core/research/SOURCES.md)。
 
 ## 維護
 
