@@ -58,7 +58,7 @@ Between `/implement` and the merge, for the work someone other than you has to s
 
 The branch lifecycle, one skill per stage — each acts only on what you decided, never guesses:
 
-- **`/git-commit`** — commit what *you* staged and push; empty staging stops and asks.
+- **`/git-commit`** — fires on its own when a unit of work is finished and green: stages what the conversation wrote plus what you staged, commits locally, never pushes.
 - **`/branch-cleanup`** — before the PR, read the branch's net diff as one change and card the debris repeated revisions left (documents breaking their owners' rules, swollen user stories, dead code, conflicting final facts); you pick what goes, and it commits each selected group.
 - **`/git-merge`** — merge a target branch (usually `main`) into the current one and resolve the conflicts itself; a trade-off conflict aborts the merge and comes back to you as analysis. Commits locally; `/git-pr` pushes.
 - **`/git-pr`** — open the PR (English title, Traditional Chinese body), and clean up branches after the merge is verified.

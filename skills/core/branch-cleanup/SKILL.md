@@ -88,8 +88,8 @@ Group selected work by purpose and verification method. For each group:
 3. On a failed check, report the command, output, and affected files. Repair
    within the selected scope or ask the user to narrow or adjudicate it.
 4. **Commit — mandatory, commit only.** Green → commit the group on its own,
-   following the `/git-commit` rules for the files it touched; read
-   `git-commit/SKILL.md` first, in the parent of this skill's base directory.
+   for the files it touched; load the `/git-commit` skill via the Skill tool
+   — mandatory.
    Unresolved → leave that group's edits uncommitted and list them in the report.
 
 ## 4. Close

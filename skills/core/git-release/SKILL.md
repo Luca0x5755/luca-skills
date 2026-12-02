@@ -68,7 +68,7 @@ If the notes change, print the revised preview and obtain confirmation again. Re
 
 ## 5. Bump and commit
 
-After approval, update the version file(s) to the target version, as its own commit. Read `git-commit/SKILL.md` in the parent of this skill's base directory and follow its staging and message rules.
+After approval, update the version file(s) to the target version, as its own commit. Load the `/git-commit` skill via the Skill tool — mandatory — and follow its staging and message rules.
 
 **Release exception to the branch rule:** on `main` / `master`, commit the approved version-only bump directly on that branch. Keep a supplied release branch when the user chose one. Include the branch in the preview; this skill does not create a new branch for the bump. Stage only the detected version files and verify that their diff contains only version changes before committing. A guard denial requires fixing the guard or reporting the block, never disabling hooks.
 

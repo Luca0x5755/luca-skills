@@ -51,7 +51,7 @@ How a test declares which promise it proves — decorator, naming convention, ta
 
 Scripts, workflow files and the generator are deterministic products of the approved blueprint — when they need to change, revise the blueprint and regenerate. A hand-edit that survives means the blueprint lies about what CI does.
 
-Then stop. The files are the deliverable; committing them is the user's move via `/git-commit`.
+**Commit — mandatory.** Load the `/git-commit` skill via the Skill tool for the files this skill wrote. Then stop.
 
 ## Where this sits
 

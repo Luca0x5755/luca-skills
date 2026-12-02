@@ -66,7 +66,7 @@ they bound; no measured target → no constraints prose.
 
 ## Finish
 
-**Commit — mandatory, commit only.** Follow the `/git-commit` rules for the files this skill wrote; read `git-commit/SKILL.md` first, in the parent of this skill's base directory. The cut-commit is already in; this is the content commit. Nothing written → no commit.
+**Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. The cut-commit is already in; this is the content commit. Nothing written → no commit.
 
 Report the files edited and the ADRs created, then the rest of the route as **one chain**, each hop tagged with its trigger: `/frontend-spec` (UI surface) when the spec has one, then `/to-tickets` (multi-session) or `/implement` (one session). Tickets cite the contracts and entities by name; the truth-layer edits ride the feature branch and merge with the code.
 

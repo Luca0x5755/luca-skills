@@ -340,6 +340,31 @@ done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
 grep -qF 'keeps only the contradiction material' skills/draft/bootstrap-truth/SKILL.md \
   || err "skills/draft/bootstrap-truth/SKILL.md 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
+
+echo "[35] git-commit 是模型觸發的本機提交：不推送、訊息走 -F、在 main／master 先開分支；各技能用 Skill tool 載入它"
+f=skills/core/git-commit/SKILL.md
+if [ ! -f "$f" ]; then
+  err "$f 不存在 — CLAUDE.md 的模型觸發提交通則指向它"
+else
+  # 模型自己觸發的 commit 只准停在本機：推送歸 /git-pr
+  grep -qF 'git push' "$f" && err "$f 出現 git push — 模型觸發的提交只到本機，推送歸 /git-pr"
+  grep -q '^disable-model-invocation:' "$f" && err "$f 帶 disable-model-invocation — git-commit 是模型觸發，其他技能要能用 Skill tool 載入它"
+  grep -qF 'git commit -F' "$f" || err "$f 缺少 git commit -F — 訊息一律寫檔再傳"
+  grep -qF 'git switch -c' "$f" || err "$f 缺少 git switch -c — 在 main／master 要先開分支，只剩 release 例外那句提到 main 不算"
+fi
+# 舊寫法：讀兄弟檔案代替載入、把提交留給使用者 — 都是使用者觸發時代的殘留
+# 「under the /git-commit rules」是順帶散文，不是載入步驟 — 會被跳過
+stale=$(grep -rlE 'git-commit/SKILL\.md|git-commit.*read its `SKILL|user.s move[^.]*git-commit|(under|following|by) the `/git-commit` rules' skills/core skills/draft 2>/dev/null)
+for s in $stale; do err "$s 還用舊寫法 — 改成「Load the \`/git-commit\` skill via the Skill tool — mandatory」"; done
+
+echo "[36] README 條目的 ⚡ ↔ frontmatter 沒有 disable-model-invocation（模型觸發）"
+while IFS= read -r line; do
+  path=$(printf '%s\n' "$line" | sed -nE 's#^- \*\*\[[^]]+\]\(\./(skills/[^/]+/[^/]+/SKILL\.md)\)\*\*.*#\1#p')
+  [ -n "$path" ] && [ -f "$path" ] || continue
+  grep -q '^disable-model-invocation:[[:space:]]*true' "$path" && want=user || want=model
+  case "$line" in *'** ⚡ '*) got=model ;; *) got=user ;; esac
+  [ "$want" = "$got" ] || err "README.md 的 $path 條目標成 $got，frontmatter 是 $want — ⚡ 告訴讀者代理會不會自己叫用它"
+done < <(grep -E '^- \*\*\[' README.md)
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

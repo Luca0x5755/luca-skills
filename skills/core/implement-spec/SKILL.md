@@ -38,7 +38,7 @@ Each implementer:
 
 1. Reads agreed seams from the approved spec/ticket. Missing or changed seams: present them to the user and wait for confirmation. This flow retains human seam approval.
 2. Calls the Skill tool with `tdd` — mandatory, before tests — and builds one behavioral slice at a time.
-3. Runs required tests, typecheck and lint; verifies every Done when condition. Commits only its work under the sibling `git-commit/SKILL.md` rules, read from the parent of this skill's base directory; commit only, no push.
+3. Runs required tests, typecheck and lint; verifies every Done when condition. Commits only its work: loads the `/git-commit` skill via the Skill tool — mandatory.
 4. Reports committed branch and observed checks. It does not close remote tickets, delete specs, update integration or open a PR.
 
 A local worker may delete only its own ticket in its candidate commit. The coordinator preserves the spec until all referencing tickets are integrated and its promises are in the truth layer. Remote closure remains the coordinator's closeout step.
