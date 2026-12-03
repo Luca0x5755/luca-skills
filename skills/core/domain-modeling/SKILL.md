@@ -30,7 +30,9 @@ Any of the three missing → no ADR file. An ADR per preference is noise that bu
 
 Whenever the target's `docs/agents/domain.md` has a 現行文件與歷史文件 section, read it before writing `GLOSSARY.md` or an ADR; it classifies what a current doc may say.
 
-Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. No status line and no template ceremony. An ADR lands in the same PR as the change that implements it, so an ADR on the main line is in force by being there. Until it lands, the open ticket that builds it carries "not yet built" and cites the ADR by file name. A proposal dropped before landing is deleted, never kept as rejected.
+Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. No status line and no template ceremony.
+
+**An ADR lands in the same PR as the change that implements it**, so an ADR on the main line is in force by being there. Until it lands, the open ticket that builds it is what marks it unbuilt. A proposal dropped before landing is deleted, never kept as a rejected ADR.
 
 **An ADR states only the decision still in force.** When a later decision overrides one, in the same change that lands the override:
 
