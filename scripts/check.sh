@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 不變量檢查。CLAUDE.md 裡的每一條規則，在這裡都要有對應的檢查。
 # 沒有檢查的規則不是規則，是願望。
-# 這裡只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘（[20] 強制）。
+# 這裡只放靜態不變量：Stop hook 在不變量表面有未提交變更時跑它（見 hooks/HOOKS.md），行為測試會讓它拖到數分鐘（[20] 強制）。
 # 行為測試住在 tests/test-tooling.sh — 編號共用：[8]、[11] 是 hook 與安裝器測試，
 # [25]–[28] 是 [12]、[13]、[23]、[24] 的測試；這裡留空號，[23]、[24] 沒有靜態部分。
 # [28] 是 PowerShell 測試，只由 CI 的 windows.yml 跑。
@@ -213,7 +213,7 @@ echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不�
 [ -f tests/test-tooling.sh ] || err "tests/test-tooling.sh 不存在 — [8]、[11]、[25]–[27] 會沒人跑"
 grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workflows/check.yml 2>/dev/null \
   || err ".github/workflows/check.yml 沒有呼叫 tests/test-tooling.sh — 行為測試會靜默停跑"
-# check.sh 只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘
+# check.sh 只放靜態不變量：Stop hook 在不變量表面有未提交變更時跑它（見 hooks/HOOKS.md），行為測試會讓它拖到數分鐘
 grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/      /' | grep . \
   && err "scripts/check.sh 呼叫了行為測試（見上）— 搬進 tests/test-tooling.sh"
 # 每個 tests/**/test-*.sh 都要被接上：run_test 行、完整路徑行，或由 [8] 迴圈跑的 hook 測試（hooks/<名>.sh 存在）
