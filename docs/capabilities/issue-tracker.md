@@ -1,6 +1,7 @@
 # 議題追蹤器
 
 本機與遠端兩套並存、依規模分流；判準與兩邊的操作寫在 [`docs/agents/issue-tracker.md`](../agents/issue-tracker.md)，技能一律指向該檔。
+服務對象是維護這套技能的人，與使用這些技能的專案維護者。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
@@ -23,6 +24,7 @@ PR-TRACKER-15 — `to-spec` 的規格帶 `## Success indicators` 時，驗收議
 
 ## 驗證
 
-- `bash scripts/check.sh`：PR-TRACKER-14，整體不變量（含 `issues-check` 的本機議題檢查）。
+- `bash scripts/check.sh`：PR-TRACKER-14，整體不變量。
+- 本機議題的檢查不在 `check.sh`：`issues-check` workflow（`.github/workflows/issues-check.yml` → `.github/scripts/check-issues.sh`）跑它。
 - 其餘 promise 是語意判斷，沒有機械檢查；依據是各技能的 `SKILL.md`。
 - PR-TRACKER-04 的 GitHub 非關閉引用 `Refs #N` 為官方文件推論，未實跑驗證；GitLab 的 `Related to #N` 取自官方文件範例。
