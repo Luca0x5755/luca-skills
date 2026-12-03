@@ -2,12 +2,14 @@
 # 執行：pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
 # 三個接縫：STATIC（檔案本身的 byte／標記／解析／metadata）、CLI（skeleton.ps1 的結束碼／輸出／副作用）、
 # LIB（SKELETON_LIB=1 dot-source 後呼叫共用函式）。
-# Windows PowerShell 5.1（powershell.exe）與 PowerShell 7（pwsh）各以子行程跑一遍；缺任一個就點名並以結束碼 1 結束。
+# Windows PowerShell 5.1（powershell.exe）與 PowerShell 7（pwsh）各以子行程跑一遍（SKELETON_TEST_SHELL 可只選一個）；缺要驗的版本就點名並以結束碼 1 結束。
 # 結束碼：0 全過、1 有斷言失敗或缺版本、2 不是 Windows（不跑任何斷言）。
 #
 # 測試專用環境變數（只會讓結果往失敗方向走，用來驗證測試自己的分支；不屬於 skeleton.ps1）：
 #   SKELETON_TEST_HIDE=powershell.exe,pwsh  讓探測把列出的 PowerShell 當作找不到（驗缺版本的結束碼 1）
 #   SKELETON_TEST_FAKE_OS=linux             讓平台檢查當作非 Windows（驗結束碼 2）；值為 windows 才視為 Windows
+# 版本選擇（CI 用來把兩版拆成平行 job）：
+#   SKELETON_TEST_SHELL=pwsh|powershell.exe 只驗這一個版本；不設就兩版都驗；其他值以結束碼 1 結束
 #
 # 輔助函式（後續各組沿用，介面要穩）：
 #   Write-Verdict -Ok <bool> -Name <str> [-FailName <str>]   印 ✓／✗ 並計數（對應舊 verdict）
@@ -68,7 +70,7 @@ function ConvertTo-WinArg {
 }
 
 # 這些變數會改變 skeleton 或測試的行為，子行程一律先清掉，要用的由呼叫端明給
-$script:ScrubbedEnv = 'SKELETON_LIB', 'HELLO_DIR', 'SK', 'SNIP', 'SKP', 'HF', 'SKELETON_TEST_HIDE', 'SKELETON_TEST_FAKE_OS'
+$script:ScrubbedEnv = 'SKELETON_LIB', 'HELLO_DIR', 'SK', 'SNIP', 'SKP', 'HF', 'SKELETON_TEST_HIDE', 'SKELETON_TEST_FAKE_OS', 'SKELETON_TEST_SHELL'
 
 function Invoke-Child {
   param([string]$Shell, [string[]]$ArgList, [string]$StdIn = '', [hashtable]$Env = @{}, [string]$Cwd = '')
@@ -1048,9 +1050,16 @@ function Invoke-Main {
     Write-Host '這支測試只在 Windows 跑（PowerShell 測試不跨系統）；非 Windows 不執行任何斷言。'
     return 2
   }
+  # SKELETON_TEST_SHELL 只驗一個版本（CI 把兩版拆成平行 job）；不設就兩版都驗
+  $all = 'powershell.exe', 'pwsh'
+  $wanted = @(if ($env:SKELETON_TEST_SHELL) { $env:SKELETON_TEST_SHELL } else { $all })
+  if ($all -notcontains $wanted[0]) {
+    Write-Host "!! SKELETON_TEST_SHELL=$env:SKELETON_TEST_SHELL 不是 powershell.exe 或 pwsh：沒有驗證任何版本，不算通過"
+    return 1
+  }
   $shells = [ordered]@{}
   $missing = @()
-  foreach ($name in 'powershell.exe', 'pwsh') {
+  foreach ($name in $wanted) {
     $path = Find-Shell $name
     if ($path) { $shells[$name] = $path } else { $missing += $name }
   }
