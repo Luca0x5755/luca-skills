@@ -44,7 +44,7 @@ Pick the ticket that unblocks the most. Call the Skill tool with `grilling` — 
 
 Where the answer needs to be runnable, `/handoff` out to a `/prototype` session and bring the answer back.
 
-Write the resolution **into the ticket** — the decision, the rejected options, and why — and close it. Then call the Skill tool with `domain-modeling` and apply its three-part ADR gate; a resolution that passes gets an ADR at `Status: Proposed`, since nothing is built yet. A resolution that lives only in a conversation is a resolution that will be re-litigated.
+Write the resolution **into the ticket** — the decision, the rejected options, and why — and close it. Then call the Skill tool with `domain-modeling` and apply its three-part ADR gate; a resolution that passes gets an ADR, which lands with the change that implements it. A resolution that lives only in a conversation is a resolution that will be re-litigated.
 
 **Clear context between tickets.** The map is the memory; that is what it is for.
 

@@ -30,14 +30,14 @@ Any of the three missing → no ADR file. An ADR per preference is noise that bu
 
 Whenever the target's `docs/agents/domain.md` has a 現行文件與歷史文件 section, read it before writing `GLOSSARY.md` or an ADR; it classifies what a current doc may say.
 
-Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. One status line at the top: `Status: Proposed` until the change implementing it flips it to `Accepted` — unbuilt work must not read as settled. No template ceremony beyond that.
+Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, never `0007-session-handling`. Body covers what was decided, what was rejected, and why. No status line and no template ceremony. An ADR lands in the same PR as the change that implements it, so an ADR on the main line is in force by being there. Until it lands, the open ticket that builds it carries "not yet built" and cites the ADR by file name. A proposal dropped before landing is deleted, never kept as rejected.
 
 **An ADR states only the decision still in force.** When a later decision overrides one, in the same change that lands the override:
 
 - **Fully overridden** → delete the old ADR. The new ADR lists the old approach under its rejected alternatives — the approach and why it loses — and carries over any still-useful context.
 - **Partly overridden** → rewrite the old ADR in place so only the surviving decision remains, and list the dropped part under the new ADR's rejected alternatives.
 
-Update every reference to a deleted or rewritten ADR. The status line stays `Proposed` or `Accepted`; the old text lives in git.
+Update every reference to a deleted or rewritten ADR; the old text lives in git.
 
 **A decision that fails the gate gets no file.** Its reason rides in the 設計決定 section of the PR that lands it.
 

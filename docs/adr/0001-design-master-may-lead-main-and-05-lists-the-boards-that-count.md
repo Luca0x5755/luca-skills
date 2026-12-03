@@ -1,7 +1,5 @@
 # 0001：設計稿正本可以領先 `main`，`05` 是算數 board 的唯一名單
 
-Status: Accepted
-
 ## 脈絡
 
 `frontend-spec` 原本規定 mockup 是 repo 裡一頁一檔的 `.pen`，改在功能分支上、與程式碼同一個 PR 合併，所以 `main` 永遠不描述它還沒有的 UI。

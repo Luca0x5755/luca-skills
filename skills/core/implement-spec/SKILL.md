@@ -63,7 +63,7 @@ Run focused regression checks for repaired findings and final required suites. D
 
 Only after final green:
 
-- Update implemented Proposed ADRs to Accepted and owning truth documents if not already updated.
+- Update owning truth documents if not already updated.
 - Local tracker: verify every promise ID/retired line is in the truth layer and no remaining ticket references its spec before deleting it; commit cleanup and validate relevant checks.
 - Remote tracker: resolve tickets by configured commands. Closure through PR merge leaves tickets open with correct closing references; never report them already closed.
 - Existing draft PR: mark ready only when all intended tickets and required checks are complete. Report URL. No PR: report integration branch and resolved-ticket evidence. Merge remains the user's action.
