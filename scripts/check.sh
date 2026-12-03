@@ -74,8 +74,10 @@ for bucket in core draft; do
 done
 
 echo "[9] 每個 core 與 draft 技能都出現在 flow.svg 或 toolbox.svg 其中之一"
+# 先去掉標籤：折行的技能名被 <tspan> 切成兩段，連回來才比對得到
+diagram_text=$(cat assets/flow.svg assets/toolbox.svg 2>/dev/null | perl -pe 's/<[^>]+>//g')
 for n in $core $draft; do
-  grep -qF "/$n" assets/flow.svg 2>/dev/null || grep -qF "/$n" assets/toolbox.svg 2>/dev/null \
+  printf '%s' "$diagram_text" | grep -qF -- "/$n" \
     || err "技能 $n 不在任何一張圖上 — 補進 assets/flow.svg 或 assets/toolbox.svg"
 done
 
@@ -268,7 +270,7 @@ done < <(git ls-files '*.md' | grep -vx README.md)
 
 echo "[22] 圖上的標示與技能一致：虛線 draft ↔ skills/draft/，user／model ↔ frontmatter 的 disable-model-invocation"
 for svg in assets/flow.svg assets/toolbox.svg; do
-  # 每個 class="box …" 方框，配對緊接其後第一個 class="skill"／"skill-sm" 文字裡的技能名；只寫在註記裡、沒有方框的技能不在此列
+  # 每個 class="box …" 方框，配對緊接其後第一個 class="skill"／"skill-sm" 文字裡的技能名（去掉 <tspan> 後連起來，折行的名稱才完整）；只寫在註記裡、沒有方框的技能不在此列
   while read -r name cls; do
     if   [ -d "skills/draft/$name" ]; then bucket=draft
     elif [ -d "skills/core/$name" ];  then bucket=core
@@ -279,7 +281,7 @@ for svg in assets/flow.svg assets/toolbox.svg; do
     case " $cls " in *" $want "*) ;; *) err "$svg：/$name 的方框不是 $want 卡 — 觸發方式改了就同步改圖上的 user／model class" ;; esac
   done < <(perl -ne '
     $cls = $1 if /class="(box[^"]*)"/;
-    if (defined $cls && /class="skill(?:-sm)?">([^<]*)/) { my $t = $1; print "$_ $cls\n" for $t =~ m{/([a-z0-9-]+)}g; undef $cls }' "$svg")
+    if (defined $cls && /class="skill(?:-sm)?">(.*?)<\/text>/) { (my $t = $1) =~ s/<[^>]+>//g; print "$_ $cls\n" for $t =~ m{/([a-z0-9-]+)}g; undef $cls }' "$svg")
   # <desc> 只寫圖例：逐一點名技能的散文沒有檢查跟得上，一出現就擋
   desc=$(perl -0ne 'print $1 if m{<desc>(.*?)</desc>}s' "$svg")
   for n in $core $draft; do
