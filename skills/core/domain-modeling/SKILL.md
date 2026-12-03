@@ -22,7 +22,7 @@ The `_Avoid_` line is the load-bearing part. A glossary that only says what a wo
 
 **`docs/adr/NNNN-<slug>.md`** — one decision per file. **A decision earns an ADR only when all three are true:**
 
-1. **Hard to reverse** — undoing it means touching code not yet written.
+1. **Hard to reverse** — changing your mind later means reworking what was built on it.
 2. **Surprising without context** — a future reader would ask "why on earth is it done this way?"
 3. **A real trade-off** — an alternative was genuinely considered and rejected.
 
@@ -42,6 +42,8 @@ Title states the decision, not the topic: `0007-sessions-expire-after-30-days`, 
 Update every reference to a deleted or rewritten ADR; the old text lives in git.
 
 **A decision that fails the gate gets no file.** Its reason rides in the 設計決定 section of the PR that lands it.
+
+**An existing ADR that no longer passes the gate is a candidate for deletion.** Re-judge it when the work reopens or changes its decision; reading it, or a mechanical edit such as a reference update, leaves it as it stands. Deletion is the user's call — with no user to ask, report the candidate and keep the file. The reason rides in the 設計決定 section of the PR that deletes it.
 
 ## Sharpening a term
 
