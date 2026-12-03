@@ -79,9 +79,13 @@ Shut the dev server down when done. The run leaves no background process and no 
 
 One diagram: the step-3 path, written to `AI_README-flow.svg` beside the report and referenced as `![核心路徑](./AI_README-flow.svg)`.
 
-**Load the `/svg-palette` skill via the Skill tool — mandatory** before choosing any color.
+When module boundaries stayed unclear, write `資訊缺失：模組邊界不明確` and ship no diagram — one honest sentence beats an invented picture.
 
-Draw what the path actually showed. When module boundaries stayed unclear, write `資訊缺失：模組邊界不明確` and ship no diagram — one honest sentence beats an invented picture.
+Otherwise **load the `/diagram` skill via the Skill tool — mandatory** before drawing. This skill fixes three of its choices:
+
+- **Audience** — the user, as 工程師; all-English labels are fine.
+- **Medium** — SVG, class 文件圖, overriding the Mermaid its table gives flows. The report is read locally, and VS Code's built-in markdown preview shows Mermaid as raw source; an SVG image shows in any viewer.
+- **Content** — only what the path actually showed. Its draft-then-ask does not apply: no `?` marks, no questions.
 
 ## 6. Write the report
 
