@@ -220,7 +220,7 @@ grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/
 while IFS= read -r tf; do
   n=$(basename "$tf" .sh)
   grep -qE "^[[:space:]]*run_test $n\$" tests/test-tooling.sh 2>/dev/null && continue
-  grep -qF -- "$tf" tests/test-tooling.sh 2>/dev/null && continue
+  grep -vE "^[[:space:]]*#" tests/test-tooling.sh 2>/dev/null | grep -qF -- "$tf" && continue
   case $tf in tests/hooks/test-*) [ -f "hooks/${n#test-}.sh" ] && continue ;; esac
   err "tests/test-tooling.sh 沒有呼叫 $tf — 這個測試會沒人跑"
 done < <(find tests -name 'test-*.sh' -type f ! -path tests/test-tooling.sh | sort)
@@ -302,7 +302,7 @@ rule=$(ls skills/*/ops-script/SKILL.md 2>/dev/null | head -1)
 { [ -n "$rule" ] && grep -qF 'tests/<' "$rule"; } \
   || err "ops-script/SKILL.md 沒寫測試放 tests/<來源資料夾名>/ — 目標專案的 scripts/ 會被測試擠滿"
 
-echo "[30] setup-skills 的現行文件分類範本：範本完整、SKILL.md 把它寫進 domain.md、其他技能不重述"
+echo "[30] setup-skills 的現行文件分類範本：範本完整、SKILL.md 把它寫進 domain.md、其他技能不重述；domain.md 帶分類與 capability 檔形狀全文"
 d=skills/core/setup-skills
 # 分類範本：唯一的家在 setup-skills，其他技能只能行內點名（PR-DOCS-01、02、04、14）
 tpl=$d/docs-classification.md
@@ -325,6 +325,12 @@ done
 if [ -f "$tpl" ]; then
   a=$(tr -d '\r' < "$tpl"); b=$(tr -d '\r' < docs/agents/domain.md 2>/dev/null)
   [[ $b == *"$a"* ]] || err "docs/agents/domain.md 沒有帶 $tpl 的全文 — 本 repo 也要原封不動裝上"
+fi
+# 同樣帶 capability 檔形狀全文（[14] 守形狀本身，這裡守本 repo 的複本）
+cap=$d/capability-shape.md
+if [ -f "$cap" ]; then
+  a=$(tr -d '\r' < "$cap"); b=$(tr -d '\r' < docs/agents/domain.md 2>/dev/null)
+  [[ $b == *"$a"* ]] || err "docs/agents/domain.md 沒有帶 $cap 的全文 — 本 repo 也要原封不動裝上"
 fi
 
 echo "[33] git-merge 的模型觸發例外：只提交合併 commit、不推送、可退出、在預設分支拒跑"
