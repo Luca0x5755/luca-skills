@@ -11,9 +11,7 @@
 此慣例延續現有腳本，屬於所有程式碼讀者都應看見的團隊事實；
 本檔只供工具導航，團隊規範應維護於共同閱讀的文件。
 
-Guard hooks 保留 `.claude/settings.json` 已有的
-`hooks/guard-git.sh`、`hooks/guard-secrets.sh` 與 `hooks/guard-penpot.sh` 掛載。
-本 repo 維護護欄原始碼，既有檢查會驗證掛載與 hook 地圖一致。
+Guard hooks 的掛載與清單見 `hooks/HOOKS.md`。
 
 ## 現行文件與歷史文件
 
