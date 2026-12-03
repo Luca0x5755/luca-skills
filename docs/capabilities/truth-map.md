@@ -2,6 +2,7 @@
 
 合訂本（`docs/03_architecture_design.md`、`docs/05_frontend_spec.md`）只引用承諾 ID，承諾內文只住 capability 檔；標題帶能力標記，並與 capability 檔的 `## 規格章節` 雙向比對。比對由 `/setup-skills` Section G 安裝到目標專案的 `check-truth-map.sh` 強制，capability 檔形狀由 `/setup-skills` 寫進目標專案的 `docs/agents/domain.md`。
 本檔保留已發佈規格的 promise ID；只改措辭沿用原 ID，意思改了就換新 ID。
+服務對象是維護這套技能的人，與用 `/to-architecture`、`/frontend-spec`、`/implement`、`/bootstrap-truth` 維護真相層的專案維護者。
 
 ## Promises
 
