@@ -127,7 +127,7 @@ else
   for part in '現況' '服務對象' \
               '## 規格章節' '- `<合訂本路徑>` <標題全文去掉標記>' '`docs/03_architecture_design.md`' '`docs/05_frontend_spec.md`' \
               '## Promises' '<ID> — <行為>' "$retired" '行首的 `- ` 可有可無' \
-              '## 驗證' '選用'; do
+              '## 驗證' '選用' '整節省略'; do
     grep -qF -- "$part" "$shape" || err "$shape 缺少「$part」— 形狀不完整"
   done
 fi
