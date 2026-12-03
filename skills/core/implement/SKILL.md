@@ -24,6 +24,8 @@ Given a ticket reference, fetch it through `docs/agents/issue-tracker.md` and st
 
 Find the existing pattern before inventing one. Code that reads like the code around it is worth more than code that is locally better and locally unique.
 
+Record `git rev-parse HEAD` before the first change: this ticket's **review point**, the fixed point §5 hands to `/code-review`.
+
 ## Escalate
 
 A local issue (本機議題) that turns out not to fit one PR is judged by the criteria at the top of `docs/agents/issue-tracker.md`; they live there only. Such an issue belongs on the remote (遠端議題), and the flow only runs local to remote — a remote issue never comes back down.
@@ -50,19 +52,26 @@ Not every line needs a test first. Wiring, config, and layout do not. The behavi
 
 Between slices: typecheck, and run **that** test file. Not the whole suite — the loop has to stay fast enough to stay in.
 
-## 4. Close
+## 4. Close and commit
 
 - Full test suite, once. Green.
 - Typecheck and lint, clean.
-- Call the Skill tool with `code-review` — mandatory, not optional — and review against the ticket. Fix what it finds; push back in writing on what you disagree with.
 - Re-read the ticket's *Done when* list and check each condition literally.
 - The truth layer reflects what this ticket made true: on this branch, so the docs merge with the code, behaviour rules land only in the owning `docs/capabilities/<name>.md`, in the shape recorded in `docs/agents/domain.md`. Update only what this ticket changed — contracts `/to-architecture` or `/frontend-spec` already wrote need no restating. A project with no truth layer skips this line, and says so in the report.
 - Before writing any current doc in that layer, read the 現行文件與歷史文件 section of the target's `docs/agents/domain.md`; a project without that section skips this line.
 - **Close the ticket on the side it lives.** A local issue (本機議題) leaves with the work: `git rm` this ticket's file in the same commit. When no other file in `docs/issues/` cites its spec (grep the spec's file name), or the spec itself was the work, delete the spec too. Before deleting a spec, every promise it issued — frozen ID, `retired` lines included — must already sit in the truth layer; a project with none yet starts its requirements document here. A remote issue (遠端議題) closes by the tracker's own means: the closing reference from `docs/agents/issue-tracker.md` in the PR, or for an acceptance issue the non-closing reference recorded there, left for a person to close.
+- Commit to the current branch: load the `/git-commit` skill via the Skill tool — mandatory. Message says what changed and why, and references the ticket. Code, truth layer and ticket removal land in this one commit, so it stands complete before any review.
 
-## 5. Commit
+## 5. Review
 
-Commit to the current branch. Message says what changed and why, and references the ticket.
+`/code-review` reads committed history only (`git diff <point>...HEAD`), so it runs after §4's commit, never before.
+
+- Call the Skill tool with `code-review` — mandatory, not optional — passing §1's review point as the fixed point, and review against the ticket. Fix what it finds; push back in writing on what you disagree with.
+- Fixes made → full suite, typecheck and lint again, green; a fix that changed behaviour updates the truth layer too. Then commit the fixes on top through `/git-commit`.
+- No fixes → no commit.
+- One review per ticket: the fixes get no second `/code-review`.
+
+## 6. Report
 
 Report: what was built, what the review found, what was left undone and why. **Anything skipped gets said out loud.** A silent omission reads as complete and is the most expensive kind of error to find later.
 
