@@ -79,4 +79,4 @@ PR-OPS-65 — `SKILL.md` 寫明 bash 逐行提權的規則（`as_root`、取得�
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[20] 守 PR-OPS-54、55（`windows.yml` 只放 Windows job、不跑 bash、有跑 PowerShell 骨架測試）；PR-OPS-54 的路徑過濾沒有自動斷言。
 - PR-OPS-49 的版本選擇與 PR-OPS-50、51 靠 `SKELETON_TEST_SHELL` 與測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。
 - PR-OPS-25、41、42、43、47、56、59 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
-- 骨架沒有 `-y`／`-Yes` 參數，PR-OPS-07、08 的並用以 LIB 片段與「Enter 停點和確認互相獨立」驗證。
+- PR-OPS-07、08 由 `tests/scripts/test-ops-script-skeleton.sh`、`.ps1` 驗證，骨架本身帶 `-y`（PowerShell `-Yes`）：`--step` 與 `--dry-run` 並用，bash 在 CLI 層跑過（`[CLI v8]` 區塊），PowerShell 的 `-Step` 與 `-WhatIf` 並用以 LIB 片段驗證（`[LIB v8] 停點與確認、-WhatIf 互相獨立`）；Enter 停點和確認互相獨立，兩個版本都以 LIB 片段驗證（bash 的 `[LIB v8] 兩道閘門分開`、PowerShell 同一個 `[LIB v8]` 區塊），其中帶 `-y` 時 Enter 停點仍會停只有 bash 有斷言。
