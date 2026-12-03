@@ -1,0 +1,41 @@
+# PowerShell 測試唯一的家：Windows runner 同時有 5.1 與 7。
+# 整個檔案只放 Windows job、不跑 bash（check.sh [20] 強制）。
+# PR 只在碰到 PowerShell 相關路徑時跑；推上 main 一律跑全套，當安全網。
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'tests/scripts/**'
+      - 'skills/*/ops-script/**'
+      - '.github/workflows/**'
+
+jobs:
+  # 兩個測試 × 兩個版本拆成平行 job：牆鐘時間取最慢的一格，不是四段相加
+  manage:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell.exe]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pwsh -NoProfile -File tests/scripts/test-manage.ps1
+        env:
+          MANAGE_TEST_SHELL: ${{ matrix.shell }}
+
+  # [28] PowerShell 骨架測試只在這裡跑
+  skeleton:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell.exe]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
+        env:
+          SKELETON_TEST_SHELL: ${{ matrix.shell }}
