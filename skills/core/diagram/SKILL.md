@@ -85,8 +85,13 @@ guess shipped as a fact.
 - Mermaid: fenced block in chat or the target markdown file. Apply the init
   directive from STYLE.md — the default font has no CJK and the default size is
   too small for slides.
-- SVG: write the file, render via artifact when the user wants to view or
-  screenshot it. viewBox and margins per STYLE.md.
+- SVG: write the file, then render it to PNG and check it against STYLE.md's
+  render items before delivering — a headless browser (Chrome, Edge) first,
+  since readers see the SVG through one; any SVG-to-PNG tool otherwise. Crop
+  region by region at 1× or larger: a fit-to-window view hides small
+  collisions. No renderer available → deliver and say 「未目視驗證」. Show it
+  via artifact when the user wants to view it. viewBox and margins per
+  STYLE.md.
 - Labels: Traditional Chinese by default, tech nouns stay English
   (`訂單服務 Order Service`, `PostgreSQL`). All-English is fine when the
   audience is engineers.
