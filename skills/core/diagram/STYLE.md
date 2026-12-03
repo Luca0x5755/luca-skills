@@ -157,3 +157,13 @@ Before delivering, every diagram has:
 3. Date or version
 4. 基準/目標 tag when the diagram depicts either state
 5. No unresolved `?` marks
+
+An SVG also passes these on its render (SKILL.md §4):
+
+6. Every text stands clear of other text, lines, and arrowheads
+7. Every edge routes around the nodes it does not connect
+8. Every text sits fully inside its own box
+9. Every frame hugs its contents — no empty strip inside it wider than the
+   gap between its cards
+10. Density is even — matching gaps (card to card, card to arrow) in
+    adjacent regions stay within about 2× of each other
