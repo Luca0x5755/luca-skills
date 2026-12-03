@@ -127,7 +127,7 @@ else
   for part in '現況' '服務對象' \
               '## 規格章節' '- `<合訂本路徑>` <標題全文去掉標記>' '`docs/03_architecture_design.md`' '`docs/05_frontend_spec.md`' \
               '## Promises' '<ID> — <行為>' "$retired" '行首的 `- ` 可有可無' \
-              '## 驗證' '選用'; do
+              '## 驗證' '選用' '整節省略'; do
     grep -qF -- "$part" "$shape" || err "$shape 缺少「$part」— 形狀不完整"
   done
 fi
@@ -216,10 +216,14 @@ grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workfl
 # check.sh 只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘
 grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/      /' | grep . \
   && err "scripts/check.sh 呼叫了行為測試（見上）— 搬進 tests/test-tooling.sh"
-for t in test-issues-check test-truth-map-check test-ops-script-skeleton; do
-  grep -qE "^[[:space:]]*run_test $t\$" tests/test-tooling.sh 2>/dev/null \
-    || err "tests/test-tooling.sh 沒有呼叫 tests/scripts/$t.sh — 這個測試會沒人跑"
-done
+# 每個 tests/**/test-*.sh 都要被接上：run_test 行、完整路徑行，或由 [8] 迴圈跑的 hook 測試（hooks/<名>.sh 存在）
+while IFS= read -r tf; do
+  n=$(basename "$tf" .sh)
+  grep -qE "^[[:space:]]*run_test $n\$" tests/test-tooling.sh 2>/dev/null && continue
+  grep -vE "^[[:space:]]*#" tests/test-tooling.sh 2>/dev/null | grep -qF -- "$tf" && continue
+  case $tf in tests/hooks/test-*) [ -f "hooks/${n#test-}.sh" ] && continue ;; esac
+  err "tests/test-tooling.sh 沒有呼叫 $tf — 這個測試會沒人跑"
+done < <(find tests -name 'test-*.sh' -type f ! -path tests/test-tooling.sh | sort)
 # test-tooling.sh 在 Linux 跑，PowerShell 測試只在 Windows 跑：Linux 上的 pwsh 碰不到 Windows 專屬的 API，會誤紅
 grep -nE 'pwsh|powershell|\.ps1' tests/test-tooling.sh | grep -vE '^[0-9]+:[[:space:]]*#' | sed 's/^/      /' | grep . \
   && err "tests/test-tooling.sh 跑了 PowerShell（見上）— PowerShell 測試只放 .github/workflows/windows.yml"
@@ -298,7 +302,7 @@ rule=$(ls skills/*/ops-script/SKILL.md 2>/dev/null | head -1)
 { [ -n "$rule" ] && grep -qF 'tests/<' "$rule"; } \
   || err "ops-script/SKILL.md 沒寫測試放 tests/<來源資料夾名>/ — 目標專案的 scripts/ 會被測試擠滿"
 
-echo "[30] setup-skills 的現行文件分類範本：範本完整、SKILL.md 把它寫進 domain.md、其他技能不重述"
+echo "[30] setup-skills 的現行文件分類範本：範本完整、SKILL.md 把它寫進 domain.md、其他技能不重述；domain.md 帶分類與 capability 檔形狀全文"
 d=skills/core/setup-skills
 # 分類範本：唯一的家在 setup-skills，其他技能只能行內點名（PR-DOCS-01、02、04、14）
 tpl=$d/docs-classification.md
@@ -321,6 +325,12 @@ done
 if [ -f "$tpl" ]; then
   a=$(tr -d '\r' < "$tpl"); b=$(tr -d '\r' < docs/agents/domain.md 2>/dev/null)
   [[ $b == *"$a"* ]] || err "docs/agents/domain.md 沒有帶 $tpl 的全文 — 本 repo 也要原封不動裝上"
+fi
+# 同樣帶 capability 檔形狀全文（[14] 守形狀本身，這裡守本 repo 的複本）
+cap=$d/capability-shape.md
+if [ -f "$cap" ]; then
+  a=$(tr -d '\r' < "$cap"); b=$(tr -d '\r' < docs/agents/domain.md 2>/dev/null)
+  [[ $b == *"$a"* ]] || err "docs/agents/domain.md 沒有帶 $cap 的全文 — 本 repo 也要原封不動裝上"
 fi
 
 echo "[33] git-merge 的模型觸發例外：只提交合併 commit、不推送、可退出、在預設分支拒跑"
