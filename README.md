@@ -144,7 +144,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 
 動工對象是代理與文件本身，不是你的 codebase。
 
-[![工具箱：元技能](./assets/toolbox.svg)](./assets/toolbox.svg)
+[![工具箱：給代理和文件用](./assets/toolbox.svg)](./assets/toolbox.svg)
 
 - **[writing-for-agents](./skills/core/writing-for-agents/SKILL.md)** ⚡ — 寫或改技能、`CLAUDE.md` 的通用工法。
 - **[wizard](./skills/core/wizard/SKILL.md)** ⚡ — 只有人能做的步驟，生成一支互動式 bash 精靈帶著走。
