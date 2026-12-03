@@ -1,15 +1,15 @@
 # Hook 地圖
 
-本 repo 掛載的每一條 hook：它掛在哪個事件、擋什麼、為什麼。技能裡的禁令是模型自律，hook 是機器強制 — 兩者同構，後者不會忘。
+本 repo 掛載的每一條 hook：它掛在哪個事件、擋什麼、為什麼。
 
-三方對齊由 `scripts/check.sh` 強制：`.claude/settings.json` 的掛載 ↔ `hooks/` 目錄的腳本 ↔ 本檔的 `## <腳本名>` 條目，缺一即紅。每支腳本另在 `tests/hooks/` 有同名 `test-*.sh` 測試，由 `tests/test-tooling.sh` [8] 在 CI 跑；改了 hook 就手動跑一次。
+三方對齊由 `scripts/check.sh` [10] 強制。每支腳本另在 `tests/hooks/` 有同名 `test-*.sh` 測試，由 `tests/test-tooling.sh` [8] 在 CI 跑；改了 hook 就手動跑一次。
 
 ## guard-git.sh
 
 - **事件**：PreToolUse。
 - **擋**：`git add -A`／`git add .`、force push、`git reset --hard`（唯一放行 `git reset --hard HEAD`：只丟未提交變更、不動分支指標，/refactor 撤退用）、`--no-verify`（含別名 `git commit -n`）、`gh pr merge`（連同 `gh api …/merge` 這條後門）；以及 `git commit` 的三條形狀規則 — 在 main／master 上一般 commit（同一指令裡先 `git switch -c`／`checkout -b` 的放行）、`-m`／`--message`／`--trailer` 內嵌訊息（要 `-F` 檔案）、`-F` 檔案含 `Co-Authored-By`／`Claude-Session`／`Generated with` trailer；`gh pr create`／`gh pr edit` 的 `--body-file`／`-F` 檔案含同一組 trailer。`git -C <path>`／`git -c k=v` 夾在 `commit` 前也照樣套用 commit 規則。
 - **已知限制**：`-C` 之下的分支檢查與相對路徑的訊息檔，仍以 hook 的 cwd 解析，不是 `-C` 指向的 repo；`-F -` 讀不到檔，放行。這三條沒有實證造成問題，未加 hook。
-- **發布例外**：main／master 可用單獨的 `git commit -F <file>` 或 `--file=<file>` 提交版本更新。標題須為 `Bump version to <version>`，index 非空且只含既有 package.json、.claude-plugin/plugin.json、pyproject.toml、Cargo.toml 或 *.csproj 的版本行替換，所有新版本須與標題一致；混入其他變更、amend、`-a`、路徑參數與 trailer 仍擋。使用者預覽核准由 git-release 流程負責，hook 驗證提交形狀；其他版本格式須先擴充護欄與測試。
+- **發布例外**：main／master 可用單獨的 `git commit -F <file>` 或 `--file=<file>` 提交版本更新。標題須為 `Bump version to <version>`，index 非空且只含既有版本檔的版本行替換（檔案清單見 `hooks/guard-git.sh` 的 `release_bump()`），所有新版本須與標題一致；混入其他變更、amend、`-a`、路徑參數與 trailer 仍擋。使用者預覽核准由 git-release 流程負責，hook 驗證提交形狀；其他版本格式須先擴充護欄與測試。
 - **為什麼**：staging 只收逐一點名的檔案，一把抓會掃進沒人選的改動；合併是使用者的按鈕；歷史改寫與跳過檢查不是代理的權限。三條 commit 形狀規則由機器強制：技能會跳過讀取直接 commit，散文被跳過，再加散文沒用。exit 2，stderr 告訴模型正確做法。
 - **關係**：`setup-skills` 會把本腳本逐位元組複製進目標 repo 的 `.claude/hooks/`。
 
@@ -47,4 +47,4 @@
 
 ## 原則
 
-確定性檢查優先、訊息帶「擋了什麼＋為什麼＋正確做法」、少而必然 — 每加一條 hook 就加一份延遲與誤擋風險。判準與寫法見 `/writing-hooks`。
+原則見 `CLAUDE.md` §Hooks。判準與寫法見 `/writing-hooks`。
