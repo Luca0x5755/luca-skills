@@ -6,7 +6,7 @@
 ## Promises
 
 PR-TRACKER-01 — `docs/agents/issue-tracker.md` 頂部寫分流判準，判準只寫這一處；下接本機與遠端兩小節，各記建立、列出、阻塞關係、正文位置。
-PR-TRACKER-02 — 判準是：預期一個 PR 內做完並刪除走本機；需多個 PR、合併後有維護或驗收、或 PR 之外有人需要追蹤它的狀態（回報者、驗收者、別的團隊）走遠端。整份規格連同票由 `/run-queue` 或 `/implement-spec` 在一個 PR 內整合，算本機。
+PR-TRACKER-02 — 工作本機或遠端，依 `docs/agents/issue-tracker.md` 頂部的分流判準分流。
 PR-TRACKER-03 — 沒有 remote 時，遠端小節寫「不存在」，所有技能退化為只用本機。
 PR-TRACKER-04 — `/setup-skills` Section A 同時記錄兩套，遠端小節包含該追蹤器的非關閉引用寫法。
 PR-TRACKER-05 — `to-spec`、`to-tickets`、`wayfinder` 發佈前提議一次去向並附一行理由，使用者確認一次；不加標記欄位。規格與它的票永遠同一邊。
