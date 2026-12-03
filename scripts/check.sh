@@ -216,10 +216,14 @@ grep -qE '^[[:space:]]*-[[:space:]]*run:.*tests/test-tooling\.sh' .github/workfl
 # check.sh 只放靜態不變量：Stop hook 每次都跑它，行為測試會讓它拖到數分鐘
 grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/      /' | grep . \
   && err "scripts/check.sh 呼叫了行為測試（見上）— 搬進 tests/test-tooling.sh"
-for t in test-issues-check test-truth-map-check test-ops-script-skeleton; do
-  grep -qE "^[[:space:]]*run_test $t\$" tests/test-tooling.sh 2>/dev/null \
-    || err "tests/test-tooling.sh 沒有呼叫 tests/scripts/$t.sh — 這個測試會沒人跑"
-done
+# 每個 tests/**/test-*.sh 都要被接上：run_test 行、完整路徑行，或由 [8] 迴圈跑的 hook 測試（hooks/<名>.sh 存在）
+while IFS= read -r tf; do
+  n=$(basename "$tf" .sh)
+  grep -qE "^[[:space:]]*run_test $n\$" tests/test-tooling.sh 2>/dev/null && continue
+  grep -qF -- "$tf" tests/test-tooling.sh 2>/dev/null && continue
+  case $tf in tests/hooks/test-*) [ -f "hooks/${n#test-}.sh" ] && continue ;; esac
+  err "tests/test-tooling.sh 沒有呼叫 $tf — 這個測試會沒人跑"
+done < <(find tests -name 'test-*.sh' -type f ! -path tests/test-tooling.sh | sort)
 # test-tooling.sh 在 Linux 跑，PowerShell 測試只在 Windows 跑：Linux 上的 pwsh 碰不到 Windows 專屬的 API，會誤紅
 grep -nE 'pwsh|powershell|\.ps1' tests/test-tooling.sh | grep -vE '^[0-9]+:[[:space:]]*#' | sed 's/^/      /' | grep . \
   && err "tests/test-tooling.sh 跑了 PowerShell（見上）— PowerShell 測試只放 .github/workflows/windows.yml"
