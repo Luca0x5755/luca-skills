@@ -54,8 +54,17 @@ framework — the diagram itself is reachable either way.
 | Architecture blocks, tech stack, target architecture map, network/deployment, WBS, executive one-pager | SVG |
 
 - **Mermaid** — structure-heavy, cheap to revise, renders in markdown/artifacts.
-- **SVG** — slide-bound diagrams that must look good projected and screenshot
-  cleanly into PowerPoint: white ground, no interactive elements.
+- **SVG** — diagrams whose layout must hold exactly: white ground, no
+  interactive elements.
+
+An SVG belongs to one of two classes, picked by where it lands:
+
+- **投影片圖** — a deck, 會報 or 標案: projected, pasted into PowerPoint.
+- **文件圖** — embedded in a repo `.md` (README, `docs/`, a report) and read
+  scrolling on a desktop screen.
+
+Destination unclear → ask via AskUserQuestion (投影片／文件・螢幕). Canvas and
+type sizes differ per class; STYLE.md gives both.
 
 Both media follow [`STYLE.md`](STYLE.md) — read it before drawing. For SVG,
 **load the `/svg-palette` skill via the Skill tool — mandatory** before choosing
@@ -90,8 +99,8 @@ guess shipped as a fact.
   since readers see the SVG through one; any SVG-to-PNG tool otherwise. Crop
   region by region at 1× or larger: a fit-to-window view hides small
   collisions. No renderer available → deliver and say 「未目視驗證」. Show it
-  via artifact when the user wants to view it. viewBox and margins per
-  STYLE.md.
+  via artifact when the user wants to view it. viewBox and margins per its
+  class in STYLE.md.
 - Labels: Traditional Chinese by default, tech nouns stay English
   (`訂單服務 Order Service`, `PostgreSQL`). All-English is fine when the
   audience is engineers.

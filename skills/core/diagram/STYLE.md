@@ -4,7 +4,13 @@ Numbers researched from Taiwanese presentation practice (PixelCake scenario
 tables, BFA projector measurements, PowerPoint canvas specs) plus house rules
 derived from them — house rules are marked.
 
-## Canvas (SVG)
+The Canvas section, Type's size table with its venue tiers, and the ~15-node
+split are the **投影片圖** rules. A **文件圖** swaps those three for its own
+section further down; every other rule applies to both classes. The executive
+one-pager is a 投影片圖 genre; the capability stack and the target
+architecture map take their class's sizes.
+
+## Canvas (SVG, 投影片圖)
 
 - viewBox `0 0 1920 1080` — PowerPoint 16:9 at 96 DPI. Full-page diagrams use
   it whole; diagrams sharing a slide with a title bar use `0 0 1760 880`.
@@ -81,6 +87,27 @@ Mermaid's default font has no CJK and 16px is too small projected. Prepend:
 to the SVG tiers — 18px is the meeting-room default; bump to 20px for large
 venues.)
 
+## Document diagram (文件圖)
+
+An SVG embedded in a repo `.md` and read scrolling on a desktop screen.
+GitHub scales the image to its column: 838px on a repo's front page at desktop
+width. Drawn at that width, the sizes in the table are the sizes the reader
+sees.
+
+- viewBox width **840**; height grows with the content.
+- Content inset **24px** from every edge.
+- Key content may sit anywhere — a scrolling reader has no back row.
+- One diagram, one message, with no node-count cap: a long flow is one
+  message when it reads top-down. Type's node-label length cap still holds.
+- Desktop is the target; a phone shrinks the column to ~40% and no size rule
+  survives that.
+
+| Element | Size |
+| --- | --- |
+| Diagram title | 28px |
+| Node labels | 16px |
+| Sub-lines, edge labels, legend | 14px (floor) |
+
 ## Executive one-pager
 
 The densest genre — a pitch poster read on screen or as a handout, not across
@@ -154,7 +181,7 @@ Before delivering, every diagram has:
 
 1. Title (what + scope, e.g. 「訂單系統 目標架構 2026Q4」)
 2. Legend — whenever more than one color role or line style carries meaning
-3. Date or version
+3. Date or version — a 文件圖 skips it; git versions it
 4. 基準/目標 tag when the diagram depicts either state
 5. No unresolved `?` marks
 
