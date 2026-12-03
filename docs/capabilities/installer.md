@@ -1,6 +1,6 @@
 # 安裝器
 
-兩平台的操作方式與安裝目的目錄見 [README 安裝說明](../../README.md#安裝)。
+兩平台的安裝器（`scripts/manage.sh`、`scripts/manage.ps1`）把 `skills/core/` 與 `skills/draft/` 的技能連進 claude、copilot、codex 的技能目錄，也能移除這些連結或唯讀檢查連結狀態。兩平台的操作方式與安裝目的目錄見 [README 安裝說明](../../README.md#安裝)。服務對象是安裝與維護這套技能的人，以及排程或 CI 這類以代理名稱呼叫安裝器的自動化。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
