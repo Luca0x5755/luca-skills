@@ -169,6 +169,10 @@ suite() {  # suite <locale>
     "rm -f docs/capabilities/*.md"
   case_ "$L" 0 "沒有標題標到的 capability 檔可以沒有 ## 規格章節 → 過" \
     "printf '## 訂單明細（能力：訂單）\n' > $A && sec 訂單 $A 訂單明細 && printf '# 排場\n\n現況\n' > $C"
+  case_ "$L" 0 "沒有合訂本的專案，capability 檔只有 ## Promises 與 ## 驗證 → 過" \
+    "rm -f $A $F && printf '# 排場\n\n## Promises\n\n- PR-SCH-01 — 排場可預約\n\n## 驗證\n\n- tests/x.sh\n' > $C"
+  case_ "$L" 0 "沒有合訂本，本 repo 五個 capability 檔原樣放進來 → 過（不需 ## 規格章節）" \
+    "rm -f docs/capabilities/*.md $A $F && cp '$REPO'/docs/capabilities/*.md docs/capabilities/"
 
   # PR-TRUTH-09／10：03／05 引用的承諾 ID 要在某個 capability 檔的 ## Promises 有定義且未退役。
   P='## 部署（能力：共用）\n'
