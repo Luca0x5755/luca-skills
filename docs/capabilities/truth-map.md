@@ -19,7 +19,7 @@ PR-TRUTH-10 — `03`／`05` 引用的承諾 ID 必須在某個 capability 檔有
 PR-TRUTH-11 — `/to-spec` 的 Promise IDs 規則區分兩種改動：只改措辭沿用原 ID；意思改了（既有測試的任一斷言需要跟著改）就發新 ID，舊行改為 `retired：由 <新 ID> 取代`。
 PR-TRUTH-12 — 檢查腳本每次執行，在輸出末尾列出所有 `（能力：共用）` 標題與總數；這份列表不影響通過與否。
 PR-TRUTH-13 — `/setup-skills` Section G 只在目標專案有 `docs/capabilities/` 時提議；逐字複製 `check-truth-map.sh` 與 workflow；安裝報告列出現有紅燈項；不寫 baseline 檔，不動 branch protection。
-PR-TRUTH-14 — `/setup-skills` 把 capability 檔形狀（現況、服務對象、`## 規格章節`、`## Promises`，含 PR-TRUTH-09 的行格式，以及選用的 `## 驗證`）寫進目標專案的 `docs/agents/domain.md`；`to-architecture`、`frontend-spec`、`implement`、`bootstrap-truth` 從那裡讀，不各自重述。
+PR-TRUTH-14 — `/setup-skills` 把 capability 檔形狀寫進目標專案的 `docs/agents/domain.md`；`to-architecture`、`frontend-spec`、`implement`、`bootstrap-truth` 從那裡讀，不各自重述。
 PR-TRUTH-15 — `bootstrap-truth` 第 4 步照 `/setup-skills` Section G 安裝同一支檢查腳本，取代原本的雙向孤兒檢查描述。
 PR-TRUTH-16 — 技能文字裡「孤兒章節報紅」一類的規則，改寫成「由 /setup-skills 安裝的檢查擋下」；不再宣稱沒有檢查在執行的規則。
 PR-TRUTH-17 — 檢查腳本的測試留在本 repo，對 PR-TRUTH-03、07、08、10、12 各有一組紅、綠案例；`bash scripts/check.sh` 通過。
