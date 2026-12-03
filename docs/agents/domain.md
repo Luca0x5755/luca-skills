@@ -11,9 +11,7 @@
 此慣例延續現有腳本，屬於所有程式碼讀者都應看見的團隊事實；
 本檔只供工具導航，團隊規範應維護於共同閱讀的文件。
 
-Guard hooks 保留 `.claude/settings.json` 已有的
-`hooks/guard-git.sh`、`hooks/guard-secrets.sh` 與 `hooks/guard-penpot.sh` 掛載。
-本 repo 維護護欄原始碼，既有檢查會驗證掛載與 hook 地圖一致。
+Guard hooks 的掛載與清單見 `hooks/HOOKS.md`。
 
 ## 現行文件與歷史文件
 
@@ -30,3 +28,15 @@ Guard hooks 保留 `.claude/settings.json` 已有的
 現行文件也不引用 commit 或 PR／MR 來交代理由；理由值得留，就寫成 ADR。ADR 不帶 `日期：` 行。
 
 承諾 ID 與產品版本號不算歷史，可以留在現行文件裡。
+
+## Capability 檔形狀
+
+`docs/capabilities/<name>.md` 一個能力一檔，記錄系統**現在**做什麼；需求的來歷歸 PRD 與規格。`<name>` 是檔名主幹，也就是合訂本標題 `（能力：<name>）` 裡的名字。檔案依序由五部分組成：
+
+1. **現況** — 開頭一段：這個能力現在做什麼。
+2. **服務對象** — 誰用它、用來完成什麼。
+3. **`## 規格章節`** — 合訂本裡每個帶本能力標記的標題各一行，格式 `` - `<合訂本路徑>` <標題全文去掉標記> ``，合訂本路徑是 `docs/03_architecture_design.md` 或 `docs/05_frontend_spec.md`。標題與這份清單雙向一致：任一方向缺漏，真相地圖檢查即報紅。專案既沒有 `docs/03_architecture_design.md` 也沒有 `docs/05_frontend_spec.md` 時，整節省略（選用）；省略後五部分算作四部分，其餘順序不變。
+4. **`## Promises`** — 本能力的承諾，一行一個，格式 `<ID> — <行為>`。退役的承諾保留原行，改成 `<ID> — retired：<理由>`；ID 永不重發。行首的 `- ` 可有可無。合訂本只引用 ID，承諾內文只住這裡。
+5. **`## 驗證`**（選用）— 驗證這個能力的測試或腳本，一行一個。
+
+建立或修改 capability 檔的技能都照這個形狀寫，不另立格式。
