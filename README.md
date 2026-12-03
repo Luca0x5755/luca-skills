@@ -42,7 +42,7 @@ bash scripts/manage.sh status claude     # 檢查連結狀態
 
 連進該代理的個人技能目錄 —— Claude Code 是 `~/.claude/skills`，Copilot 是 `~/.copilot/skills`，Codex 是 `~/.agents/skills`。Windows 用 Junction，不需管理員權限；其他平台用 symlink。`skills/core/` 與 `skills/draft/` 都會連入 —— draft 是還在試用、尚未畢業的技能，清單見下方[試用中](#試用中draft)。同名技能若不是本 repo 建立的連結，`install` 會停止該代理的安裝、不會覆寫它，`uninstall` 也不會碰它。技能封存或改名後留下的舊連結，下次 `install` 會順手清掉。
 
-兩個平台的互動選單一致：先選動作，再選代理 —— `1` 是 Claude Code、`2` 是 Copilot、`3` 是 Codex。輸入 `1 3` 可多選，重複編號只處理一次。`install` 選定後直接安裝；`uninstall` 會先確認一次（預設不移除）；空白輸入、逗號輸入或無效編號會提示並重問，按 Ctrl+C 取消。`status` 只讀，有缺漏、斷鏈、過期或同名衝突時結束碼為 1。代理名稱參數供自動化使用。
+兩個平台的互動選單一致：先選動作，再選代理 —— `1` 是 Claude Code、`2` 是 Copilot、`3` 是 Codex。輸入 `1 3` 可多選，重複編號只處理一次。`install` 與 `uninstall` 選定後都直接執行，不再確認；越界編號與不認得的記號（含逗號）會被忽略，什麼都沒選就 Enter、按 Ctrl+C 或輸入結束都取消，結束碼 1。`status` 只讀，有缺漏、斷鏈、過期或同名衝突時結束碼為 1。代理名稱參數供自動化使用。
 
 > Windows 上不要用 Git Bash 跑 `manage.sh`：MSYS 的 `ln -s` 會退化成複製目錄，裝出一份不會跟著更新的技能。腳本會擋下來要你改用 `manage.ps1`。
 

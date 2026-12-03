@@ -1,6 +1,6 @@
 # 安裝器
 
-兩平台的操作方式與安裝目的目錄見 [README 安裝說明](../../README.md#安裝)。
+兩平台的安裝器（`scripts/manage.sh`、`scripts/manage.ps1`）把 `skills/core/` 與 `skills/draft/` 的技能連進 claude、copilot、codex 的技能目錄，也能移除這些連結或唯讀檢查連結狀態。兩平台的操作方式與安裝目的目錄見 [README 安裝說明](../../README.md#安裝)。服務對象是安裝與維護這套技能的人，以及排程或 CI 這類以代理名稱呼叫安裝器的自動化。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
@@ -12,7 +12,7 @@ PR-INSTALL-04 — 越界編號與不認得的記號忽略；什麼都沒選就�
 PR-INSTALL-05 — 保留代理名稱參數直接安裝，供自動化使用：`manage <代理>` 等同 `manage install <代理>`。
 PR-INSTALL-06 — 保留外來同名技能保護、代理間獨立安裝與 Git Bash/MSYS 防護；MSYS 防護涵蓋 install、uninstall、status，只放行 --help。
 PR-INSTALL-07 — uninstall 只移除本 repo 建立的連結（含斷鏈與過期連結）；外來同名技能與非連結的資料夾不動，並列為略過；技能目錄本身保留。
-PR-INSTALL-08 — uninstall 不確認；帶 -y（PowerShell 為 -Yes）仍被接受，結果與不帶相同（同 PR-OPS-39）。
+PR-INSTALL-08 — uninstall 不確認；帶 -y（PowerShell 為 -Yes）仍被接受，結果與不帶相同。
 PR-INSTALL-09 — install 與 uninstall 支援預演（--dry-run／-WhatIf）：只印將執行的指令，不改動任何檔案。
 PR-INSTALL-10 — install 結束前移除本 repo 建立、但名字已不在 core/、draft/ 的過期連結；外來連結與一般資料夾不動。
 PR-INSTALL-11 — status 唯讀：分別列出缺少、斷鏈、同名衝突、過期連結；全部正常結束碼 0，否則 1。

@@ -5,8 +5,8 @@
 
 ## Promises
 
-PR-DOCS-01 — `skills/core/setup-skills/docs-classification.md` 把持久文件分成兩類：**現行文件**（`GLOSSARY.md`、ADR、capability 檔、架構與前端合訂本、測試藍圖、測試狀態、`CLAUDE.md`／`AGENTS.md`）與**歷史文件**（git 歷史、PR／MR 內文），每份只屬一類；並註明本機議題、驗收案例、研究報告不在分類內。
-PR-DOCS-02 — 範本寫明現行文件不寫票號、議題編號、工作日期、遷移紀錄、教訓與「曾經 X 後改 Y」，也不引用 commit 或 PR／MR 交代理由（理由值得留就寫 ADR）；ADR 不帶日期行；**承諾** ID 與產品版本號不算歷史。
+PR-DOCS-01 — 持久文件分成現行文件與歷史文件兩類，每份只屬一類；分類範本是 `skills/core/setup-skills/docs-classification.md`。
+PR-DOCS-02 — 現行文件不寫的內容，以 `skills/core/setup-skills/docs-classification.md` 為準。
 PR-DOCS-03 — `/setup-skills` 每次執行都把範本原封不動寫成 `docs/agents/domain.md` 的一個小節；重跑時內容不同，就顯示差異並提議更新。
 PR-DOCS-04 — setup-skills 以外的技能重述範本內容時，`check.sh` 報紅。
 PR-DOCS-05 — retired：分類不由 CI 檢查強制。

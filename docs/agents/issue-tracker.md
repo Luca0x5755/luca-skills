@@ -38,7 +38,7 @@ git rm -- docs/issues/ISSUE-NNN-<slug>.md
 
 ## 遠端
 
-GitHub（`origin` 為 `github.com/Luca0x5755/luca-skills`），以 `gh` 操作。正文位於 GitHub 議題本體，不落檔。
+GitHub，以 `gh` 操作。正文位於 GitHub 議題本體，不落檔。
 
 建立議題（正文先寫成檔，用 `-F` 傳入，不內嵌多行字串）：
 ```text

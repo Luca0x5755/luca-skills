@@ -42,7 +42,7 @@ The one paragraph of background needed to start. Link the spec, do not
 restate it.
 
 ## Blocked by
-#12, #14 — or "nothing".
+#12, #14 on 遠端議題. On 本機議題, the `Blocked by: <file>` line (or `Blocked by: none`) in the form the target's tracker file prescribes.
 
 ## Notes
 Traps, decided-against alternatives, the seam to test at.
