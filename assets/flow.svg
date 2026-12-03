@@ -82,8 +82,8 @@
     <text x="246" y="310" class="edge-label">要</text>
 
     <!-- 不寫文件：沿左側溝槽直下，只進 /implement -->
-    <path d="M 124 270 L 106 270 L 106 606 L 184 606 L 184 620" class="edge"/>
-    <text x="112" y="600" class="edge-label">直接做</text>
+    <path d="M 124 270 L 106 270 L 106 596 L 184 596 L 184 620" class="edge"/>
+    <text x="112" y="588" class="edge-label">直接做</text>
 
     <!-- stage 2 -->
     <rect x="24" y="320" width="64" height="48" rx="8" class="rail"/>
@@ -232,7 +232,7 @@
     <path d="M 296 1060 L 296 1080" class="edge"/>
   </g>
 
-  <!-- lanes B / C: 編排器自己收尾，直達合併；箭頭貼著驗收外框兩側 -->
+  <!-- lanes B / C: 編排器自己收尾，直達合併；驗收面板置中夾在兩條線之間 -->
   <g id="lane-orchestrators">
     <path d="M 396 692 L 396 1080" class="edge"/>
     <text x="406" y="1072" class="edge-label">PR 已開好</text>
@@ -242,23 +242,23 @@
 
   <!-- stage 3.5: acceptance -->
   <g id="acceptance">
-    <rect x="412" y="716" width="368" height="288" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
-    <text x="428" y="742" class="panel-title">階段 3.5 驗收：要給別人簽核才做</text>
+    <rect x="448" y="716" width="296" height="288" rx="12" fill="#FFFFFF" stroke="#D9E0E6" stroke-width="2"/>
+    <text x="596" y="742" text-anchor="middle" class="panel-title">階段 3.5 驗收：要給別人簽核才做</text>
 
-    <rect x="428" y="756" width="336" height="68" rx="8" class="box user"/>
+    <rect x="480" y="756" width="232" height="68" rx="8" class="box user"/>
     <text x="596" y="777" text-anchor="middle" class="skill">/test-blueprint</text>
     <text x="596" y="797" text-anchor="middle" class="sub">規劃要分幾層測試</text>
     <text x="596" y="816" text-anchor="middle" class="sub">每個專案只跑一次</text>
     <path d="M 596 824 L 596 844" class="edge"/>
     <text x="606" y="840" class="edge-label">測試分層</text>
 
-    <rect x="428" y="848" width="336" height="48" rx="8" class="box user"/>
+    <rect x="480" y="848" width="232" height="48" rx="8" class="box user"/>
     <text x="596" y="869" text-anchor="middle" class="skill">/uat-cases</text>
     <text x="596" y="888" text-anchor="middle" class="sub">從規格寫出驗收案例</text>
     <path d="M 596 896 L 596 916" class="edge"/>
     <text x="606" y="912" class="edge-label">案例清單</text>
 
-    <rect x="428" y="920" width="336" height="68" rx="8" class="box user"/>
+    <rect x="480" y="920" width="232" height="68" rx="8" class="box user"/>
     <text x="596" y="941" text-anchor="middle" class="skill">/browser-evidence</text>
     <text x="596" y="961" text-anchor="middle" class="sub">照案例截圖存證</text>
     <text x="596" y="980" text-anchor="middle" class="sub">過不過由人判斷</text>
