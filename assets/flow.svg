@@ -95,8 +95,8 @@
     <path d="M 236 368 L 236 412" class="edge"/>
 
     <!-- optional detour into the design docs -->
-    <path d="M 236 392 L 420 392" class="edge"/>
-    <text x="388" y="384" text-anchor="middle" class="edge-label">需要時</text>
+    <path d="M 348 344 L 420 344" class="edge"/>
+    <text x="386" y="336" text-anchor="middle" class="edge-label">需要時</text>
     <path d="M 424 440 L 352 440" class="edge"/>
     <text x="388" y="432" text-anchor="middle" class="edge-label">文件寫好</text>
 
