@@ -27,4 +27,4 @@ PR-TRACKER-15 — `to-spec` 的規格帶 `## Success indicators` 時，驗收議
 - `bash scripts/check.sh`：PR-TRACKER-14，整體不變量。
 - 本機議題的檢查不在 `check.sh`：`issues-check` workflow（`.github/workflows/issues-check.yml` → `.github/scripts/check-issues.sh`）跑它。
 - 其餘 promise 是語意判斷，沒有機械檢查；依據是各技能的 `SKILL.md`。
-- PR-TRACKER-04 的 GitHub 非關閉引用 `Refs #N` 為官方文件推論，未實跑驗證；GitLab 的 `Related to #N` 取自官方文件範例。
+- PR-TRACKER-04 的非關閉引用寫法與其依據，見 `docs/agents/issue-tracker.md` §遠端。
