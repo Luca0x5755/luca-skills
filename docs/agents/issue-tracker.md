@@ -45,9 +45,9 @@ GitHub，以 `gh` 操作。正文位於 GitHub 議題本體，不落檔。
 gh issue create --title "<title>" -F <body-file>
 ```
 
-列出未完成議題：
+列出未完成議題（`gh` 預設只列 30 張，超過的會被默默截掉，所以一律帶 `--limit`）：
 ```text
-gh issue list --state open
+gh issue list --state open --limit 1000
 ```
 
 阻塞關係：`gh` 沒有對應旗標，走 REST API。`<blocking-id>` 是擋住它那張議題的數字 `id`（不是議題編號 `number`）：

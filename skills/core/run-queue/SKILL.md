@@ -40,9 +40,9 @@ Dispatch a fresh implementer subagent. It reads `implement/SKILL.md` from the pa
 1. Seam confirmation becomes a **reviewer gate**. The worker writes proposed seams in the ticket's `## Notes`; a separate reviewer checks every Done when condition is observable through them. PASS permits tests; FAIL revises the proposal and uses a retry round. No testable seam: `STALLED (no-seam)`.
 2. The worker deletes only its own ticket in the candidate commit. **It preserves every spec**, even if its checkout has no remaining reference. The coordinator owns final spec cleanup.
 3. The worker commits locally: it loads the `/git-commit` skill via the Skill tool — mandatory; no PR. In parallel it operates only in its assigned worktree and never changes the integration branch.
-4. The worker omits `/implement` §5's next-step hop; the coordinator owns what runs next.
+4. The worker omits `/implement` §6's next-step hop; the coordinator owns what runs next.
 
-Every rejected `/code-review` finding is a `Rejected review finding: <finding> — <why>` bullet in that ticket's commit message. This is disclosed self-approval, not a hidden exception.
+Every rejected `/code-review` finding is a `Rejected review finding: <finding> — <why>` bullet: in the ticket's review-fix commit message when `/implement` §5 made one, otherwise in the worker's report, where the coordinator keeps it for §4. This is disclosed self-approval, not a hidden exception.
 
 ### Bounded retries
 
@@ -84,7 +84,7 @@ Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it n
 Under 測試, disclose **自我核准痕跡**, per completed ticket, from all of its integrated commits:
 
 - Modified/deleted existing tests: `git show --name-status --diff-filter=MD <commit>`, restricted to test files.
-- `Rejected review finding:` bullets from its commit messages.
+- `Rejected review finding:` bullets from its commit messages and its worker report.
 - Neither: explicitly `none`.
 
 Under 未驗證, include all unfinished tickets and their markers, integration failures, skipped required checks and retained candidate branch pointers.
