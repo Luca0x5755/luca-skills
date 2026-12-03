@@ -26,7 +26,7 @@ PR-OPS-18 — 從選單進入逐步模式（唯一參數是 `--step`／`-Step`�
 PR-OPS-19 — 繼續指令與選單等價指令同一種寫法：bash `→ <腳本名> <子命令> <參數...>`，PowerShell `-> <腳本名> <子命令> <參數...>`，腳本名與等價指令相同。
 PR-OPS-20 — `hello` 互動挑選目錄後，以 `resume_arg`／`Add-OpsResumeArg` 補登 `--pick <名稱,...>`（PowerShell `-Pick <名稱,...>`），所以它的繼續指令重跑時不再進多選器。
 PR-OPS-21 — 選單行的子命令標籤位在名稱之後、描述之前，以一對半形方括號包住、標籤間以一個空白分隔，形如 `export   [停機 提權] 匯出資料`。
-PR-OPS-22 — 選單印出的標籤依詞彙表順序排列：後果標籤在前（停機、重啟、覆寫、刪資料、斷線、計費、對外），前提標籤在後（提權、連網、跨機）。
+PR-OPS-22 — 選單印出的標籤依詞彙表順序排列：後果標籤在前、前提標籤在後（詞彙與分類見 `skills/draft/ops-script/TAGS.md`，骨架的 `TAG_VOCAB`／`$TagVocab` 同序）。
 PR-OPS-23 — 子命令表中任一列有標籤時，其餘列補空白到全表最寬的標籤欄，各列描述起始欄位相同；全表都沒有標籤時不留標籤欄，名稱後直接接描述。
 PR-OPS-24 — bash 的 `--help` 印出的子命令列，標籤文字與選單上的一字不差。
 PR-OPS-25 — `TAGS.md` 列出十個標籤，每個寫明類別（後果或前提）、判準與英文對照；另列落選詞與理由。`SKILL.md` 與 `POWERSHELL.md` 以相對連結指向 `TAGS.md`，不重列十個詞的判準。
@@ -48,7 +48,7 @@ PR-OPS-40 — `manage.*` 的測試鎖住每個子命令的標籤集合：`instal
 PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修改子命令時對照 `TAGS.md` 逐一判斷，每個標籤附上觸發它的程式碼行，沒有就寫「無」，交人拍板；腳本的測試鎖住每個子命令的標籤集合，空集合也算。
 PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 以上的版本時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代後果標籤帶來的確認。
-PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段都標 v12，且與骨架逐字相同；`grep -rn "BEGIN ops-lib"` 列出的版號一致。
+PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段版號一致（`grep -rn "BEGIN ops-lib"` 列出的版號都相同），且與骨架逐字相同。
 PR-OPS-45 — PR-OPS-21～24、26～40、44、46、57、58、60～64 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
 PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
@@ -58,7 +58,7 @@ PR-OPS-50 — 找不到要驗的版本（`powershell.exe` 或 `pwsh`）時，輸
 PR-OPS-51 — 在非 Windows 系統上執行時，不跑任何斷言，以結束碼 2 結束，訊息說明這支測試只在 Windows 跑。
 PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～23、26～32、34～38、44、46、57、58，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
 PR-OPS-53 — 拿掉 `skeleton.ps1` 的提權檢查後，PowerShell 骨架測試在兩個版本都失敗；放回後全部通過（紅燈確認）。
-PR-OPS-54 — `.github/workflows/windows.yml` 只放 Windows job，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，兩個版本以 `SKELETON_TEST_SHELL` 拆成平行 job；整個檔不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。推上 `main` 一律跑；PR 只在改到 `scripts/`、`tests/scripts/`、`skills/*/ops-script/`、`.github/workflows/` 時跑。
+PR-OPS-54 — `.github/workflows/windows.yml` 只放 Windows job，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，兩個版本各自跑（job 拆分見該檔的 matrix）；整個檔不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。推上 `main` 一律跑；PR 只在改到該檔 `on.pull_request.paths` 列出的路徑時跑。
 PR-OPS-55 — `check.sh` [20] 在 `windows.yml` 出現 `shell: bash`、以 `bash` 開頭的 `run:`、或不是 `windows-*` 的 `runs-on:` 時失敗，訊息點名那一行；`windows.yml` 不存在、或沒有執行 `tests/scripts/test-ops-script-skeleton.ps1` 時也失敗；`check.yml` 的 ubuntu job 用 bash 不受影響。
 PR-OPS-56 — `skills/draft/ops-script/SKILL.md` 寫明 bash 測試與檢查只在 Linux（Windows 上用 WSL）跑、PowerShell 測試只在 Windows 跑，不寫可以在 Git Bash 跑 bash 指令。
 PR-OPS-57 — 子命令選單（骨架與 `manage.*`）的最後一列是 `0) help 顯示說明`，與子命令列同一套欄位：編號欄同寬，`help` 補到名稱欄寬，有標籤欄時留空白標籤欄，描述對齊。輸入數值為 0（含 `00`、前後空白）時印出與 `--help`（PowerShell `-Help`）相同的說明，bash 走 stderr、PowerShell 走 host，然後重畫選單；選 0 之後按 `q` 以結束碼 1 結束，不執行任何子命令。
