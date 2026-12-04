@@ -86,7 +86,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v13 ----
+# ---- BEGIN ops-lib v14 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -132,22 +132,15 @@ function Confirm-Ops {
     return ($null -ne $ans) -and ($ans -match '^(y|yes)$')
 }
 
-# 後果標籤的確認狀態：分派器進子命令前填入；預設為空，表示不要求確認（沒走新分派器的腳本照舊）。
-# OpsConsequenceTags 是目前子命令已排序的後果標籤文字；詞彙表與分類不在區段內，區段只吃這個結果。
-$script:OpsConsequenceTags = @(); $script:OpsCurrentCommand = ''; $script:OpsTagsConfirmed = $false
-
-# Confirm-OpsTags -Prompt [-Yes]：掛後果標籤的子命令用它確認；通過後 Invoke-OpsRun 才放行。
-# -Yes 不問就過；沒有 -Yes 又沒終端機就結束碼 2；提示以「這會<後果>。」開頭，預設 No（沿用 Confirm-Ops）。
-function Confirm-OpsTags {
+# Confirm-OpsChange -Prompt [-Yes]：改動系統前的確認，提示由呼叫端寫明會改什麼；呼叫前先列出受影響的對象。
+# -Yes 不問就過；沒有 -Yes 又沒終端機就結束碼 2；預設 No（沿用 Confirm-Ops）。
+function Confirm-OpsChange {
     param([Parameter(Mandatory)][string]$Prompt, [switch]$Yes)
-    if ($Yes) { $script:OpsTagsConfirmed = $true; return $true }
+    if ($Yes) { return $true }
     if (-not (Test-OpsTty -Stream In)) {
         Stop-OpsScript -Code 2 -Title '需要終端機' -Fix '加上 -Yes 表示已確認，或在終端機中執行'
     }
-    $head = ''
-    if ($script:OpsConsequenceTags.Count) { $head = '這會' + ($script:OpsConsequenceTags -join '、') + '。' }
-    if (Confirm-Ops "$head$Prompt") { $script:OpsTagsConfirmed = $true; return $true }
-    return $false
+    Confirm-Ops $Prompt
 }
 
 # Assert-OpsTty [-Fix]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就結束碼 2。
@@ -255,18 +248,13 @@ function Complete-OpsRun {
     exit 0
 }
 
-# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止；後果標籤未確認則拒絕（結束碼 1）。會改系統的動作都走它。
+# Invoke-OpsRun：先印將執行的指令；-WhatIf 時到此為止。會改系統的動作都走它。
 # 失敗一律丟例外（呼叫端用 try/catch 記帳）：外部程式的 $LASTEXITCODE 非 0 也算失敗，
 # 因為 $ErrorActionPreference = 'Stop' 管不到外部程式。
 function Invoke-OpsRun {
     param([Parameter(Mandatory)][string]$Display, [Parameter(Mandatory)][scriptblock]$Action)
     Write-OpsLine "+ $Display"
     if ($script:Cmdlet -and -not $script:Cmdlet.ShouldProcess($Display, 'Run')) { return }
-    # 後果標籤的子命令沒確認就不准動手；-WhatIf 已在上一行返回，不受限
-    if ($script:OpsConsequenceTags.Count -gt 0 -and -not $script:OpsTagsConfirmed) {
-        Stop-OpsScript -Code 1 -Title "子命令 $($script:OpsCurrentCommand) 掛後果標籤，未確認就要執行：$Display" `
-            -Fix '指令沒有執行；先呼叫 Confirm-OpsTags'
-    }
     $global:LASTEXITCODE = 0
     & $Action | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "指令結束碼 ${LASTEXITCODE}：$Display" }
@@ -592,30 +580,20 @@ function Show-AgentStatus {
 
 # 子命令表：選單、用法與分派都讀它。Fn 是處理函式；Verb 是選代理時的動詞。
 # 新增子命令 = 加一列 + 一個函式 + ValidateSet 補一個值。
-# Tags 從 $TagVocab 挑；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
+# Tags 是給操作者看的顯示文字，作者自由命名；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
 $SubCommands = [ordered]@{
     install   = @{ Desc = '把技能連進代理目錄'; Fn = 'Invoke-Install'; Verb = '安裝'; Tags = @() }
     uninstall = @{ Desc = '移除本 repo 建的連結'; Fn = 'Invoke-Uninstall'; Verb = '移除'; Tags = @() }
     status    = @{ Desc = '唯讀檢查連結狀態'; Fn = 'Invoke-Status'; Verb = '檢查'; Tags = @() }
 }
 
-# 標籤詞彙表：顯示文字對類別；表序即選單的排列順序（後果在前、前提在後）。翻譯時與子命令列一起改。
-$TagVocab = [ordered]@{
-    '停機' = '後果'; '重啟' = '後果'; '覆寫' = '後果'; '刪資料' = '後果'; '斷線' = '後果'; '計費' = '後果'; '對外' = '後果'
-    '提權' = '前提'; '連網' = '前提'; '跨機' = '前提'
-}
+# 目前執行的子命令名稱：分派器進子命令前填入，Assert-OpsAdmin 的訊息用它。
+$script:OpsCurrentCommand = ''
 
-# Get-OpsRowTags：回傳子命令的標籤，依詞彙表排序；表外的詞是腳本錯誤，點名詞與子命令後結束碼 1。
+# Get-OpsRowTags：照宣告順序回傳子命令的標籤，不檢查詞、不重排。
 function Get-OpsRowTags {
     param([string]$Name)
-    $tags = @($SubCommands[$Name]['Tags'] | Where-Object { $_ })
-    foreach ($tag in $tags) {
-        if (-not $TagVocab.Contains($tag)) {
-            Stop-OpsScript -Code 1 -Title "子命令 $Name 的標籤不在詞彙表：$tag" -Fix '只能用 $TagVocab 列出的詞'
-        }
-    }
-    $order = @($TagVocab.Keys)
-    @($tags | Sort-Object { $order.IndexOf($_) })
+    @($SubCommands[$Name]['Tags'] | Where-Object { $_ })
 }
 
 # Get-OpsHelpField 物件 欄位：Get-Help 物件缺欄位是常態（沒寫說明的 -WhatIf 就沒有 description），StrictMode 下直接取會丟例外。
@@ -741,13 +719,11 @@ function Test-OpsAdmin {
     ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-# Assert-OpsAdmin：目前子命令掛了「提權」且不是管理員就結束碼 2，什麼都還沒做。
+# Assert-OpsAdmin：需要管理員的子命令在第一行呼叫；不是管理員就結束碼 2，什麼都還沒做。
 # 不觸發 UAC、不重新啟動：只印等價指令，由操作者自己開系統管理員的 PowerShell。-WhatIf 不豁免。
 function Assert-OpsAdmin {
-    param([string]$Name, [string[]]$Tags)
-    if ($Tags -cnotcontains '提權') { return }
     if (Test-OpsAdmin) { return }
-    Write-OpsLine "✗ 子命令 $Name 需要系統管理員權限" -Color Red
+    Write-OpsLine "✗ 子命令 $($script:OpsCurrentCommand) 需要系統管理員權限" -Color Red
     Write-Host '    請以系統管理員身分開啟 PowerShell，再執行：'
     Write-OpsResume
     exit 2
@@ -756,12 +732,8 @@ function Assert-OpsAdmin {
 function Invoke-OpsCommand {
     param([string]$Name)
     if (-not $SubCommands.Contains($Name)) { Stop-OpsUsage "未知子命令：$Name" '用 -Help 查看可用的子命令' }
-    $tags = @(Get-OpsRowTags $Name)
-    $script:OpsConsequenceTags = @($tags | Where-Object { $TagVocab[$_] -eq '後果' })
     $script:OpsCurrentCommand = $Name
-    $script:OpsTagsConfirmed = $false
     Set-OpsRunCommand -Script $ScriptName -Name $Name -Bound $script:BoundArgs
-    Assert-OpsAdmin -Name $Name -Tags $tags
     & $SubCommands[$Name].Fn
 }
 
@@ -790,7 +762,7 @@ function Format-OpsMenuDesc {
 function Invoke-OpsMenu {
     $names = @($SubCommands.Keys)
     $cols = @{}
-    foreach ($n in $names) { $cols[$n] = Format-OpsTagCol -Tags @(Get-OpsRowTags $n) }  # 表外的詞在此結束碼 1
+    foreach ($n in $names) { $cols[$n] = Format-OpsTagCol -Tags @(Get-OpsRowTags $n) }
     $width = 0
     foreach ($n in $names) { $width = [Math]::Max($width, (Get-OpsDisplayWidth $cols[$n])) }
     $items = @($names | ForEach-Object { '{0,-10} {1}' -f $_, (Format-OpsMenuDesc -Col $cols[$_] -Width $width -Desc $SubCommands[$_].Desc) })

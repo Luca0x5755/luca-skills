@@ -1,7 +1,6 @@
 # 運維腳本骨架
 
 `skills/draft/ops-script/` 的 bash（`skeleton.sh`）與 PowerShell（`skeleton.ps1`）骨架，其 ops-lib 提供**逐步模式**與**繼續指令**：不熟專案的操作者可以逐個**步驟**讀說明、按 Enter 才往下跑；腳本沒做完就停下時，直接點名下一步要打的指令。子命令選單的 0 號列不離開選單就印出 `--help`。bash 版只讓需要 root 的那幾行經 `sudo` 執行，寫進 repo 與家目錄的檔案留在操作者名下；PowerShell 版維持整個行程為系統管理員。寫運維腳本的人複製骨架取得這些行為，`scripts/manage.sh`／`manage.ps1` 只逐字同步 ops-lib 區段。續跑依系統狀態收斂、不做 `--from`。
-本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
 
@@ -26,37 +25,37 @@ PR-OPS-18 — 從選單進入逐步模式（唯一參數是 `--step`／`-Step`�
 PR-OPS-19 — 繼續指令與選單等價指令同一種寫法：bash `→ <腳本名> <子命令> <參數...>`，PowerShell `-> <腳本名> <子命令> <參數...>`，腳本名與等價指令相同。
 PR-OPS-20 — `hello` 互動挑選目錄後，以 `resume_arg`／`Add-OpsResumeArg` 補登 `--pick <名稱,...>`（PowerShell `-Pick <名稱,...>`），所以它的繼續指令重跑時不再進多選器。
 PR-OPS-21 — 選單行的子命令標籤位在名稱之後、描述之前，以一對半形方括號包住、標籤間以一個空白分隔，形如 `export   [停機 提權] 匯出資料`。
-PR-OPS-22 — 選單印出的標籤依詞彙表順序排列：後果標籤在前、前提標籤在後（詞彙與分類見 `skills/draft/ops-script/TAGS.md`，骨架的 `TAG_VOCAB`／`$TagVocab` 同序）。
+PR-OPS-22 — retired：由 PR-OPS-70 取代
 PR-OPS-23 — 子命令表中任一列有標籤時，其餘列補空白到全表最寬的標籤欄，各列描述起始欄位相同；全表都沒有標籤時不留標籤欄，名稱後直接接描述。
 PR-OPS-24 — bash 的 `--help` 印出的子命令列，標籤文字與選單上的一字不差。
-PR-OPS-25 — `TAGS.md` 列出十個標籤，每個寫明類別（後果或前提）、判準與英文對照；另列落選詞與理由。`SKILL.md` 與 `POWERSHELL.md` 以相對連結指向 `TAGS.md`，不重列十個詞的判準。
-PR-OPS-26 — ops-lib 提供 bash `confirm_tags "<提示>"`／PowerShell `Confirm-OpsTags`：帶 `-y`（PowerShell `-Yes`）時不提問、直接通過。
-PR-OPS-27 — `confirm_tags`／`Confirm-OpsTags` 在沒有 `-y` 且沒有終端機時，以結束碼 2 結束，訊息點名要加 `-y`（PowerShell `-Yes`）。
-PR-OPS-28 — `confirm_tags`／`Confirm-OpsTags` 在終端機上的提示以「這會<該子命令的後果標籤，以「、」分隔>。」開頭，接著是作者給的提示；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
-PR-OPS-29 — 掛後果標籤的子命令，尚未通過 `confirm_tags`／`Confirm-OpsTags` 就呼叫 `run`（PowerShell 對應的執行函式）時，指令不執行，以結束碼 1 結束，訊息點名子命令名與 `confirm_tags`（PowerShell `Confirm-OpsTags`）。
-PR-OPS-30 — `--dry-run`（PowerShell `-WhatIf`）時，`run` 不因未確認而拒絕，照常只印指令。
-PR-OPS-31 — 沒掛後果標籤的子命令（含只掛前提標籤的），`run` 不要求確認。
-PR-OPS-32 — `confirm`（PowerShell `Confirm-Ops`）仍供後果標籤以外的是非題使用，行為不變。
-PR-OPS-33 — bash：掛提權的子命令在 `EUID` 不為 0 且有終端機時，進入子命令前跑一次 `sudo -v`；失敗就以結束碼 1 結束，不執行任何步驟。從命令列與從選單進入皆同。
-PR-OPS-34 — PowerShell：掛提權的子命令在目前身分不是 Windows 系統管理員時，進入子命令前以結束碼 2 結束，不執行任何步驟，訊息說明要以系統管理員身分開啟 PowerShell，並印出 `-> <腳本名> <子命令> <參數...>`；從命令列與從選單進入皆同。
-PR-OPS-35 — 提權檢查不因 `--dry-run`（PowerShell `-WhatIf`）豁免。
+PR-OPS-25 — retired：由 PR-OPS-71 取代
+PR-OPS-26 — retired：由 PR-OPS-72 取代
+PR-OPS-27 — retired：由 PR-OPS-73 取代
+PR-OPS-28 — retired：由 PR-OPS-74 取代
+PR-OPS-29 — retired：由 PR-OPS-75 取代
+PR-OPS-30 — retired：由 PR-OPS-75 取代
+PR-OPS-31 — retired：由 PR-OPS-75 取代
+PR-OPS-32 — `confirm`（PowerShell `Confirm-Ops`）仍供 `confirm_change`（`Confirm-OpsChange`）以外的是非題使用，行為不變。
+PR-OPS-33 — retired：由 PR-OPS-76 取代
+PR-OPS-34 — retired：由 PR-OPS-77 取代
+PR-OPS-35 — 提權檢查（`require_elevation`／`Assert-OpsAdmin`）不因 `--dry-run`（PowerShell `-WhatIf`）豁免。
 PR-OPS-36 — PowerShell：提權檢查不觸發 UAC，也不以提權方式重新執行腳本。bash 與 PowerShell 都不重新執行腳本自己。
-PR-OPS-37 — 骨架有子命令 `clean`，標籤為刪資料：先列出 `hello` 建立、將被刪除的目錄，再呼叫 `confirm_tags`／`Confirm-OpsTags`，通過後經 `run` 刪除；`--dry-run`（`-WhatIf`）時只印指令、不刪除。
+PR-OPS-37 — retired：由 PR-OPS-78 取代
 PR-OPS-38 — 骨架測試鎖住每個子命令的標籤集合，空集合也算：`hello` 無標籤、`clean` 為刪資料。
 PR-OPS-39 — retired：由 PR-INSTALL-08 取代
 PR-OPS-40 — `manage.*` 的測試鎖住每個子命令的標籤集合：`install`、`uninstall`、`status` 皆無標籤，選單不留標籤欄。
-PR-OPS-41 — `SKILL.md` 與 `POWERSHELL.md` 寫明判斷流程：新增或修改子命令時對照 `TAGS.md` 逐一判斷，每個標籤附上觸發它的程式碼行，沒有就寫「無」，交人拍板；腳本的測試鎖住每個子命令的標籤集合，空集合也算。
-PR-OPS-42 — `SKILL.md` 寫明遷移規則：既有腳本同步到 ops-lib v9 以上的版本時，在同一變更裡把 `[需確認]` 子命令列遷移成子命令標籤；`[需確認]` 不是合法標籤。
-PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代後果標籤帶來的確認。
+PR-OPS-41 — retired：由 PR-OPS-79 取代
+PR-OPS-42 — retired：由 PR-OPS-80 取代
+PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代子命令改動系統前的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段版號一致（`grep -rn "BEGIN ops-lib"` 列出的版號都相同），且與骨架逐字相同。
-PR-OPS-45 — PR-OPS-21～24、26～40、44、46、57、58、60～64、66～69 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
-PR-OPS-46 — 子命令表宣告了詞彙表外的詞時，畫選單或執行該子命令都以結束碼 1 結束，訊息點名那個詞與子命令名。
+PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、57、58、61、66～70、72～78、81～85 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-46 — retired：由 PR-OPS-81 取代
 PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
 PR-OPS-48 — PowerShell 骨架測試是 `tests/scripts/test-ops-script-skeleton.ps1`，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行。
 PR-OPS-49 — 沒設 `SKELETON_TEST_SHELL` 時一次執行驗證兩個版本：受測的 `skeleton.ps1` 分別在 `powershell.exe`（5.1）與 `pwsh`（7）的子行程中跑過每一組 CLI 與 LIB 斷言，輸出點名正在驗證哪個版本。`SKELETON_TEST_SHELL` 設為 `powershell.exe` 或 `pwsh` 時只驗那一個版本；設為其他值時不跑任何斷言，點名該值並以結束碼 1 結束。
 PR-OPS-50 — 找不到要驗的版本（`powershell.exe` 或 `pwsh`）時，輸出點名沒驗證的版本，並以結束碼 1 結束。
 PR-OPS-51 — 在非 Windows 系統上執行時，不跑任何斷言，以結束碼 2 結束，訊息說明這支測試只在 Windows 跑。
-PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～23、26～32、34～38、44、46、57、58、66～69，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
+PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～21、23、32、35、36、38、44、57、58、66～70、72～75、77、78、81、85，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
 PR-OPS-53 — 拿掉 `skeleton.ps1` 的提權檢查後，PowerShell 骨架測試在兩個版本都失敗；放回後全部通過（紅燈確認）。
 PR-OPS-54 — `.github/workflows/windows.yml` 只放 Windows job，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，兩個版本各自跑（job 拆分見該檔的 matrix）；整個檔不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。推上 `main` 一律跑；PR 只在改到該檔 `on.pull_request.paths` 列出的路徑時跑。
 PR-OPS-55 — `check.sh` [20] 在 `windows.yml` 出現 `shell: bash`、以 `bash` 開頭的 `run:`、或不是 `windows-*` 的 `runs-on:` 時失敗，訊息點名那一行；`windows.yml` 不存在、或沒有執行 `tests/scripts/test-ops-script-skeleton.ps1` 時也失敗；`check.yml` 的 ubuntu job 用 bash 不受影響。
@@ -64,23 +63,39 @@ PR-OPS-56 — `skills/draft/ops-script/SKILL.md` 寫明 bash 測試與檢查只�
 PR-OPS-57 — 子命令選單（骨架與 `manage.*`）的最後一列是 `0) help 顯示說明`，與子命令列同一套欄位：編號欄同寬，`help` 補到名稱欄寬，有標籤欄時留空白標籤欄，描述對齊。輸入數值為 0（含 `00`、前後空白）時印出與 `--help`（PowerShell `-Help`）相同的說明，bash 走 stderr、PowerShell 走 host，然後重畫選單；選 0 之後按 `q` 以結束碼 1 結束，不執行任何子命令。
 PR-OPS-58 — `select_one`（PowerShell `Select-OpsOne`）收選填的說明參數：bash `--help-with <函式>`，PowerShell `-Help <區塊>`。有給時最後一個項目改畫成 0 號列（列文字由呼叫端排好），0 在迴圈內處理，回傳值只有 1..n 或取消；PowerShell 的說明區塊寫進管線的內容改印到 host，不進回傳值。沒給時不畫 0 號列，0 照舊是無效的選項。
 PR-OPS-59 — `SKILL.md` 寫明子命令選單開啟說明參數、其他單選不開；遷移規則提醒從畫面抓子命令列的測試以 `^ +[1-9][0-9]*\) ` 比對，避開 0 號列。`POWERSHELL.md` 的函式對照表列出 `--help-with usage` 對應 `-Help { Write-Usage }`。
-PR-OPS-60 — bash：掛提權的子命令在 `EUID` 不為 0 且沒有終端機時，進入子命令前跑 `sudo -n true`，不提示密碼；失敗就以結束碼 2 結束，不執行任何步驟，修法點名 sudoers 的 NOPASSWD，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`。
-PR-OPS-61 — bash：`EUID` 為 0 且 `SUDO_USER` 非空（以 `sudo` 跑整支）時，任何子命令（不分有沒有掛提權，骨架與 `manage.sh` 皆同）都在進入前以結束碼 2 結束，不執行任何步驟，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`；`--help` 不受影響。
-PR-OPS-62 — bash：`EUID` 為 0 且沒有 `SUDO_USER`（root 的排程、容器、CI）時，掛提權的子命令照常執行，不呼叫 `sudo`。
-PR-OPS-63 — bash：`as_root DRY 指令...` 與 `run` 同形：印出將執行的指令、`DRY=1` 時不執行、掛後果標籤而未通過 `confirm_tags` 時拒絕。已是 root 時直接執行；否則有終端機經 `sudo <指令>`、沒有終端機經 `sudo -n <指令>` 執行，印出的指令就是實際執行的那一行。
-PR-OPS-64 — bash：沒掛提權的子命令以非 root 執行時，分派器不呼叫 `sudo`。
-PR-OPS-65 — `SKILL.md` 寫明 bash 逐行提權的規則（`as_root`、取得憑證的時機、拒絕以 `sudo` 跑整支、真正的 root 照常）與 v11 的遷移（區段外的分派器一併複製、root 指令包上 `as_root`、`sudo` 排程改成操作者的 crontab 加 NOPASSWD）；`POWERSHELL.md` 寫明整個行程為管理員是刻意與 bash 不同與理由，並列「UAC 輸入另一個管理員帳號」為已知限制；`TAGS.md` 的提權判準分寫兩平台。
+PR-OPS-60 — retired：由 PR-OPS-82 取代
+PR-OPS-61 — bash：`EUID` 為 0 且 `SUDO_USER` 非空（以 `sudo` 跑整支）時，任何子命令（不論有沒有呼叫 `require_elevation`，骨架與 `manage.sh` 皆同）都在進入前以結束碼 2 結束，不執行任何步驟，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`；`--help` 不受影響。
+PR-OPS-62 — retired：由 PR-OPS-83 取代
+PR-OPS-63 — retired：由 PR-OPS-84 取代
+PR-OPS-64 — retired：由 PR-OPS-85 取代
+PR-OPS-65 — `SKILL.md` 寫明 bash 逐行提權的規則（`as_root`、子命令第一行呼叫 `require_elevation`、拒絕以 `sudo` 跑整支、真正的 root 照常）與 v11 的遷移（區段外的分派器一併複製、root 指令包上 `as_root`、`sudo` 排程改成操作者的 crontab 加 NOPASSWD）；`POWERSHELL.md` 寫明整個行程為管理員是刻意與 bash 不同與理由，並列「UAC 輸入另一個管理員帳號」為已知限制；`TAGS.md` 的提權列寫明兩平台各自該呼叫什麼。
 PR-OPS-66 — `multiselect`（PowerShell `Select-OpsMulti`）收選填的預設勾選：bash `--checked "<編號...>"`（空白或換行分隔），PowerShell `-Checked <編號...>`，編號與它的輸出同形。開啟時這些列畫成 `[x]`，操作者照常切換；Enter 照畫面上的勾選確定。
 PR-OPS-67 — 預設勾選的編號不在 1～項目數之內時，不畫清單，以結束碼 1 結束，訊息點名那個編號。
 PR-OPS-68 — `multiselect`／`Select-OpsMulti` 輸入 `q`（不分大小寫、可帶前後空白）即取消，與什麼都沒選就 Enter、讀到輸入結束相同：bash 回傳 1、stdout 無輸出，PowerShell 不輸出；提示列寫明 `q 取消`。
 PR-OPS-69 — 骨架 `hello` 的互動挑選把 `HELLO_DIR` 下已存在的目錄預設勾選；直接 Enter 選定它們，並照常補登 `--pick`（PowerShell `-Pick`）。
+PR-OPS-70 — 選單印出的標籤照子命令表宣告的順序原樣印出，不重排；標籤欄寬以 ASCII 一字 1 欄、其餘一字 2 欄計，中英混排時各列描述仍對齊。
+PR-OPS-71 — `TAGS.md` 是常見標籤參考：列出常見標籤的判準、英文對照與通常搭配的呼叫，另列通常沒用的詞與理由；不分類，寫明優先沿用同專案其他運維腳本已用的詞。`SKILL.md` 與 `POWERSHELL.md` 以相對連結指向 `TAGS.md`，不重列判準。
+PR-OPS-72 — ops-lib 提供 bash `confirm_change "<提示>"`／PowerShell `Confirm-OpsChange`：帶 `-y`（PowerShell `-Yes`）時不提問、直接通過。
+PR-OPS-73 — `confirm_change`／`Confirm-OpsChange` 在沒有 `-y` 且沒有終端機時，以結束碼 2 結束，訊息點名要加 `-y`（PowerShell `-Yes`）。
+PR-OPS-74 — `confirm_change`／`Confirm-OpsChange` 在終端機上只印作者給的提示加 `[y/N]`，不從標籤組字；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
+PR-OPS-75 — `run`、`as_root`（PowerShell `Invoke-OpsRun`）不檢查子命令是否確認過：不論掛什麼標籤，都照常印出並執行指令；`--dry-run`（`-WhatIf`）時只印不執行。
+PR-OPS-76 — bash：子命令呼叫 `require_elevation` 時，`EUID` 不為 0 且有終端機就跑一次 `sudo -v`；失敗就以結束碼 1 結束，呼叫之後的步驟都不執行。從命令列與從選單進入皆同。
+PR-OPS-77 — PowerShell：子命令呼叫 `Assert-OpsAdmin` 時，目前身分不是 Windows 系統管理員就以結束碼 2 結束，呼叫之後的步驟都不執行，訊息說明要以系統管理員身分開啟 PowerShell，並印出 `-> <腳本名> <子命令> <參數...>`；從命令列與從選單進入皆同。
+PR-OPS-78 — 骨架有子命令 `clean`，標籤為刪資料：先列出 `hello` 建立、將被刪除的目錄，再以 `刪除以上目錄？` 呼叫 `confirm_change`／`Confirm-OpsChange`，通過後經 `run` 刪除；`--dry-run`（`-WhatIf`）時只印指令、不詢問、不刪除。
+PR-OPS-79 — `SKILL.md` 與 `POWERSHELL.md` 寫明標籤的建議流程：新增或修改子命令時，先沿用同專案其他運維腳本已用的詞，再參考 `TAGS.md`，每個詞附上觸發它的程式碼行，交人拍板、不強制；腳本的測試鎖住每個子命令的標籤集合，空集合也算。
+PR-OPS-80 — `SKILL.md` 寫明 v14 的遷移：`confirm_tags` 改名 `confirm_change` 且提示不再加「這會<標籤>。」、`run` 不再擋未確認的指令、區段外的詞彙表與標籤檢查移除、原本掛提權的子命令在第一行呼叫 `require_elevation`（PowerShell `Assert-OpsAdmin`）、既有標籤文字照樣合法；另保留 v9 以上把 `[需確認]` 列改寫成標籤的規則。
+PR-OPS-81 — 子命令表的標籤寫什麼詞都照樣畫進選單、照樣執行該子命令，不因詞而結束。
+PR-OPS-82 — bash：子命令呼叫 `require_elevation` 時，`EUID` 不為 0 且沒有終端機就跑 `sudo -n true`，不提示密碼；失敗就以結束碼 2 結束，呼叫之後的步驟都不執行，修法點名 sudoers 的 NOPASSWD，並印出不帶 `sudo` 的 `→ <腳本名> <子命令> <參數...>`。
+PR-OPS-83 — bash：`EUID` 為 0 且沒有 `SUDO_USER`（root 的排程、容器、CI）時，呼叫 `require_elevation` 的子命令照常執行，不呼叫 `sudo`。
+PR-OPS-84 — bash：`as_root DRY 指令...` 與 `run` 同形：印出將執行的指令、`DRY=1` 時不執行。已是 root 時直接執行；否則有終端機經 `sudo <指令>`、沒有終端機經 `sudo -n <指令>` 執行，印出的指令就是實際執行的那一行。
+PR-OPS-85 — 分派器不依標籤呼叫 `sudo` 或檢查管理員：掛了提權標籤、但沒呼叫 `require_elevation`／`Assert-OpsAdmin` 也沒有 `as_root` 的子命令，以非 root、非管理員照常執行。
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21～24、26～33、35、37、38、44、46、57、58、60～64、66～69，以及 PR-OPS-14、65 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、33、60～64 只在 bash。
-- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21～23、26～32、34～38、44、46、57、58、66～69，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-34 只在 PowerShell。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、23、24、32、35、38、44、57、58、61、66～70、72～76、78、81～85，以及 PR-OPS-14、65、80 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
+- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21、23、32、35～38、44、57、58、66～70、72～75、77、78、81、85，以及 PR-OPS-14 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-INSTALL-08（`uninstall` 不確認）、PR-OPS-40、57（`manage.*` 的選單），PR-OPS-61 在 `manage.sh` 的拒絕，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[20] 守 PR-OPS-54、55（`windows.yml` 只放 Windows job、不跑 bash、有跑 PowerShell 骨架測試）；PR-OPS-54 的路徑過濾沒有自動斷言。
 - PR-OPS-49 的版本選擇與 PR-OPS-50、51 靠 `SKELETON_TEST_SHELL` 與測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。
-- PR-OPS-25、41、42、43、47、56、59 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
+- PR-OPS-43、47、56、59、71、79 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
 - PR-OPS-07、08 由 `tests/scripts/test-ops-script-skeleton.sh`、`.ps1` 驗證，骨架本身帶 `-y`（PowerShell `-Yes`）：`--step` 與 `--dry-run` 並用，bash 在 CLI 層跑過（`[CLI v8]` 區塊），PowerShell 的 `-Step` 與 `-WhatIf` 並用以 LIB 片段驗證（`[LIB v8] 停點與確認、-WhatIf 互相獨立`）；Enter 停點和確認互相獨立，兩個版本都以 LIB 片段驗證（bash 的 `[LIB v8] 兩道閘門分開`、PowerShell 同一個 `[LIB v8]` 區塊），其中帶 `-y` 時 Enter 停點仍會停只有 bash 有斷言。

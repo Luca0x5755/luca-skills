@@ -9,8 +9,8 @@ Windows 沒有這類問題：UAC 提權不換使用者，`%USERPROFILE%` 與 HKC
 ## 決定
 
 - **bash**：腳本以一般使用者執行，只有需要 root 的指令包 `as_root`（已是 root 時不加前綴）。
-  - 需要 root 的子命令在第一行呼叫 `require_elevation` 取得憑證（誰呼叫見 0006）：有終端機跑 `sudo -v`，密碼提示出現在任何動作之前；沒有終端機跑非互動的憑證檢查，失敗時的結束碼與修法見 `docs/capabilities/ops-script.md` 的 PR-OPS-60～62，也可改在終端機執行。`--dry-run` 不豁免。
-  - EUID 為 0 且有 `SUDO_USER`（以 `sudo` 跑整支）：分派器在進任何子命令前就拒絕，結束碼與提示見 `docs/capabilities/ops-script.md` 的 PR-OPS-60～62 — 不需要 root 的子命令寫出的檔案一樣會變成 root 所有。
+  - 需要 root 的子命令在第一行呼叫 `require_elevation` 取得憑證（誰呼叫見 0006）：有終端機跑 `sudo -v`，密碼提示出現在任何動作之前；沒有終端機跑非互動的憑證檢查，失敗時的結束碼與修法見 `docs/capabilities/ops-script.md` 的 PR-OPS-76、82，也可改在終端機執行。`--dry-run` 不豁免。
+  - EUID 為 0 且有 `SUDO_USER`（以 `sudo` 跑整支）：分派器在進任何子命令前就拒絕，結束碼與提示見 `docs/capabilities/ops-script.md` 的 PR-OPS-61 — 不需要 root 的子命令寫出的檔案一樣會變成 root 所有。
   - EUID 為 0 且無 `SUDO_USER`（root 的排程、容器、CI）：照常執行。
 - **PowerShell**：需要管理員的子命令在第一行呼叫 `Assert-OpsAdmin`，檢查整個行程為管理員，不觸發 UAC、不重新啟動。`POWERSHELL.md` 寫明此處刻意與 bash 不同與理由；「標準使用者在 UAC 輸入另一個管理員帳號」會換身分，列為已知限制。
 - 分派器的函式在 ops-lib 逐字區段外，同步既有腳本時一併複製，並在同一變更把需要 root 的子命令裡要 root 的指令包上 `as_root`。
