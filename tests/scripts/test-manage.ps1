@@ -399,6 +399,10 @@ try {
     New-Item -ItemType Directory -Path (Get-SkillPath 'claude') -Force | Out-Null
     $result = Invoke-Manage -Tty -StandardInput "1`n`n"
     Assert-That ($result.ExitCode -eq 1) 'a same-name folder is not a managed link: nothing checked, Enter cancels'
+    Reset-Home
+    $null = Invoke-Manage -Arguments @('install', 'codex')
+    $result = Invoke-Manage -Arguments @('install')
+    Assert-That ($result.ExitCode -eq 2) 'without a terminal the default check does not apply: no agent still exits 2'
 
     Write-Host 'q cancels the agent picker'
     Reset-Home

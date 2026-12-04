@@ -420,6 +420,10 @@ check eq "$rc" 0 'uninstall 預設勾選 codex 後直接 Enter 應完成'
 mkdir -p "$test_home/.claude/skills/ask-luca"
 t '\n' install
 check eq "$rc" 1 '沒有本 repo 連結（只有同名資料夾）時不預設勾選，直接 Enter 應取消'
+reset_home
+m install codex
+m install
+check eq "$rc" 2 '沒有終端機時預設勾選不生效，沒給代理仍應結束碼 2'
 
 echo 'interactive: q cancels the agent picker'
 reset_home
