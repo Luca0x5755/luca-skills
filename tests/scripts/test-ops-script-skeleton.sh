@@ -656,7 +656,7 @@ expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
 
-echo "[LIB v14] PR-OPS-61、62、65、76、82、83、85：bash 逐行提權由子命令呼叫"
+echo "[LIB v14] PR-OPS-61、76、82、83、85：bash 逐行提權由子命令呼叫"
 # 假 sudo：記下每次收到的參數（一行一次），結束碼取 SUDO_RC（預設 0）；前綴參數之後的指令照跑。
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/sudo" <<'SH'
