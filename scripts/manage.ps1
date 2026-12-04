@@ -86,7 +86,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v12 ----
+# ---- BEGIN ops-lib v13 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -293,14 +293,21 @@ function Update-OpsSelection {
     }
 }
 
-# Select-OpsMulti -Title -Items：畫面與提示走 host；確定後管線輸出每個選中的編號（1 起算、遞增）。
-# 取消（什麼都沒選就 Enter，或讀到 EOF）什麼都不輸出，由呼叫端用 @(...).Count 決定怎麼收尾。
+# Select-OpsMulti [-Checked 編號...] -Title -Items：畫面與提示走 host；確定後管線輸出每個選中的編號（1 起算、遞增）。
+# -Checked：預設勾選，與本函式的輸出同形；只是畫面的初始狀態，Enter 照目前勾選確定。編號越界是呼叫端的 bug，以結束碼 1 點名它。
+# 取消（q、什麼都沒選就 Enter，或讀到 EOF）什麼都不輸出，由呼叫端用 @(...).Count 決定怎麼收尾。
 function Select-OpsMulti {
-    param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items)
+    param([long[]]$Checked = @(), [Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items)
     $sel = New-Object 'int[]' $Items.Count
+    foreach ($c in $Checked) {
+        if ($c -lt 1 -or $c -gt $Items.Count) {
+            Stop-OpsScript -Title "Select-OpsMulti -Checked 的編號無效：$c" -Fix "只能給 1～$($Items.Count) 的編號"
+        }
+        $sel[$c - 1] = 1
+    }
     $w = "$($Items.Count)".Length
     while ($true) {
-        Write-Host "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定）"
+        Write-Host "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）"
         # 編號在前、標記在後，編號欄寬依項目數；與選單的 `N) 名稱` 對齊。
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($sel[$i]) { 'x' } else { ' ' }
@@ -310,6 +317,7 @@ function Select-OpsMulti {
         $line = [Console]::In.ReadLine()
         if ($null -eq $line) { return }
         if (-not $line.Trim()) { break }
+        if ($line.Trim() -match '^[qQ]$') { return }
         Update-OpsSelection $sel $line
     }
     for ($i = 0; $i -lt $Items.Count; $i++) { if ($sel[$i]) { $i + 1 } }
@@ -519,6 +527,13 @@ function Get-OwnedLink {
     }
 }
 
+# Get-AgentWithLink：已有本 repo 建立的連結的代理編號；三個子命令共用的預設勾選。
+function Get-AgentWithLink {
+    for ($i = 0; $i -lt $AgentNames.Count; $i++) {
+        if (@(Get-OwnedLink $Dests[$AgentNames[$i]]).Count -gt 0) { $i + 1 }
+    }
+}
+
 function Uninstall-Agent {
     param([string]$Name)
     $dest = $Dests[$Name]
@@ -664,7 +679,7 @@ function Stop-OpsUsage {
 }
 
 # Get-AgentPick：回傳選中的代理編號（同 Select-OpsMulti）。給了名稱就交 Resolve-OpsPick 比對，不認得的結束碼 2；
-# 沒給就在終端機上多選，不替操作者挑；沒終端機結束碼 2，沒選或 EOF 結束碼 1。
+# 沒給就在終端機上多選，已有本 repo 連結的代理預設勾選，Enter 才算選定；沒終端機結束碼 2，取消（q、沒選、EOF）結束碼 1。
 # 名稱先轉小寫：參數繫結器本來就不分大小寫（./manage.ps1 Claude 一直可用），Resolve-OpsPick 卻分。
 function Get-AgentPick {
     param([string]$Name, [string[]]$Given)
@@ -674,7 +689,7 @@ function Get-AgentPick {
     if (-not (Test-OpsTty -Stream In)) {
         Stop-OpsUsage '沒有指定代理' "例：$ScriptName $Name claude；或在終端機中執行以互動選擇"
     }
-    $picks = @(Select-OpsMulti -Title "要$($SubCommands[$Name].Verb)哪些代理？" -Items $AgentNames)
+    $picks = @(Select-OpsMulti -Checked @(Get-AgentWithLink) -Title "要$($SubCommands[$Name].Verb)哪些代理？" -Items $AgentNames)
     if ($picks.Count -eq 0) { Stop-OpsScript -Title '已取消' -Fix '沒有選任何代理，什麼都沒做' }
     $picks
 }

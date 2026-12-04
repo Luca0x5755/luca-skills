@@ -362,7 +362,7 @@ try {
     Assert-That ($result.ExitCode -eq 0 -and (Test-Linked 'codex') -and (Test-Linked 'claude')) 'multi-selection did not install both agents'
     Assert-That (-not (Test-Path (Join-Path $testHome '.copilot\skills'))) 'multi-selection installed an unselected agent'
     Assert-That (@($result.Output -match '即將安裝：claude, codex$').Count -eq 1) 'selection summary should follow list order'
-    Assert-That (@($result.Output -match '要安裝哪些代理？（例：1 3 5-7；a 全選、n 全不選、Enter 確定）$').Count -eq 2) 'agent prompt is not the ops-lib multiselect'
+    Assert-That (@($result.Output -match '要安裝哪些代理？（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）$').Count -eq 2) 'agent prompt is not the ops-lib multiselect'
     foreach ($line in '  1) [x] claude', '  2) [ ] copilot', '  3) [x] codex') {
       Assert-That ($result.Output -contains $line) "agent prompt is missing: $line"
     }
@@ -382,9 +382,33 @@ try {
     Write-Host 'uninstall from the menu completes without any confirmation input'
     Reset-Home
     $null = Invoke-Manage -Arguments @('install', 'copilot')
-    $result = Invoke-Manage -Tty -StandardInput "2`n2`n`n"
+    $result = Invoke-Manage -Tty -StandardInput "2`n`n"
     Assert-That ($result.ExitCode -eq 0 -and -not (Test-Linked 'copilot')) "menu uninstall should finish: $($result.Output -join [Environment]::NewLine)"
     Assert-That (-not ($result.Output -match '繼續？')) 'uninstall still asked for confirmation'
+
+    Write-Host "agents that already hold this repo's links start checked"
+    Reset-Home
+    $null = Invoke-Manage -Arguments @('install', 'codex')
+    foreach ($sub in 1, 3, 2) {
+      $result = Invoke-Manage -Tty -StandardInput "$sub`n`n"
+      Assert-That ($result.Output -contains '  3) [x] codex') "menu $sub：有本 repo 連結的 codex 沒預設勾選"
+      Assert-That ($result.Output -contains '  1) [ ] claude') "menu $sub：沒連結的 claude 不該預設勾選"
+      Assert-That (@($result.Output -match '即將.*：codex$').Count -eq 1) "menu $sub：直接 Enter 沒有只選 codex: $($result.Output -join ' | ')"
+    }
+    Assert-That ($result.ExitCode -eq 0 -and -not (Test-Linked 'codex')) 'uninstall with the default pick should remove codex'
+    New-Item -ItemType Directory -Path (Get-SkillPath 'claude') -Force | Out-Null
+    $result = Invoke-Manage -Tty -StandardInput "1`n`n"
+    Assert-That ($result.ExitCode -eq 1) 'a same-name folder is not a managed link: nothing checked, Enter cancels'
+    Reset-Home
+    $null = Invoke-Manage -Arguments @('install', 'codex')
+    $result = Invoke-Manage -Arguments @('install')
+    Assert-That ($result.ExitCode -eq 2) 'without a terminal the default check does not apply: no agent still exits 2'
+
+    Write-Host 'q cancels the agent picker'
+    Reset-Home
+    $null = Invoke-Manage -Arguments @('install', 'codex')
+    $result = Invoke-Manage -Tty -StandardInput "2`nq`n"
+    Assert-That ($result.ExitCode -eq 1 -and (Test-Linked 'codex')) 'q should cancel uninstall with exit 1'
 
     Write-Host 'status from the menu reads only'
     $result = Invoke-Manage -Tty -StandardInput "3`n2`n`n"

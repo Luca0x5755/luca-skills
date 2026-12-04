@@ -82,7 +82,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:SKELETON_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v12 ----
+# ---- BEGIN ops-lib v13 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -289,14 +289,21 @@ function Update-OpsSelection {
     }
 }
 
-# Select-OpsMulti -Title -Items：畫面與提示走 host；確定後管線輸出每個選中的編號（1 起算、遞增）。
-# 取消（什麼都沒選就 Enter，或讀到 EOF）什麼都不輸出，由呼叫端用 @(...).Count 決定怎麼收尾。
+# Select-OpsMulti [-Checked 編號...] -Title -Items：畫面與提示走 host；確定後管線輸出每個選中的編號（1 起算、遞增）。
+# -Checked：預設勾選，與本函式的輸出同形；只是畫面的初始狀態，Enter 照目前勾選確定。編號越界是呼叫端的 bug，以結束碼 1 點名它。
+# 取消（q、什麼都沒選就 Enter，或讀到 EOF）什麼都不輸出，由呼叫端用 @(...).Count 決定怎麼收尾。
 function Select-OpsMulti {
-    param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items)
+    param([long[]]$Checked = @(), [Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][string[]]$Items)
     $sel = New-Object 'int[]' $Items.Count
+    foreach ($c in $Checked) {
+        if ($c -lt 1 -or $c -gt $Items.Count) {
+            Stop-OpsScript -Title "Select-OpsMulti -Checked 的編號無效：$c" -Fix "只能給 1～$($Items.Count) 的編號"
+        }
+        $sel[$c - 1] = 1
+    }
     $w = "$($Items.Count)".Length
     while ($true) {
-        Write-Host "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定）"
+        Write-Host "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）"
         # 編號在前、標記在後，編號欄寬依項目數；與選單的 `N) 名稱` 對齊。
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($sel[$i]) { 'x' } else { ' ' }
@@ -306,6 +313,7 @@ function Select-OpsMulti {
         $line = [Console]::In.ReadLine()
         if ($null -eq $line) { return }
         if (-not $line.Trim()) { break }
+        if ($line.Trim() -match '^[qQ]$') { return }
         Update-OpsSelection $sel $line
     }
     for ($i = 0; $i -lt $Items.Count; $i++) { if ($sel[$i]) { $i + 1 } }
@@ -542,7 +550,11 @@ function Invoke-Hello {
         $picks = @(Resolve-OpsPick -Flag '-Pick' -Raw $script:BoundPick -Items $HelloItems)
     } else {
         Assert-OpsTty -Fix '改用 -Pick 指定名稱（例：-Pick alpha,gamma），或在終端機中執行'
-        $picks = @(Select-OpsMulti -Title '要建立哪些目錄？' -Items $HelloItems)
+        # 已存在的目錄預設勾選：預設勾選只是畫面初始狀態，操作者按 Enter 才算選定
+        $existing = @(for ($i = 0; $i -lt $HelloItems.Count; $i++) {
+                if (Test-Path -LiteralPath (Join-Path $dir $HelloItems[$i]) -PathType Container) { $i + 1 }
+            })
+        $picks = @(Select-OpsMulti -Checked $existing -Title '要建立哪些目錄？' -Items $HelloItems)
         if ($picks.Count -eq 0) { Stop-OpsScript -Title '已取消' -Fix '沒有選任何項目，什麼都沒做' }
         # 互動挑的名稱補登成 -Pick：照繼續指令重跑就不會再進多選器
         Add-OpsResumeArg -Flag '-Pick' -Value @($picks | ForEach-Object { $HelloItems[$_ - 1] })

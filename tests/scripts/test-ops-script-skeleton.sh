@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v12 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v13 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -204,6 +204,29 @@ ms $'1\nn\n\n'; expect "全部取消勾選後 Enter 回 1" 1 "$MS_RC"
 lib 'multiselect 標題 a b' </dev/null >/dev/null 2>&1; expect "EOF 取消回 1" 1 $?
 out=$(lib 'multiselect 標題 a b' <<<$'1\n' 2>&1 >/dev/null); contains "畫面走 stderr" "$out" "標題"
 
+echo "[LIB v13] multiselect --checked：預設勾選只是初始畫面，Enter 照目前勾選確定"
+out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'\n' 2>/dev/null | paste -sd, -)
+expect "預設勾選 1 3 直接 Enter 回 1,3" "1,3" "$out"
+out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'\n' 2>&1 >/dev/null)
+contains "預設勾選的列畫成 [x]" "$out" "  3) [x] c"
+contains "沒預設的列畫成 [ ]" "$out" "  2) [ ] b"
+out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'3\n\n' 2>/dev/null | paste -sd, -)
+expect "預設勾選可以切掉" "1" "$out"
+out=$(lib 'multiselect --checked "$1" 標題 a b c' $'2\n3' <<<$'\n' 2>/dev/null | paste -sd, -)
+expect "換行分隔的預設（multiselect 自己的輸出）照收" "2,3" "$out"
+lib 'multiselect --checked "1" 標題 a b' <<<$'2\nq\n\n' >"$tmp/ms.out" 2>/dev/null; rc=$?
+expect "有預設時 q 取消回 1" 1 "$rc"
+expect "q 取消時 stdout 為空" "" "$(cat "$tmp/ms.out")"
+lib 'multiselect 標題 a b' <<<$'1\n Q \n' >/dev/null 2>&1; expect "大寫 Q（含前後空白）也取消" 1 $?
+lib 'multiselect --checked "1" 標題 a b' </dev/null >/dev/null 2>&1; expect "有預設時 EOF 仍是取消" 1 $?
+out=$(lib 'multiselect --checked "1 4" 標題 a b c' <<<$'1\n\n' 2>&1 >/dev/null); rc=$?
+expect "預設編號越界回 1" 1 "$rc"
+contains "越界訊息點名編號" "$out" "編號無效：4"
+lib 'multiselect --checked "0" 標題 a b' <<<$'1\n\n' >/dev/null 2>&1; expect "預設編號 0 回 1" 1 $?
+out=$(lib 'multiselect --checked "1 4" 標題 a b c' <<<$'\n' 2>&1 >/dev/null)
+case "$out" in *"[ ]"*) verdict ng "預設編號越界時不該畫清單" ;; *) verdict ok "預設編號越界時不畫清單" ;; esac
+contains "提示列出 q 取消" "$(lib 'multiselect 標題 a' <<<$'\n' 2>&1 >/dev/null)" "q 取消"
+
 echo "[LIB v4] 清單格式：編號在前、標記在後、編號依項目數補齊寬度"
 out=$(lib 'multiselect 標題 a b' <<<$'1\n\n' 2>&1 >/dev/null)
 contains "未選的列是「  1) [ ] a」" "$out" "  1) [ ] a"
@@ -306,6 +329,12 @@ contains "選單路徑出現總表" "$out" "總計：pass 1"
 HELLO_DIR="$tmp/menu-cancel" SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { return 0; }; cmd_hello' _ "$SK" >/dev/null 2>&1 <<<$'\n'
 expect "選單取消回 1" 1 $?
 [ ! -e "$tmp/menu-cancel" ] && verdict ok "選單取消不建立" || verdict ng "選單取消卻建立了目錄"
+echo "[LIB v13] hello 的多選器預設勾選已存在的目錄"
+d5="$tmp/menu-default"; mkdir -p "$d5/gamma"
+out=$(HELLO_DIR="$d5" lib "_is_tty() { return 0; }; run_command hello --step" 2>&1 >/dev/null <<<$'\nq\n'); rc=$?
+contains "已存在的 gamma 畫成 [x]" "$out" "3) [x] gamma"
+contains "不存在的 alpha 畫成 [ ]" "$out" "1) [ ] alpha"
+contains "直接 Enter 選定預設，繼續指令帶 --pick gamma" "$out" "→ skeleton.sh hello --step --pick gamma"
 
 echo "[回歸 v2] 審查發現的缺陷"
 # 輸入行不得依目前目錄的檔名做 glob 展開
@@ -743,14 +772,14 @@ ar "$AR; run_command guard"
 expect "後果標籤未確認：as_root 也擋，結束碼 1" 1 "$rc"
 [ ! -e "$tmp/flag" ] && verdict ok "後果標籤未確認：as_root 不執行" || verdict ng "後果標籤未確認：as_root 竟執行了"
 
-echo "[結構 v12] ops-lib 區段與 manage.sh 逐字相同"
+echo "[結構 v13] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
 
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v12" "$(cat "$SM")" "ops-lib v12"
+contains "SKILL.md 標明 v13" "$(cat "$SM")" "ops-lib v13"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
@@ -766,6 +795,9 @@ contains "SKILL.md：提權逐行經 as_root" "$doc" 'goes through `as_root "$dr
 contains "SKILL.md：以 sudo 跑整支一律拒絕" "$doc" 'root with `SUDO_USER` set) exits `2` for every subcommand'
 contains "SKILL.md：v11 同步要帶區段外的分派器" "$doc" 'Syncing a bash script to v11 also copies the dispatcher functions'
 contains "SKILL.md：v12 同步要帶選單排版" "$doc" 'Syncing to v12 also copies `menu_items` and `menu_row`'
+contains "SKILL.md：預設勾選只是起始畫面" "$doc" 'Checked rows are only the starting screen'
+contains "SKILL.md：v13 同步改多選器提示列" "$doc" 'Syncing to v13 changes the `multiselect` prompt line'
+contains "POWERSHELL.md：--checked 對應 -Checked" "$doc" '`Select-OpsMulti`, `-Checked`'
 contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'
 contains "陷阱：grep -q 與 pipefail" "$doc" "SIGPIPE"
 contains "陷阱：-u 下的空陣列" "$doc" '${arr[@]}'

@@ -194,9 +194,9 @@ function Test-StaticFile {
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
   $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
   $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v12 ----'
+  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v13 ----'
   $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v12 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
+  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v13 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
   $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsTags Assert-OpsTty Write-OpsStep',
     'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
     'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',
@@ -567,7 +567,7 @@ function Test-LibCore {
   Write-Host '[LIB v8] hello 互動挑選後補登 -Pick，照繼續指令重跑不再進多選器'
   $dbad = "$afile\x"
   $r = Invoke-StepLib -Shell $Shell -NoStepMode -Env @{ HELLO_DIR = $dbad } `
-    -Snippet 'function Select-OpsMulti { param($Title, $Items) 1; 3 }; Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{}); Invoke-Hello'
+    -Snippet 'function Select-OpsMulti { param($Checked, $Title, $Items) 1; 3 }; Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{}); Invoke-Hello'
   Assert-Equal '互動挑選建立失敗回 1' 1 $r.ExitCode
   Assert-Contains '互動挑選補登 -Pick' $r.Host '-> skeleton.ps1 hello -Pick alpha,gamma'
   $drr = New-TestPath "resume-$Ver"
@@ -578,6 +578,15 @@ function Test-LibCore {
   $r = Invoke-StepLib -Shell $Shell -NoStepMode -Env @{ HELLO_DIR = $dbad } `
     -Snippet '$script:HasPick = $true; $script:BoundPick = "alpha,gamma"; Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{Pick="alpha,gamma"}); Invoke-Hello'
   Assert-Equal '本來就帶 -Pick：繼續指令只有一個 -Pick' 1 (Get-Count (Get-LinesWith $r.Host '-> ') '-Pick')
+
+  Write-Host '[LIB v13] hello 的多選器預設勾選已存在的目錄'
+  $dd = New-TestPath "default-$Ver"
+  New-Item -ItemType Directory -Path (Join-Path $dd 'gamma') -Force | Out-Null
+  $r = Invoke-StepLib -Shell $Shell -StdIn "`nq`n" -Env @{ HELLO_DIR = $dd } `
+    -Snippet 'Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{}); Invoke-Hello'
+  Assert-Contains '已存在的 gamma 畫成 [x]' $r.Host '3) [x] gamma'
+  Assert-Contains '不存在的 alpha 畫成 [ ]' $r.Host '1) [ ] alpha'
+  Assert-Contains '直接 Enter 選定預設，繼續指令帶 -Pick gamma' $r.Host '-> skeleton.ps1 hello -Pick gamma'
 
   Write-Host '[CLI v8] 繼續指令走 host 串流、原參數來自腳本層繫結'
   $hello = @('hello', '-Pick', 'alpha,gamma')
@@ -635,6 +644,26 @@ function Test-LibPickers {
   Assert-Contains '選單 10 列時 10 號不補' $r.Host '  10) n10'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet 'Invoke-OpsMenu'
   Assert-Contains '選單 1 列時編號不補空白' $r.Host '  1) hello'
+
+  Write-Host '[LIB v13] Select-OpsMulti -Checked：預設勾選只是初始畫面，Enter 照目前勾選確定'
+  $mc = { param($In, $Checked = '1,3', $Items = '"a","b","c"')
+    Invoke-SkeletonLib -Shell $Shell -StdIn $In -HostFile `
+      -Snippet ('"RESULT=" + ((@(Select-OpsMulti -Checked ' + $Checked + ' -Title T -Items ' + $Items + ')) -join ",")') }
+  $r = & $mc "`n"
+  Assert-Equal '預設勾選 1 3 直接 Enter 回 1,3' '1,3' (Get-PickResult $r)
+  Assert-Contains '預設勾選的列畫成 [x]' $r.Host '  3) [x] c'
+  Assert-Contains '沒預設的列畫成 [ ]' $r.Host '  2) [ ] b'
+  Assert-Equal '預設勾選可以切掉' '1' (Get-PickResult (& $mc "3`n`n"))
+  $r = & $mc "2`nq`n`n"
+  Assert-Equal '有預設時 q 取消：無輸出' '' (Get-PickResult $r)
+  Assert-Equal '大寫 Q（含前後空白）也取消' '' (Invoke-PickMulti -Shell $Shell -StdIn "1`n Q `n`n")
+  Assert-Equal '有預設時 EOF 仍是取消' '' (Get-PickResult (& $mc ''))
+  $r = & $mc "1`n`n" '1,4'
+  Assert-Equal '預設編號越界回 1' 1 $r.ExitCode
+  Assert-Contains '越界訊息點名編號' $r.Host '編號無效：4'
+  Assert-NotContains '預設編號越界時不畫清單' $r.Host '[ ]' '預設編號越界時不該畫清單'
+  Assert-Equal '預設編號 0 回 1' 1 (& $mc "1`n`n" '0').ExitCode
+  Assert-Contains '提示列出 q 取消' (& $mc "`n").Host 'q 取消'
 
   Write-Host '[LIB v6] Select-OpsOne（輸入有效編號即選定；Enter、q、EOF 取消；無效輸入說明後重問）'
   $so = { param($In) Invoke-PickOne -Shell $Shell -StdIn $In }
