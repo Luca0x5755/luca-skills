@@ -45,7 +45,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v13 ----
+# ---- BEGIN ops-lib v14 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -77,18 +77,12 @@ confirm() {
   case "$ans" in [yY] | [yY][eE][sS]) return 0 ;; *) return 1 ;; esac
 }
 
-# confirm_tags 提示：帶後果標籤的子命令的確認。-y（YES=1）不問就過；沒有 -y 又沒終端機 exit 2；
-# 終端機上提示以「這會<後果>。」開頭再接作者的提示，預設 No。通過才留下旗標，run 靠它放行。
-# TAGS_CONSEQ（後果標籤，以「、」分隔）由區段外的 run_command 設定；沒設就只印作者的提示。
-# shellcheck disable=SC2034 # TAGS_CONFIRMED 由區段外的 run 讀；沒有 run 的腳本（如 manage.sh）不會用到
-confirm_tags() {
-  local pre=""
-  [[ -z "${TAGS_CONSEQ:-}" ]] || pre="這會${TAGS_CONSEQ}。"
-  TAGS_CONFIRMED=0
-  if ((${YES:-0})); then TAGS_CONFIRMED=1; return 0; fi
+# confirm_change 提示：改動系統前的確認，提示由呼叫端寫明會改什麼。-y（YES=1）不問就過；
+# 沒有 -y 又沒終端機 exit 2；終端機上預設 No。呼叫前先列出受影響的對象，操作者才答得出來。
+confirm_change() {
+  if ((${YES:-0})); then return 0; fi
   _is_tty 0 || die_with 2 "需要確認" "沒有終端機，無法詢問；確定要做就加 -y"
-  if confirm "$pre$1"; then TAGS_CONFIRMED=1; return 0; fi
-  return 1
+  confirm "$1"
 }
 
 # require_tty [怎麼修...]：只看 stdin。缺值要詢問的路徑先過這關，沒有終端機就 exit 2。
@@ -358,49 +352,15 @@ usage_error() { usage >&2; die_with 2 "$@"; }
 table_rows() { sed -n 's/^#\/   \([a-z][a-z0-9-]*\)[[:space:]].*$/\1/p' "$SELF"; }
 table_desc() { sed -n "s/^#\/   $1[[:space:]]\{1,\}//p" "$SELF"; }
 
-# 子命令標籤：子命令列的描述以「[詞 詞]」開頭就是標籤，詞只能取自詞彙表（見 TAGS.md）。
-# 前七個是後果標籤（會觸發確認），其餘是前提標籤。`#/` 列要照詞彙表順序寫、並手動補空白對齊：
-# 選單會重排並補齊欄位，--help 則原樣印。
-TAG_VOCAB=(停機 重啟 覆寫 刪資料 斷線 計費 對外 提權 連網 跨機)
-TAG_CONSEQ_N=7
-# 目前子命令的後果標籤（以「、」分隔）與是否已通過 confirm_tags；run_command 設定，confirm_tags 與 run 讀取。
-TAGS_CONSEQ=""; TAGS_CONFIRMED=0
+# 子命令標籤：子命令列的描述以「[詞 詞]」開頭就是標籤，詞由作者自由命名、只給人看（建議見 TAGS.md）。
+# 選單照宣告順序印並補齊欄位；`#/` 列要手動補空白對齊，--help 原樣印。
 
-# row_words 名稱：把該列標籤讀進 TAG_WORDS（沒有標籤就是空陣列）。
-row_words() {
-  local line
-  line=$(table_desc "$1" | sed -n 's/^\[\([^]]*\)\].*$/\1/p')
-  TAG_WORDS=()
-  if ! read -ra TAG_WORDS <<<"$line"; then TAG_WORDS=(); fi
-}
-
-# check_tags 名稱：標籤有詞彙表外的詞就 exit 1，點名那個詞與子命令。必須在主 shell 呼叫（不可放進 $(…)）。
-check_tags() {
-  local w v hit
-  row_words "$1"
-  for w in ${TAG_WORDS[@]+"${TAG_WORDS[@]}"}; do
-    hit=0
-    for v in "${TAG_VOCAB[@]}"; do if [[ "$w" == "$v" ]]; then hit=1; fi; done
-    ((hit)) || die "子命令 $1 的標籤不在詞彙表：$w" "可用的詞：${TAG_VOCAB[*]}"
-  done
-}
-
-# check_table：整張表逐列檢查，畫選單前先過。
-check_table() {
-  local name
-  while IFS= read -r name; do check_tags "$name"; done < <(table_rows)
-}
-
-# tag_list 名稱 [後果]：依詞彙表順序印出該列的標籤，每行一個；帶第二個參數只印後果標籤。
+# tag_list 名稱：照宣告順序印出該列的標籤，每行一個；沒有標籤不印。
 tag_list() {
-  local i w
-  row_words "$1"
-  for i in "${!TAG_VOCAB[@]}"; do
-    if [[ -n "${2:-}" ]] && ((i >= TAG_CONSEQ_N)); then break; fi
-    for w in ${TAG_WORDS[@]+"${TAG_WORDS[@]}"}; do
-      if [[ "$w" == "${TAG_VOCAB[i]}" ]]; then printf '%s\n' "$w"; fi
-    done
-  done
+  local line words=()
+  line=$(table_desc "$1" | sed -n 's/^\[\([^]]*\)\].*$/\1/p')
+  if read -ra words <<<"$line"; then :; fi
+  if ((${#words[@]})); then printf '%s\n' "${words[@]}"; fi
 }
 
 # tag_cell 名稱：選單與 --help 共用的標籤文字，例 `[停機 提權]`；沒有標籤印空字串。
@@ -411,21 +371,11 @@ tag_cell() {
   printf '[%s]' "${words[*]}"
 }
 
-# cell_width 文字：顯示欄寬。詞彙表全是中文（C locale 下一字 3 位元組、顯示 2 欄），方括號與空白各 1 欄。
+# cell_width 文字：顯示欄寬。ASCII 一字 1 欄；其餘當中日韓字（C locale 下 3 位元組、顯示 2 欄），近似值、夠補空白。
 cell_width() {
   local LC_ALL=C s=$1 ascii
-  ascii=${s//[^\[\] ]/}
+  ascii=${s//[^ -~]/}
   printf '%d' "$(((${#s} - ${#ascii}) * 2 / 3 + ${#ascii}))"
-}
-
-# tag_conseq 名稱：後果標籤文字，以「、」分隔，供 confirm_tags 開頭用。
-tag_conseq() {
-  local w out="" sep=""
-  while IFS= read -r w; do
-    [[ -n "$w" ]] || continue
-    out+="$sep$w"; sep="、"
-  done < <(tag_list "$1" conseq)
-  printf '%s' "$out"
 }
 
 # menu_items：選單的項目，每列「名稱 標籤欄 描述」，依子命令表順序；編號由 select_one 加上。
@@ -457,7 +407,6 @@ menu_row() {
 run_menu() {
   local idx items=()
   FROM_MENU=1
-  check_table
   mapfile -t items < <(menu_items)
   idx=$(select_one --help-with usage "要做什麼？" "${items[@]}") || exit 1
   run_command "$(table_rows | sed -n "${idx}p")"
@@ -466,34 +415,26 @@ run_menu() {
 # 身分探針：EUID 是唯讀變數、測試改不了，所以包成函式，測試覆寫它（比照 _is_tty）。
 _is_root() { ((EUID == 0)); }
 
-# has_tag 名稱 詞：該子命令掛了這個標籤就回 0。
-has_tag() {
-  local w
-  for w in $(tag_list "$1"); do
-    if [[ "$w" == "$2" ]]; then return 0; fi
-  done
-  return 1
+# refuse_sudo_run：以 sudo 跑整支（root 且有 SUDO_USER）一律拒絕，不分子命令；真正的 root（排程、容器、CI）照常放行。
+# 整支以 root 跑，寫進 repo 與家目錄的檔案會變成 root 所有，所以分派器在進任何子命令前擋。
+refuse_sudo_run() {
+  _is_root && [[ -n "${SUDO_USER:-}" ]] || return 0
+  die_with 2 "不要用 sudo 執行這支腳本：整支以 root 跑，寫進 repo 與家目錄的檔案會變成 root 所有" \
+    "需要 root 的指令由腳本自己經 sudo 執行；改用：$(print_resume 2>&1)"
 }
 
-# require_elevation 名稱：子命令掛了「提權」就在進入前取得 sudo 憑證，密碼提示出現在任何動作之前。
-# 沒有終端機時只試免密碼（sudo -n），不卡在密碼提示；--dry-run 不豁免：檢查早於子命令解析參數。
-# 以 sudo 跑整支（root 且有 SUDO_USER）一律拒絕，不分標籤；真正的 root（排程、容器、CI）照常放行。
+# require_elevation：需要 root 的子命令在第一行呼叫，密碼提示出現在任何動作之前。
+# 沒有終端機時只試免密碼（sudo -n），不卡在密碼提示；--dry-run 不豁免：呼叫早於子命令解析參數。
 require_elevation() {
-  local line
-  line=$(print_resume 2>&1)
-  if _is_root && [[ -n "${SUDO_USER:-}" ]]; then
-    die_with 2 "不要用 sudo 執行這支腳本：整支以 root 跑，寫進 repo 與家目錄的檔案會變成 root 所有" \
-      "需要 root 的指令由腳本自己經 sudo 執行；改用：$line"
-  fi
+  local name=${RESUME_CMD:-?}
   _is_root && return 0
-  has_tag "$1" 提權 || return 0
   if _is_tty 0; then
-    sudo -v || die "無法取得 sudo 憑證，子命令 $1 沒有執行" "確認密碼與 sudo 權限後重跑"
+    sudo -v || die "無法取得 sudo 憑證，子命令 $name 沒有執行" "確認密碼與 sudo 權限後重跑"
     return 0
   fi
   sudo -n true 2>/dev/null && return 0
-  die_with 2 "子命令 $1 需要提權，但沒有終端機可輸入 sudo 密碼" \
-    "在 sudoers 為這支腳本用到的指令設定 NOPASSWD" "或在終端機執行：$line"
+  die_with 2 "子命令 $name 需要提權，但沒有終端機可輸入 sudo 密碼" \
+    "在 sudoers 為這支腳本用到的指令設定 NOPASSWD" "或在終端機執行：$(print_resume 2>&1)"
 }
 
 run_command() {
@@ -504,21 +445,14 @@ run_command() {
   if ! table_rows | grep -Fx -- "$name" >/dev/null; then
     usage_error "未知子命令：$name" "用 --help 查看可用的子命令"
   fi
-  check_tags "$name"
-  require_elevation "$name"
-  TAGS_CONSEQ=$(tag_conseq "$name"); TAGS_CONFIRMED=0
+  refuse_sudo_run
   "cmd_${name//-/_}" "$@"
 }
 
 # run DRY 指令...：先印將執行的指令；DRY=1 時到此為止。會改系統的動作都走它。
-# 掛後果標籤的子命令沒通過 confirm_tags 就不執行（DRY=1 不受限，只印）：確認是機器擋的，不靠作者記得。
 run() {
   local dry=$1
   shift
-  if [[ "$dry" != 1 && -n "$TAGS_CONSEQ" && "$TAGS_CONFIRMED" != 1 ]]; then
-    die "子命令 ${RESUME_CMD:-?} 掛了後果標籤（$TAGS_CONSEQ），但沒有先通過 confirm_tags，不執行：$*" \
-      "在 run 之前呼叫 confirm_tags \"<提示>\""
-  fi
   printf '+ %s\n' "$*"
   if [[ "$dry" != 1 ]]; then "$@"; fi
 }
@@ -538,7 +472,7 @@ AGENT_NAMES=(claude copilot codex)
 AGENTS=()
 GIVEN=()
 DRY=0
-# YES 由 ops-lib 的 confirm_tags 讀；manage.sh 沒有掛後果標籤的子命令，-y 只為相容舊呼叫而收下。
+# YES 由 ops-lib 的 confirm_change 讀；manage.sh 沒有要確認的子命令，-y 只為相容舊呼叫而收下。
 YES=0
 FROM_MENU=0
 SKILLS=()

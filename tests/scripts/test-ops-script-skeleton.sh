@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v13 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v14 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -582,33 +582,35 @@ expect "hello 在選單沒有標籤" "" "$(menu_rows | sed -n 's/^ *[0-9]*) hell
 hw=$(disp_width "$(sed -nE 's/^(  hello +).*$/\1/p' <<<"$help_out")")
 cw=$(disp_width "$(sed -nE 's/^(  clean +(\[[^]]*\] )?).*$/\1/p' <<<"$help_out")")
 expect "--help 兩列描述起始欄位相同" "$cw" "$hw"
-printf '#/   a   [連網 刪資料 提權 停機] x\n#/   b   y\n' >"$tmp/table-order"
+printf '#/   a   [慢 rebuild 停服務] x\n#/   b   y\n' >"$tmp/table-order"
 out=$(menu_rows 'SELF=$1' "$tmp/table-order")
-contains "多個標籤依詞彙表順序，後果在前" "$out" "[停機 刪資料 提權 連網] x"
+contains "PR-OPS-70：標籤照宣告順序原樣印出" "$out" "[慢 rebuild 停服務] x"
+check_menu_lines "$out"
+printf '#/   alpha   甲\n#/   beta    [db 停機] 乙\n' >"$tmp/table-ascii"
+out=$(menu_rows 'SELF=$1' "$tmp/table-ascii")
+contains "中英混排的標籤欄：其餘列補到同寬" "$out" "  1) alpha$(printf '%16s' '')甲"
 check_menu_lines "$out"
 
-echo "[LIB] PR-OPS-46：標籤不在詞彙表"
-printf '#/   a   [需確認] x\n' >"$tmp/table-bad"
-lib 'SELF=$1; run_menu' "$tmp/table-bad" </dev/null >"$tmp/bad.out" 2>&1; expect "畫選單遇表外詞結束碼 1" 1 $?
-contains "選單訊息點名那個詞" "$(cat "$tmp/bad.out")" "需確認"
-contains "選單訊息點名子命令" "$(cat "$tmp/bad.out")" "子命令 a"
-out=$(lib 'SELF=$1; cmd_a() { echo RAN; }; run_command a' "$tmp/table-bad" 2>&1 </dev/null); rc=$?
-expect "執行表外詞的子命令結束碼 1" 1 "$rc"
-contains "執行時訊息點名那個詞" "$out" "需確認"
-case "$out" in *RAN*) verdict ng "表外詞的子命令不該執行" ;; *) verdict ok "表外詞的子命令不執行" ;; esac
+echo "[LIB] PR-OPS-81：任何詞都是合法標籤"
+printf '#/   a   [危險 實驗性] x\n' >"$tmp/table-free"
+out=$(lib 'SELF=$1; cmd_a() { echo RAN; }; run_command a' "$tmp/table-free" 2>&1 </dev/null); rc=$?
+expect "執行掛任意詞的子命令結束碼 0" 0 "$rc"
+contains "掛任意詞的子命令照常執行" "$out" "RAN"
+contains "畫選單照常印出任意詞" "$(menu_rows 'SELF=$1' "$tmp/table-free")" "[危險 實驗性] x"
 
-echo "[LIB] PR-OPS-26～28：confirm_tags"
-printf '#/   probe   [停機 刪資料] x\n#/   two   [提權] y\n' >"$tmp/table-ct"
-CT='_is_root() { return 0; }; SELF=$1; cmd_probe() { confirm_tags "確定？" && echo PASSED; }; cmd_two() { confirm_tags "確定？" && echo PASSED; }'
+echo "[LIB] PR-OPS-72～74：confirm_change"
+printf '#/   probe   [停機 刪資料] x\n' >"$tmp/table-ct"
+CT='_is_root() { return 0; }; SELF=$1; cmd_probe() { confirm_change "這會停掉服務，確定？" && echo PASSED; }'
 out=$(lib "$CT; YES=1; run_command probe" "$tmp/table-ct" 2>&1 </dev/null); rc=$?
-expect "-y 時 confirm_tags 通過" 0 "$rc"
+expect "-y 時 confirm_change 通過" 0 "$rc"
 contains "-y 時印 PASSED" "$out" "PASSED"
 case "$out" in *"[y/N]"*) verdict ng "-y 時不該提問" ;; *) verdict ok "-y 時不提問" ;; esac
 out=$(lib "$CT; run_command probe" "$tmp/table-ct" 2>&1 </dev/null); rc=$?
 expect "沒有 -y 沒有終端機結束碼 2" 2 "$rc"
 contains "訊息點名 -y" "$out" "-y"
-out=$(lib "$CT; $tty0; run_command probe" "$tmp/table-ct" 2>&1 <<<y); rc=$?
-contains "提示以「這會…。」開頭接作者提示" "$out" "這會停機、刪資料。確定？ [y/N]"
+out=$(lib "$CT; $tty0; run_command probe" "$tmp/table-ct" 2>&1 <<<y)
+contains "提示就是作者寫的字" "$out" "這會停掉服務，確定？ [y/N]"
+case "$out" in *刪資料*) verdict ng "提示不該從標籤組字" ;; *) verdict ok "提示不從標籤組字" ;; esac
 contains "答 y 通過" "$out" "PASSED"
 for a in n "" yes YES; do
   out=$(lib "$CT; $tty0; run_command probe" "$tmp/table-ct" 2>&1 <<<"$a")
@@ -619,45 +621,24 @@ for a in n "" yes YES; do
 done
 out=$(lib "$CT; $tty0; run_command probe" "$tmp/table-ct" 2>&1 </dev/null)
 case "$out" in *PASSED*) verdict ng "EOF 不該通過" ;; *) verdict ok "EOF 視同 No" ;; esac
-out=$(lib "$CT; $tty0; run_command two" "$tmp/table-ct" 2>&1 <<<y)
-contains "只有前提標籤時提示不加「這會」" "$out" "確定？ [y/N]"
-case "$out" in *"這會"*) verdict ng "前提標籤不該產生「這會」" ;; *) verdict ok "前提標籤不產生「這會」" ;; esac
 
-echo "[LIB] PR-OPS-29～32：run 的未確認防護"
-printf '#/   probe   [覆寫] x\n#/   plain   [提權] y\n#/   bare   z\n' >"$tmp/table-run"
-RN='_is_root() { return 0; }; SELF=$1; f=$2; cmd_probe() { "$@"; run 0 touch "$f"; }; cmd_plain() { run 0 touch "$f"; }; cmd_bare() { run 0 touch "$f"; }'
+echo "[LIB] PR-OPS-75：run 不檢查確認"
+printf '#/   probe   [覆寫 刪資料] x\n' >"$tmp/table-run"
+RN='_is_root() { return 0; }; SELF=$1; f=$2'
 mk() { rm -f "$tmp/flag"; }
-mk; out=$(lib "$RN; cmd_probe() { run 0 touch \"\$f\"; }; run_command probe" "$tmp/table-run" "$tmp/flag" 2>&1 </dev/null); rc=$?
-expect "未確認就 run：結束碼 1" 1 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "未確認就 run：指令不執行" || verdict ng "未確認就 run：指令被執行了"
-contains "訊息點名子命令名" "$out" "probe"
-contains "訊息點名 confirm_tags" "$out" "confirm_tags"
-mk; lib "$RN; cmd_probe() { confirm_tags 確定 || true; run 0 touch \"\$f\"; }; $tty0; run_command probe" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 <<<n; rc=$?
-expect "確認答 No 後 run 仍擋：結束碼 1" 1 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "確認答 No 後 run 仍擋" || verdict ng "確認答 No 後指令仍被執行"
-mk; lib "$RN; cmd_probe() { confirm 確定; run 0 touch \"\$f\"; }; $tty0; run_command probe" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 <<<y; rc=$?
-expect "單純 confirm 不解鎖 run：結束碼 1" 1 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "單純 confirm 不解鎖 run" || verdict ng "單純 confirm 竟解鎖了 run"
-mk; lib "$RN; cmd_probe() { confirm_tags 確定; run 0 touch \"\$f\"; }; YES=1; run_command probe" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 </dev/null; rc=$?
-expect "-y 通過 confirm_tags 後 run 執行" 0 "$rc"
-[ -e "$tmp/flag" ] && verdict ok "通過後指令真的執行" || verdict ng "通過後指令沒執行"
-mk; lib "$RN; cmd_probe() { confirm_tags 確定; run 0 touch \"\$f\"; }; $tty0; run_command probe" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 <<<y; rc=$?
-[ -e "$tmp/flag" ] && verdict ok "答 y 通過後指令執行" || verdict ng "答 y 通過後指令沒執行"
+mk; lib "$RN; cmd_probe() { run 0 touch \"\$f\"; }; run_command probe" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 </dev/null; rc=$?
+expect "掛標籤、沒確認就 run：結束碼 0" 0 "$rc"
+[ -e "$tmp/flag" ] && verdict ok "掛標籤、沒確認就 run：指令照常執行" || verdict ng "run 依標籤擋了指令"
 mk; out=$(lib "$RN; cmd_probe() { run 1 touch \"\$f\"; }; run_command probe" "$tmp/table-run" "$tmp/flag" 2>/dev/null </dev/null); rc=$?
-expect "--dry-run 的 run 不因未確認而拒絕" 0 "$rc"
 expect "--dry-run 只印指令" "+ touch $tmp/flag" "$out"
 [ ! -e "$tmp/flag" ] && verdict ok "--dry-run 不執行" || verdict ng "--dry-run 竟執行了"
-mk; lib "$RN; run_command plain" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 </dev/null
-[ -e "$tmp/flag" ] && verdict ok "只掛前提標籤的子命令 run 不要求確認" || verdict ng "前提標籤的子命令被擋"
-mk; lib "$RN; run_command bare" "$tmp/table-run" "$tmp/flag" >/dev/null 2>&1 </dev/null
-[ -e "$tmp/flag" ] && verdict ok "無標籤的子命令 run 照舊" || verdict ng "無標籤的子命令被擋"
 
-echo "[CLI+LIB] PR-OPS-37：clean"
+echo "[CLI+LIB] PR-OPS-78：clean"
 cd_="$tmp/clean-d"; rm -rf "$cd_"; mkdir -p "$cd_/alpha" "$cd_/gamma"
 out=$(HELLO_DIR="$cd_" lib "$tty0; run_command clean" 2>&1 <<<n); rc=$?
 expect "終端機答 n：結束碼 1" 1 "$rc"
-contains "提示以「這會刪資料。」開頭" "$out" "這會刪資料。"
-before=${out%%這會刪資料。*}
+contains "提示是 clean 自己寫的字" "$out" "刪除以上目錄？ [y/N]"
+before=${out%%刪除以上目錄？*}
 contains "目錄清單在提示之前" "$before" "$cd_/alpha"
 [ -d "$cd_/alpha" ] && [ -d "$cd_/gamma" ] && verdict ok "答 n 什麼都沒刪" || verdict ng "答 n 卻刪了東西"
 out=$(HELLO_DIR="$cd_" bash "$SK" clean 2>&1 </dev/null); rc=$?
@@ -675,7 +656,7 @@ expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
 
-echo "[LIB v11] PR-OPS-33、60～65：bash 逐行提權"
+echo "[LIB v14] PR-OPS-61、76、82、83、85：bash 逐行提權由子命令呼叫"
 # 假 sudo：記下每次收到的參數（一行一次），結束碼取 SUDO_RC（預設 0）；前綴參數之後的指令照跑。
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/sudo" <<'SH'
@@ -690,8 +671,8 @@ exit 0
 SH
 chmod +x "$tmp/bin/sudo"
 export SUDO_LOG="$tmp/sudo-log"
-printf '#/   probe   [提權] x\n#/   plain   y\n' >"$tmp/table-el"
-EL='SELF=$1; f=$2; cmd_probe() { touch "$f"; }; cmd_plain() { touch "$f"; }; _is_root() { return 1; }'
+printf '#/   probe   x\n#/   plain   [提權] y\n' >"$tmp/table-el"
+EL='SELF=$1; f=$2; cmd_probe() { require_elevation; touch "$f"; }; cmd_plain() { touch "$f"; }; _is_root() { return 1; }'
 # sl <片段> [stdin 檔]：以假 sudo、無 SUDO_USER 跑片段；輸出進 $out、結束碼進 $rc
 sl() {
   rm -f "$tmp/flag" "$SUDO_LOG"
@@ -734,22 +715,22 @@ printf '1\n' >"$tmp/in1"
 sl "$EL; $tty0; run_menu" "$tmp/in1"
 expect "選單進入也先取得憑證" "-v" "$(log)"
 sl "$EL; run_command plain"
-expect "沒掛提權：不呼叫 sudo" "" "$(log)"
-[ -e "$tmp/flag" ] && verdict ok "沒掛提權：照常執行" || verdict ng "沒掛提權：被擋了"
+expect "掛提權標籤但沒呼叫 require_elevation：不呼叫 sudo" "" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "沒呼叫 require_elevation：照常執行" || verdict ng "沒呼叫 require_elevation：被擋了"
 sl "$EL; _is_root() { return 0; }; run_command probe"
-expect "真正的 root 掛提權：不呼叫 sudo" "" "$(log)"
-[ -e "$tmp/flag" ] && verdict ok "真正的 root 掛提權：照常執行" || verdict ng "真正的 root 被擋了"
-printf '#/   both   [刪資料 提權] z\n' >"$tmp/table-el2"
+expect "真正的 root 呼叫 require_elevation：不呼叫 sudo" "" "$(log)"
+[ -e "$tmp/flag" ] && verdict ok "真正的 root 呼叫 require_elevation：照常執行" || verdict ng "真正的 root 被擋了"
+printf '#/   both   [刪資料] z\n' >"$tmp/table-el2"
 rm -f "$tmp/flag" "$SUDO_LOG"
-out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' SUDO_RC=1 lib "SELF=\$1; f=\$2; cmd_both() { confirm_tags 確定; touch \"\$f\"; }; _is_root() { return 1; }; $tty0; run_command both" "$tmp/table-el2" "$tmp/flag" 2>&1 <<<y); rc=$?
+out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' SUDO_RC=1 lib "SELF=\$1; f=\$2; cmd_both() { require_elevation; confirm_change 確定; touch \"\$f\"; }; _is_root() { return 1; }; $tty0; run_command both" "$tmp/table-el2" "$tmp/flag" 2>&1 <<<y); rc=$?
 case "$out" in *"[y/N]"*) verdict ng "提權失敗時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
 HELLO_DIR="$tmp/el-hello" SUDO_USER='' lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
 expect "非 root：hello --dry-run 照舊 0" 0 $?
 expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
 
-echo "[LIB v11] PR-OPS-63：as_root 只把那一行交給 sudo"
-printf '#/   probe   [提權] x\n#/   guard   [覆寫 提權] y\n' >"$tmp/table-ar"
-AR='SELF=$1; f=$2; _is_root() { return 1; }; cmd_probe() { as_root "${DRY:-0}" touch "$f"; }; cmd_guard() { as_root 0 touch "$f"; }'
+echo "[LIB v14] PR-OPS-84：as_root 只把那一行交給 sudo"
+printf '#/   probe   [覆寫 提權] x\n' >"$tmp/table-ar"
+AR='SELF=$1; f=$2; _is_root() { return 1; }; cmd_probe() { require_elevation; as_root "${DRY:-0}" touch "$f"; }'
 ar() {  # ar <片段> [stdin]：同 sl，但用 table-ar
   rm -f "$tmp/flag" "$SUDO_LOG"
   out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' lib "$1" "$tmp/table-ar" "$tmp/flag" 2>&1 <"${2:-/dev/null}"); rc=$?
@@ -768,18 +749,18 @@ ar "$AR; _is_root() { return 0; }; run_command probe"
 expect "真正的 root：不呼叫 sudo" "" "$(log)"
 [ -e "$tmp/flag" ] && verdict ok "真正的 root：as_root 直接執行" || verdict ng "真正的 root：as_root 沒執行"
 contains "真正的 root：印出的指令不帶 sudo" "$out" "+ touch $tmp/flag"
-ar "$AR; run_command guard"
-expect "後果標籤未確認：as_root 也擋，結束碼 1" 1 "$rc"
-[ ! -e "$tmp/flag" ] && verdict ok "後果標籤未確認：as_root 不執行" || verdict ng "後果標籤未確認：as_root 竟執行了"
 
-echo "[結構 v13] ops-lib 區段與 manage.sh 逐字相同"
+echo "[結構 v14] ops-lib 區段與 manage.sh 逐字相同；標籤不再驅動行為"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
+for f in "$SK" "$PWD/scripts/manage.sh"; do
+  expect "${f##*/} 沒有詞彙表與標籤閘" "" "$(grep -nE 'confirm_tags|TAG_VOCAB|TAG_CONSEQ|TAGS_CONFIRMED|has_tag' "$f")"
+done
 
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v13" "$(cat "$SM")" "ops-lib v13"
+contains "SKILL.md 標明 v14" "$(cat "$SM")" "ops-lib v14"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
@@ -797,6 +778,8 @@ contains "SKILL.md：v11 同步要帶區段外的分派器" "$doc" 'Syncing a ba
 contains "SKILL.md：v12 同步要帶選單排版" "$doc" 'Syncing to v12 also copies `menu_items` and `menu_row`'
 contains "SKILL.md：預設勾選只是起始畫面" "$doc" 'Checked rows are only the starting screen'
 contains "SKILL.md：v13 同步改多選器提示列" "$doc" 'Syncing to v13 changes the `multiselect` prompt line'
+contains "SKILL.md：v14 同步改 confirm_change 與提權呼叫" "$doc" 'Syncing to v14 renames `confirm_tags` to `confirm_change`'
+contains "SKILL.md：提權由子命令第一行呼叫" "$doc" 'calls `require_elevation` as its first line'
 contains "POWERSHELL.md：--checked 對應 -Checked" "$doc" '`Select-OpsMulti`, `-Checked`'
 contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'
 contains "陷阱：grep -q 與 pipefail" "$doc" "SIGPIPE"
