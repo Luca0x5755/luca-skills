@@ -358,7 +358,7 @@ check linked codex '多選沒有裝 Codex'
 check linked claude '多選沒有裝 Claude'
 [ ! -e "$test_home/.copilot/skills" ] || { echo '✗ 多選裝了沒選的代理' >&2; exit 1; }
 check eq "$(count_lines '即將安裝：claude, codex$')" 1 '選定摘要不符（應依清單順序）'
-check eq "$(count_lines '要安裝哪些代理？（例：1 3 5-7；a 全選、n 全不選、Enter 確定）$')" 2 '代理選單不是 ops-lib 的多選器'
+check eq "$(count_lines '要安裝哪些代理？（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）$')" 2 '代理選單不是 ops-lib 的多選器'
 for line in '  1) [x] claude' '  2) [ ] copilot' '  3) [x] codex'; do
   check grep -qxF -- "$line" <<<"$out" "代理選單缺少：$line"
 done
@@ -400,12 +400,33 @@ echo 'interactive: uninstall from the menu completes without any confirmation in
 reset_home
 m install copilot
 t '2
-2
 
 '
 check eq "$rc" 0 '選單 uninstall 不給任何確認輸入也應完成'
 [ ! -L "$(skill_path copilot)" ] || { echo '✗ 選單 uninstall 後連結還在' >&2; exit 1; }
 check eq "$(count_lines '繼續？')" 0 'uninstall 仍在提問'
+
+echo 'interactive: agents that already hold this repo'"'"'s links start checked'
+reset_home
+m install codex
+for sub in install status uninstall; do
+  t '\n' "$sub"
+  check grep -qxF -- '  3) [x] codex' <<<"$out" "$sub：有本 repo 連結的 codex 沒預設勾選"
+  check grep -qxF -- '  1) [ ] claude' <<<"$out" "$sub：沒連結的 claude 不該預設勾選"
+  check eq "$(count_lines '即將.*：codex$')" 1 "$sub：直接 Enter 沒有只選 codex"
+done
+check eq "$rc" 0 'uninstall 預設勾選 codex 後直接 Enter 應完成'
+[ ! -L "$(skill_path codex)" ] || { echo '✗ 預設勾選的 uninstall 沒移除 codex 的連結' >&2; exit 1; }
+mkdir -p "$test_home/.claude/skills/ask-luca"
+t '\n' install
+check eq "$rc" 1 '沒有本 repo 連結（只有同名資料夾）時不預設勾選，直接 Enter 應取消'
+
+echo 'interactive: q cancels the agent picker'
+reset_home
+m install codex
+t 'q\n' uninstall
+check eq "$rc" 1 'q 應取消並結束碼 1'
+check linked codex 'q 取消卻移除了連結'
 
 echo 'interactive: status from the menu is read only'
 t '3\n2\n\n'

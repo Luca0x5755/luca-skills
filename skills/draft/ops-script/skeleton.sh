@@ -38,7 +38,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v12 ----
+# ---- BEGIN ops-lib v13 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -222,18 +222,34 @@ _ms_apply() {
   done
 }
 
-# multiselect 標題 項目...（MS_SEL 為本區段保留的全域名）：畫面與提示走 stderr；確定後 stdout 每行一個選中的編號（1 起算、遞增）、回傳 0。
-# 取消（什麼都沒選就 Enter，或讀到 EOF）回傳 1、stdout 無輸出；用 return，由呼叫端決定怎麼收尾。
+# _ms_check 編號...：把預設勾選寫進 MS_SEL；編號越界是呼叫端的 bug，以結束碼 1 點名它。
+_ms_check() {
+  local tok
+  for tok in "$@"; do
+    if ! [[ "$tok" =~ ^[0-9]{1,6}$ ]] || ((10#$tok < 1 || 10#$tok > ${#MS_SEL[@]})); then
+      die "multiselect --checked 的編號無效：$tok" "只能給 1～${#MS_SEL[@]} 的編號"
+    fi
+    MS_SEL[10#$tok - 1]=1
+  done
+}
+
+# multiselect [--checked "編號..."] 標題 項目...（MS_SEL 為本區段保留的全域名）：畫面與提示走 stderr；確定後 stdout 每行一個選中的編號（1 起算、遞增）、回傳 0。
+# --checked：預設勾選，空白或換行分隔，與本函式的輸出同形；只是畫面的初始狀態，Enter 照目前勾選確定。
+# 取消（q、什麼都沒選就 Enter，或讀到 EOF）回傳 1、stdout 無輸出；用 return，由呼叫端決定怎麼收尾。
 multiselect() {
-  local title=$1 line="" i n w picked=0
+  local checked="" title line="" i n w picked=0 toks=()
+  if [[ "${1-}" == "--checked" ]]; then checked=$2; shift 2; fi
+  title=$1
   shift
   local items=("$@")
   n=${#items[@]}
   w=${#n}
   MS_SEL=()
   for ((i = 0; i < n; i++)); do MS_SEL+=(0); done
+  read -r -d '' -a toks <<<"$checked" || true
+  _ms_check ${toks[@]+"${toks[@]}"}
   while true; do
-    printf '%s（例：1 3 5-7；a 全選、n 全不選、Enter 確定）\n' "$title" >&2
+    printf '%s（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）\n' "$title" >&2
     # 編號在前、標記在後，編號欄寬依項目數；與選單的 `N) 名稱` 對齊。
     for ((i = 0; i < n; i++)); do
       printf '  %*d) [%s] %s\n' "$w" "$((i + 1))" "$( ((MS_SEL[i])) && echo x || echo ' ')" "${items[i]}" >&2
@@ -241,6 +257,7 @@ multiselect() {
     printf '輸入編號：' >&2
     IFS= read -r line || return 1
     if [[ -z "${line//[[:space:]]/}" ]]; then break; fi
+    if [[ "$line" =~ ^[[:space:]]*[qQ][[:space:]]*$ ]]; then return 1; fi
     _ms_apply "$line"
   done
   for ((i = 0; i < n; i++)); do
@@ -513,6 +530,14 @@ as_root() {
 # hello 的項目：示範多選器與結果總表，換成腳本真正的選項。
 HELLO_ITEMS=(alpha beta gamma)
 
+# hello_existing 目錄：已存在的項目編號，一行一個；交給 multiselect --checked 當預設勾選。
+hello_existing() {
+  local i
+  for i in "${!HELLO_ITEMS[@]}"; do
+    if [[ -d "$1/${HELLO_ITEMS[i]}" ]]; then printf '%d\n' "$((i + 1))"; fi
+  done
+}
+
 cmd_hello() {
   local dry=0 pick="" has_pick=0 stepping=0 dir picks idx name names
   while (($#)); do
@@ -535,7 +560,8 @@ cmd_hello() {
     picks=$(pick_by_name --pick "$pick" "${HELLO_ITEMS[@]}") || exit $?
   else
     require_tty "改用 --pick 指定名稱（例：--pick alpha,gamma），或在終端機中執行"
-    picks=$(multiselect "要建立哪些目錄？" "${HELLO_ITEMS[@]}") || die "已取消" "沒有選任何項目，什麼都沒做"
+    picks=$(multiselect --checked "$(hello_existing "$dir")" "要建立哪些目錄？" "${HELLO_ITEMS[@]}") ||
+      die "已取消" "沒有選任何項目，什麼都沒做"
     # 互動問來的值補登成等價參數：繼續指令重跑時不再進多選器。
     names=()
     for idx in $picks; do names+=("${HELLO_ITEMS[idx - 1]}"); done
