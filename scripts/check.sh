@@ -406,6 +406,24 @@ for s in 'they share one side' 'stay on the same side' 'tickets go remote' 'Remo
 done
 grep -E '^argument-hint:' skills/core/to-spec/SKILL.md | grep -F 'remote' | grep -qF 'acceptance' \
   || err "skills/core/to-spec/SKILL.md 的 argument-hint 沒有宣告 remote 與 acceptance"
+
+echo "[38] setup-skills 的退役清單：retired.md 欄位齊、列名的來源已不在資料夾、SKILL.md 引用它、check.yml 以 base.sha 跑 check-retired.sh（[39] 是它的行為測試）"
+d=skills/core/setup-skills
+list=$d/retired.md
+if [ ! -f "$list" ]; then
+  err "$list 不存在 — 上游刪掉的範本在下游成了殘骸，/setup-skills 沒有清單可找"
+else
+  grep -qE '^\| *類型 *\| *目標 *\| *來源 *\| *起始版本 *\| *處理 *\|' "$list" \
+    || err "$list 缺少表頭「| 類型 | 目標 | 來源 | 起始版本 | 處理 |」— check-retired.sh 讀第 3 欄"
+  # 第 3 欄（來源）：略過表頭、分隔列與 —
+  for s in $(awk -F'|' 'NF > 5 { gsub(/[` ]/, "", $4); print $4 }' "$list" | grep -vxE '來源|-+|—'); do
+    [ -e "$d/$s" ] && err "$list 說 $s 已退役，它卻還在 $d/ — 一邊複製進下游、一邊叫下游刪掉"
+  done
+fi
+grep -qF 'retired.md' "$d/SKILL.md" || err "$d/SKILL.md 沒有提到 retired.md — 清單沒人會讀"
+grep -q 'check-retired\.sh' .github/workflows/check.yml && grep -q 'base\.sha' .github/workflows/check.yml \
+  && grep -q 'fetch-depth: 0' .github/workflows/check.yml \
+  || err ".github/workflows/check.yml 沒有以 base.sha、fetch-depth: 0 呼叫 scripts/check-retired.sh — 刪範本不記清單沒人擋"
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

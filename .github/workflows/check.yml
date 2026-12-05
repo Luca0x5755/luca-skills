@@ -11,5 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: bash scripts/check.sh
       - run: bash tests/test-tooling.sh
+      # 只在 PR 跑：比對 base 才看得到這次刪了哪些範本
+      - if: github.event_name == 'pull_request'
+        run: bash scripts/check-retired.sh "${{ github.event.pull_request.base.sha }}"

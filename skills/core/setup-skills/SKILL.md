@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: 為這個 repo 設定工程技能所需的組態 — 本機與遠端兩套議題追蹤器、領域文件位置、git 與 Penpot 護欄 hook，以及本機議題與真相地圖的 CI 檢查。初始化跑一次；重跑可調整追蹤器記錄或補裝、更新護欄。
+description: 為這個 repo 設定工程技能所需的組態 — 本機與遠端兩套議題追蹤器、領域文件位置、git 與 Penpot 護欄 hook，以及本機議題與真相地圖的 CI 檢查。初始化跑一次；重跑可調整追蹤器記錄或補裝、更新護欄，並清掉上游已退役的產物。
 disable-model-invocation: true
 ---
 
@@ -17,6 +17,7 @@ Produces:
 - On a local markdown tracker: `.github/workflows/issues-check.yml` and `.github/scripts/check-issues.sh`
 - When the project has `docs/capabilities/`: `.github/workflows/truth-map-check.yml` and `.github/scripts/check-truth-map.sh`
 - In private mode: entries in `.git/info/exclude`
+- On a re-run: removal of 退役產物 the project still holds, per `retired.md` beside this `SKILL.md`
 
 ## 1. Explore
 
@@ -31,10 +32,11 @@ Read what exists. Assume nothing.
 - `.github/workflows/issues-check.yml` and `.github/scripts/check-issues.sh` — present, and do they still match their source (Section F)?
 - `docs/capabilities/` — present? Then `.github/workflows/truth-map-check.yml` and `.github/scripts/check-truth-map.sh` — present, and do they still match their source (Section G)?
 - Monorepo signals: `pnpm-workspace.yaml`, a `workspaces` field, populated `packages/*`
+- `retired.md` beside this `SKILL.md` — does the project still hold any row's target (Section H)?
 
 ## 2. Present and ask
 
-Summarise what is present and what is missing. Take the sections in order — one section, one answer, then the next. Lead each with the recommended answer so it can be accepted in a word. **A derived proposal is not an answer** — a GitHub remote proposes GitHub Issues, it does not settle Section A, and an existing `docs/agents/` does not settle it either. Only the four sections carrying their own skip condition go unasked: B without monorepo signals, C on a solo repo, F off a local markdown tracker, G without `docs/capabilities/`. Every other section collects a nod, re-runs included.
+Summarise what is present and what is missing. Take the sections in order — one section, one answer, then the next. Lead each with the recommended answer so it can be accepted in a word. **A derived proposal is not an answer** — a GitHub remote proposes GitHub Issues, it does not settle Section A, and an existing `docs/agents/` does not settle it either. Only the five sections carrying their own skip condition go unasked: B without monorepo signals, C on a solo repo, F off a local markdown tracker, G without `docs/capabilities/`, H with no `retired.md` row found. Every other section collects a nod, re-runs included.
 
 **Section A — Issue trackers.** Both trackers are recorded, never one instead of the other: a 本機議題 tracker, and a 遠端議題 tracker when the repo has a remote. `to-tickets`, `to-spec`, `wayfinder`, and `triage` route by the routing criteria at the top of `docs/agents/issue-tracker.md` (「分流判準」) and read from and write to the one it points at; they need to know whether to run `gh issue create`, `glab issue create`, write a file under `docs/issues/`, or follow something you describe.
 
@@ -74,9 +76,11 @@ Sections F and G are the CI checks; their details are in [CHECKS.md](CHECKS.md) 
 - **F — Issues check.** Only when Section A settled on local markdown at `docs/issues/`; every other tracker skips it unasked, and a `.scratch/` tracker needs none (it is gitignored).
 - **G — Truth map check.** Only when the project has `docs/capabilities/`; otherwise skip it unasked.
 
+**Section H — Retired.** Each `retired.md` row whose target the project still holds: name the target, the version that retired it, and its 處理 column, one nod per row. Never remove one unasked — the project may have changed or reused it. A no to a row leaves it, and the report says it stays.
+
 ## 3. Confirm
 
-Show a draft of every file to be written and the block to be added to `CLAUDE.md`. Let it be edited before anything lands on disk.
+Show a draft of every file to be written, every Section H removal, and the block to be added to `CLAUDE.md`. Let it be edited before anything lands on disk.
 
 ## 4. Write
 
@@ -114,9 +118,11 @@ Copy `issue-routing.md` byte-for-byte as the first section of `docs/agents/issue
 - `## 遠端` with a remote names the host and adds the **non-closing reference form** — how a PR points at an issue without closing it on merge — taken from the host's official docs, never from memory. GitLab: write `Related to #N` in the merge request description with no closing keyword; the official docs' example `Closes #4, #6, Related to #5` marks #5 "as a related issue, but it's not closed automatically" (https://docs.gitlab.com/user/project/issues/managing_issues/, "Closing issues automatically"). GitHub: `Refs #N`, inferred from the docs (no closing keyword, unrun). Unverifiable form → record it as unverified.
 - `## 遠端` with no remote reads 「不存在」, and nothing else.
 
+Carry out each Section H row that got its nod, as its 處理 column says: a `檔案` target is deleted, a `掛載` target loses only that hook entry from `.claude/settings.json`, an `exclude` target loses only that line.
+
 ## 5. Done
 
-Say which skills now read these files, and that `docs/agents/*.md` can be hand-edited later — re-running this skill is for adjusting the tracker records or refreshing the guard-hook, issues-check and truth-map-check copies and the capability-file shape and document classification.
+Say which skills now read these files, and that `docs/agents/*.md` can be hand-edited later — re-running this skill is for adjusting the tracker records or refreshing the guard-hook, issues-check and truth-map-check copies and the capability-file shape and document classification, and for clearing 退役產物.
 
 After installing Section F, tell the user that `issues-check` blocks merging only once they mark it required in the repo's branch protection settings. That switch is theirs to flip.
 
