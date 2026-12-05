@@ -6,7 +6,7 @@
 
 ## Promises
 
-PR-TRACKER-01 — `docs/agents/issue-tracker.md` 頂部寫分流判準，判準只寫這一處；下接本機與遠端兩小節，各記建立、列出、阻塞關係、正文位置。
+PR-TRACKER-01 — `docs/agents/issue-tracker.md` 頂部寫分流判準，判準只從範本寫入這一處，技能只指向這裡；下接本機與遠端兩小節，各記建立、列出、阻塞關係、正文位置。
 PR-TRACKER-02 — 工作本機或遠端，依 `docs/agents/issue-tracker.md` 頂部的分流判準分流。
 PR-TRACKER-03 — 沒有 remote 時，遠端小節寫「不存在」，所有技能退化為只用本機。
 PR-TRACKER-04 — `/setup-skills` Section A 同時記錄兩套，遠端小節包含該追蹤器的非關閉引用寫法。
