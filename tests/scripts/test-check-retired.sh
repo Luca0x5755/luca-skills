@@ -69,6 +69,12 @@ git switch -q t1
 bash "$CHECK" deadbeef >/dev/null 2>&1; verdict 2 "base 無效 → exit 2" "$?"
 bash "$CHECK" >/dev/null 2>&1; verdict 2 "沒給 base → exit 2" "$?"
 
+# CI 可能跑在 C locale：retired.md 的中文表頭不能讓解析失明
+LC_ALL=C bash "$CHECK" "$BASE" >/dev/null 2>&1; verdict 1 "LC_ALL=C 下刪了範本、清單沒記 → 仍擋" "$?"
+git switch -q t2
+LC_ALL=C bash "$CHECK" "$BASE" >/dev/null 2>&1; verdict 0 "LC_ALL=C 下清單有記 → 仍過" "$?"
+git switch -q t1
+
 # 從子目錄執行結果不變：pathspec 以 repo 根為準
 (cd "$d" && bash "$CHECK" "$BASE" >/dev/null 2>&1); verdict 1 "從子目錄執行 → 結果同根目錄" "$?"
 

@@ -32,7 +32,7 @@ Read what exists. Assume nothing.
 - `.github/workflows/issues-check.yml` and `.github/scripts/check-issues.sh` — present, and do they still match their source (Section F)?
 - `docs/capabilities/` — present? Then `.github/workflows/truth-map-check.yml` and `.github/scripts/check-truth-map.sh` — present, and do they still match their source (Section G)?
 - Monorepo signals: `pnpm-workspace.yaml`, a `workspaces` field, populated `packages/*`
-- `retired.md` beside this `SKILL.md` — does the project still hold any row's target (Section H)?
+- `retired.md` beside this `SKILL.md` — does the project still hold any row's target (Section H)? Held means, by 類型: `檔案` — the file exists; `掛載` — `.claude/settings.json` has a hook entry running it; `exclude` — `.git/info/exclude` has that line, whether or not the file exists.
 
 ## 2. Present and ask
 

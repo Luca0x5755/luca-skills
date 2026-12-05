@@ -423,6 +423,7 @@ fi
 grep -qF 'retired.md' "$d/SKILL.md" || err "$d/SKILL.md 沒有提到 retired.md — 清單沒人會讀"
 grep -q 'check-retired\.sh' .github/workflows/check.yml && grep -q 'base\.sha' .github/workflows/check.yml \
   && grep -q 'fetch-depth: 0' .github/workflows/check.yml \
+  && grep -qF "github.event_name == 'pull_request'" .github/workflows/check.yml \
   || err ".github/workflows/check.yml 沒有以 base.sha、fetch-depth: 0 呼叫 scripts/check-retired.sh — 刪範本不記清單沒人擋"
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
