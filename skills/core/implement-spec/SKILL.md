@@ -12,7 +12,7 @@ For committed local tickets that must run unattended with bounded retries, STALL
 
 ## 0. Inputs and environment
 
-Fetch the spec and every ticket through `docs/agents/issue-tracker.md`, whichever side each lives on; tickets cut from a remote spec's 交付段 are local and cover that segment only. Read blocking edges, `GLOSSARY.md` (or the relevant `GLOSSARY-MAP.md` entry), and covering ADRs. Read `docs/agents/issue-tracker.md`; missing configuration: tell the user to run `/setup-skills` and stop.
+Fetch the spec and every ticket through `docs/agents/issue-tracker.md`, whichever side each lives on, per that file's criteria and 交付段 section. Read blocking edges, `GLOSSARY.md` (or the relevant `GLOSSARY-MAP.md` entry), and covering ADRs. Read `docs/agents/issue-tracker.md`; missing configuration: tell the user to run `/setup-skills` and stop.
 
 Confirm approval from the supplied conversation or tracker evidence. Local markdown must be committed, with a clean feature branch. An unapproved spec is a decision to settle before building.
 

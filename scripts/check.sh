@@ -400,7 +400,7 @@ for m in "${markers[@]}"; do
 done
 # 舊規則：規格與票同一邊、run-queue 不碰遠端規格（ADR 0007 作廢）
 for s in 'they share one side' 'stay on the same side' 'tickets go remote' 'Remote specs are not this flow' '規格與它的票永遠同一邊'; do
-  for f in $(grep -rlF -- "$s" skills/core skills/draft docs/agents 2>/dev/null); do
+  for f in $(grep -rlF -- "$s" skills/core skills/draft docs/agents docs/capabilities GLOSSARY.md 2>/dev/null); do
     err "$f 還有「$s」— ADR 0007 已改成票一律本機、遠端規格切交付段"
   done
 done

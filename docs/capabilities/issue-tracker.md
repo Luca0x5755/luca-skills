@@ -1,6 +1,6 @@
 # 議題追蹤器
 
-本機與遠端兩套並存、依規模分流；判準與兩邊的操作寫在 [`docs/agents/issue-tracker.md`](../agents/issue-tracker.md)，技能一律指向該檔。判準的來源是 `skills/core/setup-skills/issue-routing.md`，逐字寫進該檔。
+本機與遠端兩套並存、依規模分流；判準與兩邊的操作寫在 [`docs/agents/issue-tracker.md`](../agents/issue-tracker.md)，技能一律指向該檔。
 服務對象是維護這套技能的人，與使用這些技能的專案維護者。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
