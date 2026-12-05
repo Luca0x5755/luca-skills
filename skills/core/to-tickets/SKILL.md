@@ -26,7 +26,7 @@ The test for a good ticket: **could an agent that has never seen this conversati
 
 Each ticket names what must be done before it. Real dependencies only — "B needs the type A defines" is an edge; "B feels like it comes after A" is not. Invented edges serialise work that could have run in parallel.
 
-On 遠端議題 these become native blocking links, so any ticket with cleared blockers can be grabbed. On 本機議題 they are a `Blocked by:` line, worked blockers-first by hand.
+They are a `Blocked by:` line, worked blockers-first. Edges stay inside one 交付段; the segment list orders the segments.
 
 ## Ticket shape
 
@@ -39,10 +39,11 @@ reading the implementation.
 
 ## Context
 The one paragraph of background needed to start. Link the spec, do not
-restate it.
+restate it. Cut from a remote spec: the first line is the `Spec:` line
+the tracker file's 交付段 section prescribes.
 
 ## Blocked by
-#12, #14 on 遠端議題. On 本機議題, the `Blocked by: <file>` line (or `Blocked by: none`) in the form the target's tracker file prescribes.
+The `Blocked by: <file>` line (or `Blocked by: none`) in the form the tracker file prescribes.
 
 ## Notes
 Traps, decided-against alternatives, the seam to test at.
@@ -50,7 +51,7 @@ Traps, decided-against alternatives, the seam to test at.
 
 ### Tickets that build a board
 
-A ticket that builds against boards writes the look as **observable** Done-when lines — which elements a state shows, Mobile collapsing to one column — never "matches the board": the reviewer gate in `/run-queue` needs a seam it can check. On a 本機議題 ticket, its Notes also carry the board export of each board it cites:
+A ticket that builds against boards writes the look as **observable** Done-when lines — which elements a state shows, Mobile collapsing to one column — never "matches the board": the reviewer gate in `/run-queue` needs a seam it can check. Its Notes also carry the board export of each board it cites:
 
 ```markdown
 Board exports (frozen when this ticket was published; the board in the
@@ -62,8 +63,6 @@ section, and say "board export missing, not compared to the design" in
 your report.
 ```
 
-A 遠端議題 ticket names the board only — the image stays local.
-
 ## Rules
 
 - **Do not triage these.** They are already agent-ready. `/triage` is for issues that arrived from outside.
@@ -73,11 +72,13 @@ A 遠端議題 ticket names the board only — the image stays local.
 
 ## Route
 
-Before publishing, propose 本機議題 or 遠端議題 with a one-line reason, judged by the criteria at the top of `docs/agents/issue-tracker.md` — the criteria live there only. The user confirms once, and the whole set goes to that one side — no second prompt. A ticket stays on the same side as its spec: spec already on the remote → tickets go remote, skip the proposal. No remote recorded → local only, skip the proposal.
+Tickets are 本機議題, per the criteria at the top of `docs/agents/issue-tracker.md` — no proposal, no question.
+
+**From a remote spec, cut one 交付段.** Read the spec's `## 交付段` list and the merged PRs that reference it; the segment to cut is the first one no merged PR references, per that file's 交付段 section. Propose it with the PRs that settled the earlier ones; the user confirms once. Tickets cover that segment only. A remote spec without the list → stop and ask the user to add it to the spec first.
 
 ## Finish
 
-Publish on the side Route chose. On a local markdown tracker, publishing is writing the files **and** committing them; an uncommitted ticket is still a draft.
+Publish as 本機議題: writing the files **and** committing them; an uncommitted ticket is still a draft.
 
 **Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 

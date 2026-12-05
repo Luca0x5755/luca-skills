@@ -36,14 +36,14 @@ Read what exists. Assume nothing.
 
 Summarise what is present and what is missing. Take the sections in order — one section, one answer, then the next. Lead each with the recommended answer so it can be accepted in a word. **A derived proposal is not an answer** — a GitHub remote proposes GitHub Issues, it does not settle Section A, and an existing `docs/agents/` does not settle it either. Only the four sections carrying their own skip condition go unasked: B without monorepo signals, C on a solo repo, F off a local markdown tracker, G without `docs/capabilities/`. Every other section collects a nod, re-runs included.
 
-**Section A — Issue trackers.** Both trackers are recorded, never one instead of the other: a 本機議題 tracker, and a 遠端議題 tracker when the repo has a remote. `to-tickets`, `to-spec`, `wayfinder`, and `triage` choose between them by the routing criteria at the top of `docs/agents/issue-tracker.md` (「分流判準」) and read from and write to the one it points at; they need to know whether to run `gh issue create`, `glab issue create`, write a file under `docs/issues/`, or follow something you describe.
+**Section A — Issue trackers.** Both trackers are recorded, never one instead of the other: a 本機議題 tracker, and a 遠端議題 tracker when the repo has a remote. `to-tickets`, `to-spec`, `wayfinder`, and `triage` route by the routing criteria at the top of `docs/agents/issue-tracker.md` (「分流判準」) and read from and write to the one it points at; they need to know whether to run `gh issue create`, `glab issue create`, write a file under `docs/issues/`, or follow something you describe.
 
 Ask, leading with the proposal from what exploration found:
 
 - **本機**: local markdown, one file per issue: `docs/issues/ISSUE-NNN-<slug>.md`, `NNN` three digits, current highest + 1. An existing `.scratch/` convention is recorded as found.
 - **遠端**: GitHub remote → GitHub Issues (`gh` CLI). GitLab remote → GitLab Issues (`glab` CLI). Anything else → ask for one paragraph of description and record it as prose. No remote → the 遠端 section says 「不存在」 and every skill falls back to 本機 only.
 
-The routing criteria are written once, in the top of the generated `issue-tracker.md`: on a first run take them from luca-skills' own `docs/agents/issue-tracker.md` (repo resolved as in Section E); on a re-run keep the text already there. This skill never restates them.
+The routing criteria come from `issue-routing.md` in this skill folder, written by step 4; this skill never restates them.
 
 A 本機議題 lives and dies on one branch: `/implement` deletes it when done, and Section F's CI check enforces that. Work that outlives the branch belongs in a 遠端議題, so the 遠端 section is where it goes; with no remote, say out loud that such work has no home yet.
 
@@ -106,7 +106,9 @@ If an `## Agent skills` block is already there, update it in place. Do not touch
 
 Copy `capability-shape.md` and then `docs-classification.md` byte-for-byte into `docs/agents/domain.md`, one section each and last in that order, every run, whether or not `docs/capabilities/` exists yet. They are the one home of the capability-file shape and of the current-versus-history classification: the skills that write those documents read them there. The templates are target content, so they are written in Traditional Chinese like the generated docs, not in this skill's English. On a re-run, a section that differs from its source → show the diff, propose refreshing.
 
-`docs/agents/issue-tracker.md` must record, concretely, in the two-section format: first a `## 分流判準` section (the routing criteria, per Section A), then `## 本機` and `## 遠端`. Each of the two sections records the exact command to create an issue, the exact command to list open issues, how a blocking relationship is expressed, and where issue bodies live. Vague prose here makes every downstream skill guess.
+Copy `issue-routing.md` byte-for-byte as the first section of `docs/agents/issue-tracker.md`, every run: it is the one home of the routing criteria and the 交付段 rules. On a re-run, a section that differs from its source → show the diff, propose refreshing.
+
+`docs/agents/issue-tracker.md` must record, concretely, in the two-section format: first the `## 分流判準` section above, then `## 本機` and `## 遠端`. Each of the two sections records the exact command to create an issue, the exact command to list open issues, how a blocking relationship is expressed, and where issue bodies live. Vague prose here makes every downstream skill guess.
 
 - `## 本機` adds the file-name pattern, the next-number rule, and the lifecycle: delete the file when done.
 - `## 遠端` with a remote names the host and adds the **non-closing reference form** — how a PR points at an issue without closing it on merge — taken from the host's official docs, never from memory. GitLab: write `Related to #N` in the merge request description with no closing keyword; the official docs' example `Closes #4, #6, Related to #5` marks #5 "as a related issue, but it's not closed automatically" (https://docs.gitlab.com/user/project/issues/managing_issues/, "Closing issues automatically"). GitHub: `Refs #N`, inferred from the docs (no closing keyword, unrun). Unverifiable form → record it as unverified.

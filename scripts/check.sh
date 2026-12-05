@@ -378,6 +378,34 @@ while IFS= read -r line; do
   case "$line" in *'** ⚡ '*) got=model ;; *) got=user ;; esac
   [ "$want" = "$got" ] || err "README.md 的 $path 條目標成 $got，frontmatter 是 $want — ⚡ 告訴讀者代理會不會自己叫用它"
 done < <(grep -E '^- \*\*\[' README.md)
+
+echo "[37] 議題分流範本：範本帶票一律本機與交付段、SKILL.md 把它寫進 issue-tracker.md、其他技能不重述、舊的同一邊規則不殘留；to-spec 宣告 remote 與 acceptance"
+d=skills/core/setup-skills
+tpl=$d/issue-routing.md
+# 標記句：範本的兩條承重規則（ADR 0007）
+markers=('**票**：一律放本機議題' '### 交付段')
+if [ ! -f "$tpl" ]; then
+  err "$tpl 不存在 — 分流判準沒有家，目標專案的 issue-tracker.md 只能靠模型自己編"
+else
+  for m in "${markers[@]}"; do grep -qF -- "$m" "$tpl" || err "$tpl 缺少「$m」— 範本漏了 ADR 0007 的規則"; done
+  a=$(tr -d '\r' < "$tpl"); b=$(tr -d '\r' < docs/agents/issue-tracker.md 2>/dev/null)
+  [[ $b == *"$a"* ]] || err "docs/agents/issue-tracker.md 沒有帶 $tpl 的全文 — 本 repo 也要原封不動裝上"
+fi
+grep -F 'issue-routing.md' "$d/SKILL.md" | grep -F 'docs/agents/issue-tracker.md' >/dev/null \
+  || err "$d/SKILL.md 沒有在同一行把 issue-routing.md 寫進 docs/agents/issue-tracker.md — 範本沒人會裝"
+for m in "${markers[@]}"; do
+  for f in $(grep -rlF -- "$m" skills/core skills/draft 2>/dev/null); do
+    case $f in "$d"/*) ;; *) err "$f 重述了分流判準（「$m」）— 判準只住 $tpl，技能只指向 docs/agents/issue-tracker.md" ;; esac
+  done
+done
+# 舊規則：規格與票同一邊、run-queue 不碰遠端規格（ADR 0007 作廢）
+for s in 'they share one side' 'stay on the same side' 'tickets go remote' 'Remote specs are not this flow' '規格與它的票永遠同一邊'; do
+  for f in $(grep -rlF -- "$s" skills/core skills/draft docs/agents docs/capabilities GLOSSARY.md 2>/dev/null); do
+    err "$f 還有「$s」— ADR 0007 已改成票一律本機、遠端規格切交付段"
+  done
+done
+grep -E '^argument-hint:' skills/core/to-spec/SKILL.md | grep -F 'remote' | grep -qF 'acceptance' \
+  || err "skills/core/to-spec/SKILL.md 的 argument-hint 沒有宣告 remote 與 acceptance"
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail
