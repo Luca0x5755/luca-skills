@@ -2,6 +2,7 @@
 name: to-spec
 description: 把當前對話收斂成一份規格，並發佈到議題追蹤器。
 disable-model-invocation: true
+argument-hint: 預設本機、不建驗收議題；remote 放遠端，acceptance 建驗收議題，可並用
 ---
 
 # To Spec
@@ -32,6 +33,10 @@ cases, test markers, the blueprint's traceability table — keys on these.
 Optional. 2–4 outcomes measured after release, each with a target value and
 the milestone at which it is measured. Omit the section when nothing will be
 measured after release.
+
+## 交付段
+Remote spec only: one line per PR, in delivery order, per the 交付段
+section of `docs/agents/issue-tracker.md`. Omit on a local spec.
 
 ## Out of scope
 What it deliberately does not, and why. Load-bearing — this is the section
@@ -74,7 +79,9 @@ Specs written before IDs existed get numbered **on demand** — a promise takes 
 
 ## Finish
 
-**Route — confirm once.** Before publishing, propose the destination (本機議題 or 遠端議題) with a one-line reason, judged by the criteria at the top of `docs/agents/issue-tracker.md` — the criteria live there only. The user confirms once; that answer routes the spec and, later, its tickets (they share one side). In the same message ask one question: is there an acceptance issue? If yes, create it on the remote tracker alongside the spec; the PR references it with the non-closing form recorded in that file, so a person closes it after accepting. A spec already on the remote carries acceptance as one of its tickets. A spec with `## Success indicators` is accepted only once a person has measured them: recommend yes to the acceptance question, and copy the indicators into that acceptance issue or ticket — a local spec is deleted when the work lands. No remote recorded → local, skip the proposal. Success indicators with no acceptance issue or ticket to receive them → say they are deleted with the local spec.
+**Route.** The destination follows the criteria at the top of `docs/agents/issue-tracker.md` — the criteria live there only. With the `remote` argument → 遠端議題, no proposal. Without it, propose 遠端議題 with a one-line reason only when the work is expected to take more than one PR, and the user confirms once; every other spec publishes as 本機議題 with no question. A spec going remote carries the `## 交付段` section. No remote recorded → local, and a `remote` argument is reported as unavailable.
+
+**Acceptance issue — argument only.** With the `acceptance` argument, create one on the remote alongside the spec, carrying a copy of any `## Success indicators`; the PR references it with the non-closing form recorded in that file, so a person closes it after accepting. Without the argument, ask nothing. A spec with `## Success indicators` and no acceptance issue → the publish report says in one line that the indicators have no acceptance issue to be measured against, and that re-running with `acceptance` or creating one by hand keeps them. No remote recorded → an `acceptance` argument is reported as unavailable.
 
 Publish per `docs/agents/issue-tracker.md` and report the URL or path. On a local markdown tracker, publishing is writing the file **and** committing it; an uncommitted spec is still a draft.
 

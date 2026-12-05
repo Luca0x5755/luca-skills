@@ -57,7 +57,7 @@
 6. `skills/core/ask-luca/SKILL.md` 提到每一個 core 技能。路由器漏掉一個，就是一張說謊的地圖。
 
 上列編號即 `check.sh` 的 [1]–[6]；[7] 以後每一條的檢查細節（檔案清單、項目數、行數上限、grep 目標）只住 `scripts/check.sh` 各編號區塊與它的 `echo` 標題，此處不重述。`check.sh` 只放靜態不變量（`hooks/check-on-stop.sh` 在不變量表面有未提交變更時跑它，見 `hooks/HOOKS.md`），行為測試一律住 `tests/test-tooling.sh`、由 CI 跑，其編號與歸屬見該檔檔頭；`test-tooling.sh` 接了每一個 bash 測試、不跑 PowerShell，PowerShell 測試只由 Windows CI 跑（[20] 強制）。測試只住頂層 `tests/<來源資料夾名>/`（`tests/scripts/`、`tests/hooks/`），`scripts/`、`hooks/` 頂層不得有 `test-*`（[29] 強制）— 入口與測試混在一層，找腳本的人要在一堆 `test-*` 裡翻。
-`check.sh` [21]、[22]、[33]、[35]、[36] 的檢查細節見各編號區塊與其 `echo` 標題。[21] 改標題就同步改連結；[33]：〈寫技能〉模型觸發提交通則裡 git-merge 多出的那幾條靠它守住。
+`check.sh` [21]、[22]、[33]、[35]、[36]、[37] 的檢查細節見各編號區塊與其 `echo` 標題。[21] 改標題就同步改連結；[33]：〈寫技能〉模型觸發提交通則裡 git-merge 多出的那幾條靠它守住。
 
 ## Hooks（機器護欄）
 

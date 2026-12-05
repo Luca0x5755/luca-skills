@@ -9,7 +9,7 @@ argument-hint: 預設串行；parallel 或 parallel=2 啟用兩個 worker，para
 
 Drain the local ticket queue to an opened PR. The human gate is the **published spec**: spec and tickets are committed only after the user approves them. The run is unattended after that; merging the PR remains the user's action.
 
-This is the bounded local-queue flow. `/implement-spec` is the separate, steerable whole-spec flow across configured trackers. Remote specs are not this flow's business. Suggest `/implement-spec` when there are no local tickets, or when the work sits on a remote spec; never invoke it automatically. Workers must never invoke either orchestrator.
+This is the bounded local-queue flow. `/implement-spec` is the separate, steerable whole-spec flow across configured trackers. Local tickets cut from one 交付段 of a remote spec are ordinary queue input; the remote spec itself stays on the tracker. Suggest `/implement-spec` when there are no local tickets; never invoke it automatically. Workers must never invoke either orchestrator.
 
 ## 0. Preconditions and mode
 
@@ -78,6 +78,8 @@ Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed
 All workers have stopped, and either no ready ticket remains or a systemic denial stopped dispatch. After denial, still-ready tickets are unrun, not completed. Classify every remaining ticket as STALLED, parked, unrun, or unresolved graph error; preserve its spec while it has any remaining reference.
 
 Only now may the coordinator remove an unreferenced spec: verify on the integration branch that every frozen promise ID and retired line is in the truth layer. Missing truth-layer evidence: retain the spec and report incomplete. Commit final cleanup, then run required final integration checks. New failures get focused validation within the affected ticket's remaining budget; unresolved failures remain disclosed, not green.
+
+Tickets carrying a `Spec:` line: the PR body references that remote spec in the form the 交付段 section of `docs/agents/issue-tracker.md` prescribes — the closing reference only when this is the last segment of the spec's list and every ticket of it is done; otherwise the non-closing one.
 
 Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it needs the user to select items, and the queue runs unattended. Remaining tickets/specs or unresolved validation: draft PR; none: normal PR. A branch with no deliverable diff cannot open a PR; report that exception and the stalled queue instead of inventing a URL.
 
