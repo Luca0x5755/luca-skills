@@ -48,9 +48,9 @@ PR-OPS-41 — retired：由 PR-OPS-79 取代
 PR-OPS-42 — retired：由 PR-OPS-80 取代
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代子命令改動系統前的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段版號一致（`grep -rn "BEGIN ops-lib"` 列出的版號都相同），且與骨架逐字相同。
-PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、57、58、61、66～68、70、72、73、75～77、81～85、87～94、96～99、101 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、47、57、58、61、66～68、70、72、73、75～77、81～85、87～94、96～99、101 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-46 — retired：由 PR-OPS-81 取代
-PR-OPS-47 — `SKILL.md` 寫明每行最多兩個標籤，超過就拆子命令；程式不檢查標籤數。
+PR-OPS-47 — `SKILL.md` 寫明每行最多兩個標籤，超過就拆子命令；拆不開時留誤選代價最高的兩個，`提權` 最先讓位；程式不檢查標籤數。
 PR-OPS-48 — PowerShell 骨架測試是 `tests/scripts/test-ops-script-skeleton.ps1`，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行。
 PR-OPS-49 — 沒設 `SKELETON_TEST_SHELL` 時一次執行驗證兩個版本：受測的 `skeleton.ps1` 分別在 `powershell.exe`（5.1）與 `pwsh`（7）的子行程中跑過每一組 CLI 與 LIB 斷言，輸出點名正在驗證哪個版本。`SKELETON_TEST_SHELL` 設為 `powershell.exe` 或 `pwsh` 時只驗那一個版本；設為其他值時不跑任何斷言，點名該值並以結束碼 1 結束。
 PR-OPS-50 — 找不到要驗的版本（`powershell.exe` 或 `pwsh`）時，輸出點名沒驗證的版本，並以結束碼 1 結束。
