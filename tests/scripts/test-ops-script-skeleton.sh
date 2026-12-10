@@ -862,6 +862,8 @@ contains "SKILL.md：顏色只有三種意思（PR-OPS-100）" "$sm" "Colour car
 contains "SKILL.md：用一般色不用亮色" "$sm" "Use the normal colours, never the bright ones"
 contains "SKILL.md：顏色看 stderr" "$sm" "Colour turns off when stderr is not a terminal"
 contains "SKILL.md：v16 遷移" "$sm" "Syncing to v16 colours the outcome labels"
+contains "SKILL.md：每行最多兩個標籤（PR-OPS-47）" "$sm" "at most two per row"
+contains "SKILL.md：拆不開時提權最先讓位（PR-OPS-47）" "$sm" "\`提權\` yields first"
 contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$(cat "$(dirname "$SK")/POWERSHELL.md")" 'Do not "fix" one side to match the other'
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
 contains "SKILL.md：說明 1–3 行" "$doc" "1–3 lines"

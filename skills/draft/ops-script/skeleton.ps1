@@ -447,7 +447,7 @@ $SelfPath = $PSCommandPath
 $ScriptName = Split-Path -Leaf $SelfPath
 
 # 子命令表：選單與分派都讀它。Fn 是處理函式；新增子命令 = 加一列 + 一個函式 + ValidateSet 補一個值。
-# Tags 是給操作者看的顯示文字，作者自由命名（建議見 TAGS.md，每行最多三個）；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
+# Tags 是給操作者看的顯示文字，作者自由命名（建議見 TAGS.md，每行最多兩個）；沒有標籤也要寫 Tags = @()，讓測試鎖住空集合。
 $SubCommands = [ordered]@{
     hello = @{ Desc = '示範：挑選並建立目錄'; Fn = 'Invoke-Hello'; Tags = @() }
     clean = @{ Desc = '示範：刪除 hello 建立的目錄'; Fn = 'Invoke-Clean'; Tags = @('刪資料') }
