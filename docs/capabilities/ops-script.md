@@ -31,7 +31,7 @@ PR-OPS-24 — bash 的 `--help` 印出的子命令列，標籤文字與選單上
 PR-OPS-25 — retired：由 PR-OPS-71 取代
 PR-OPS-26 — retired：由 PR-OPS-72 取代
 PR-OPS-27 — retired：由 PR-OPS-73 取代
-PR-OPS-28 — retired：由 PR-OPS-74 取代
+PR-OPS-28 — retired：由 PR-OPS-101 取代
 PR-OPS-29 — retired：由 PR-OPS-75 取代
 PR-OPS-30 — retired：由 PR-OPS-75 取代
 PR-OPS-31 — retired：由 PR-OPS-75 取代
