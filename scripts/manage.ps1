@@ -86,7 +86,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v15 ----
+# ---- BEGIN ops-lib v16 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -106,6 +106,8 @@ function Test-OpsColor {
 }
 
 # 一行畫面輸出：有色時用 -ForegroundColor，不依賴 ANSI 跳脫碼（5.1 的 conhost 不一定支援）。
+# 顏色只有三種意思：紅黃綠是結果、青色 ? 是在等操作者、粗體是段落（host 沒有粗體，標題不上色）。
+# 用亮色（Red、Yellow、Green、Cyan）：5.1 視窗預設是深藍底 #012456，DarkRed、DarkBlue 在上面幾乎看不見。
 function Write-OpsLine {
     param([string]$Text, [string]$Color = '', [switch]$NoNewline)
     if ($Color -and (Test-OpsColor)) {
@@ -113,6 +115,23 @@ function Write-OpsLine {
     } else {
         Write-Host $Text -NoNewline:$NoNewline
     }
+}
+
+# Write-OpsTagged "[標籤] 內容" [-Indent]：只給標籤上色，內容維持預設色；[SKIP] 不上色。
+function Write-OpsTagged {
+    param([string]$Line, [string]$Indent = '')
+    $tag, $rest = $Line -split ' ', 2
+    $color = @{ '[PASS]' = 'Green'; '[WARN]' = 'Yellow'; '[FAIL]' = 'Red' }[$tag]
+    if ($Indent) { Write-Host $Indent -NoNewline }
+    Write-OpsLine $tag -Color "$color" -NoNewline
+    Write-Host " $rest"
+}
+
+# Write-OpsAsk 問句 [-NoNewline]：讀輸入的行一律以 ? 開頭；無色時照樣印 ?，意思不只靠顏色。
+function Write-OpsAsk {
+    param([string]$Text, [switch]$NoNewline)
+    Write-OpsLine '?' -Color Cyan -NoNewline
+    Write-Host " $Text" -NoNewline:$NoNewline
 }
 
 # Stop-OpsScript：先寫錯什麼、再寫怎麼修，然後以 Code 結束（die_with）。
@@ -127,7 +146,7 @@ function Stop-OpsScript {
 # 自寫而不用內建確認：內建的按 Enter 即執行，破壞性動作的預設必須是 No。
 function Confirm-Ops {
     param([Parameter(Mandatory)][string]$Prompt)
-    Write-Host "$Prompt [y/N] " -NoNewline
+    Write-OpsAsk "$Prompt [y/N] " -NoNewline
     $ans = [Console]::In.ReadLine()
     return ($null -ne $ans) -and ($ans -match '^(y|yes)$')
 }
@@ -210,7 +229,7 @@ function Write-OpsStep {
     foreach ($line in $Note) { Write-OpsLine "   $line" }
     if ($script:StepAuto) { return }
     while ($true) {
-        Write-Host 'Enter 執行這一步、a 之後不再停、q 離開：' -NoNewline
+        Write-OpsAsk 'Enter 執行這一步、a 之後不再停、q 離開：' -NoNewline
         $ans = [Console]::In.ReadLine()
         if ($null -eq $ans -or $ans.Trim() -eq 'q') {
             Write-OpsSummary
@@ -224,21 +243,21 @@ function Write-OpsStep {
     }
 }
 
-function Write-OpsPass { param([string]$Text) $script:NPass++; Write-OpsLine "[PASS] $Text" }
-function Write-OpsSkip { param([string]$Text) $script:NSkip++; Write-OpsLine "[SKIP] $Text" }
+function Write-OpsPass { param([string]$Text) $script:NPass++; Write-OpsTagged "[PASS] $Text" }
+function Write-OpsSkip { param([string]$Text) $script:NSkip++; Write-OpsTagged "[SKIP] $Text" }
 function Write-OpsWarn {
     param([string]$Text)
-    $script:NWarn++; $script:Issues.Add("[WARN] $Text"); Write-OpsLine "[WARN] $Text"
+    $script:NWarn++; $script:Issues.Add("[WARN] $Text"); Write-OpsTagged "[WARN] $Text"
 }
 function Write-OpsFail {
     param([string]$Text)
-    $script:NFail++; $script:Issues.Add("[FAIL] $Text"); Write-OpsLine "[FAIL] $Text" -Color Red
+    $script:NFail++; $script:Issues.Add("[FAIL] $Text"); Write-OpsTagged "[FAIL] $Text"
 }
 
 # Write-OpsSummary：總表並重列所有 fail 與 warn。
 function Write-OpsSummary {
     Write-OpsLine ('總計：pass {0}  fail {1}  warn {2}  skip {3}' -f $script:NPass, $script:NFail, $script:NWarn, $script:NSkip)
-    foreach ($line in $script:Issues) { Write-OpsLine "  $line" }
+    foreach ($line in $script:Issues) { Write-OpsTagged $line -Indent '  ' }
 }
 
 # Complete-OpsRun：印總表後結束；有任何 fail 結束碼為 1（並印繼續指令），否則 0。
@@ -295,7 +314,7 @@ function Select-OpsMulti {
     }
     $w = "$($Items.Count)".Length
     while ($true) {
-        Write-Host "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）"
+        Write-OpsAsk "$Title（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）"
         # 編號在前、標記在後，編號欄寬依項目數；與選單的 `N) 名稱` 對齊。
         for ($i = 0; $i -lt $Items.Count; $i++) {
             $mark = if ($sel[$i]) { 'x' } else { ' ' }
@@ -322,7 +341,7 @@ function Select-OpsOne {
     if ($Help) { $helpRow = $Items[-1]; $Items = @($Items | Select-Object -SkipLast 1) }
     $w = "$($Items.Count)".Length
     while ($true) {
-        Write-Host "$Title（q 取消）"
+        Write-OpsAsk "$Title（q 取消）"
         for ($i = 0; $i -lt $Items.Count; $i++) {
             Write-Host ('  {0}) {1}' -f "$($i + 1)".PadLeft($w), $Items[$i])
         }
@@ -393,7 +412,7 @@ function Read-OpsValue {
     Assert-OpsTty -Fix "改用 $Flag 指定，或在終端機中執行"
     $shown = if ($Default) { " [$Default] " } else { ' ' }
     while ($true) {
-        Write-Host "$Prompt$shown" -NoNewline
+        Write-OpsAsk "$Prompt$shown" -NoNewline
         $line = [Console]::In.ReadLine()
         if ($null -eq $line) { Stop-OpsAsk $Flag }
         if (-not $line) { $line = $Default }

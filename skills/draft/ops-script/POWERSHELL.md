@@ -2,7 +2,7 @@
 
 The PowerShell half of `/ops-script`. The bash rules in [SKILL.md](SKILL.md) hold here too (one script two ways in, exit codes, `--dry-run` as `-WhatIf`, ops-lib copied verbatim); this file carries only what differs.
 
-Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib v15 ----` and `# ---- END ops-lib ----` is copied verbatim, same sync rule and same version number as the bash block. The test seam is `SKELETON_LIB=1` (rename it per script), compared strictly against `"1"`; dot-sourcing without it is refused.
+Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib v16 ----` and `# ---- END ops-lib ----` is copied verbatim, same sync rule and same version number as the bash block. The test seam is `SKELETON_LIB=1` (rename it per script), compared strictly against `"1"`; dot-sourcing without it is refused.
 
 ## Rules
 
@@ -29,7 +29,7 @@ Start from [skeleton.ps1](skeleton.ps1). The block between `# ---- BEGIN ops-lib
     Justification = 'operator interface; data goes through the pipeline')]
 ```
 
-Colour uses `-ForegroundColor`, never ANSI escapes (5.1's console may not render them), and follows the same off-switches as bash: output redirected, `NO_COLOR` non-empty, `TERM=dumb`.
+Colour uses `-ForegroundColor`, never ANSI escapes (5.1's console may not render them), and follows the same off-switches as bash: output redirected, `NO_COLOR` non-empty, `TERM=dumb`. Redirected means stdout here, where bash looks at stderr: under `-File`, `Write-Host` writes to the process's stdout. The meanings are SKILL.md's, through `Write-OpsTagged` (outcome labels) and `Write-OpsAsk` (the `?` line), but the colours are the bright `Red`, `Yellow`, `Green`, `Cyan` where bash uses the normal ones. That difference is deliberate: the 5.1 console window opens on dark blue `#012456`, where `DarkRed` drops to 1.4:1 and `DarkBlue` to 1.1:1; bash's normal colours are chosen for light themes, which that window rarely is. Do not "fix" one side to match the other.
 
 **Exit codes match bash (`0` done, `1` failed or cancelled, `2` usage), with one gap.** An unknown subcommand is rejected by the `ValidateSet` binder before the script runs, so under `-File` it exits `1`, not `2`. Keep `ValidateSet` (it gives tab completion and `Get-Help` the list) and keep the `$SubCommands` table equal to it — a test compares them. Every usage error the script detects itself exits `2`.
 
@@ -41,6 +41,7 @@ Colour uses `-ForegroundColor`, never ANSI escapes (5.1's console may not render
 | --- | --- |
 | `_is_tty` | `Test-OpsTty -Stream In\|Out` |
 | `color_init` | `Test-OpsColor` |
+| `_tagline`, `$ASK_MARK` | `Write-OpsTagged`, `Write-OpsAsk` |
 | `die`, `die_with` | `Stop-OpsScript -Code -Title -Fix` |
 | `confirm` | `Confirm-Ops` |
 | `require_tty` | `Assert-OpsTty` |

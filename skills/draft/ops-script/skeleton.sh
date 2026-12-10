@@ -40,17 +40,22 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v15 ----
+# ---- BEGIN ops-lib v16 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
-# 顏色：stdout 非終端機、NO_COLOR 非空、TERM=dumb 任一成立即關閉。可重複呼叫。
+# 顏色：stderr 非終端機、NO_COLOR 非空、TERM=dumb 任一成立即關閉。可重複呼叫。
+# 看 stderr 不看 stdout：上色的畫面全走 stderr，`2> log` 才不會把色碼寫進檔案。
+# 顏色只有三種意思：紅黃綠是結果、青色 ? 是在等操作者、粗體是段落。用一般色不用亮色：亮黃、亮綠在淺色主題看不清。
 color_init() {
-  if _is_tty 1 && [[ -z "${NO_COLOR:-}" && "${TERM:-}" != "dumb" ]]; then
-    RED=$'\033[31m'; BOLD=$'\033[1m'; RESET=$'\033[0m'
+  if _is_tty 2 && [[ -z "${NO_COLOR:-}" && "${TERM:-}" != "dumb" ]]; then
+    RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; CYAN=$'\033[36m'
+    BOLD=$'\033[1m'; RESET=$'\033[0m'
   else
-    RED=""; BOLD=""; RESET=""
+    RED=""; GREEN=""; YELLOW=""; CYAN=""; BOLD=""; RESET=""
   fi
+  # 等待記號：每個讀輸入的行以它開頭。無色時照樣印 ?，意思不只靠顏色。
+  ASK_MARK="$CYAN?$RESET "
 }
 color_init
 
@@ -67,7 +72,7 @@ die() { die_with 1 "$@"; }
 # confirm 提示：預設 No；只有 y／yes（不分大小寫）回 0，EOF 也是 No。
 confirm() {
   local ans=""
-  printf '%s [y/N] ' "$1" >&2
+  printf '%s%s [y/N] ' "$ASK_MARK" "$1" >&2
   read -r ans || true
   case "$ans" in [yY] | [yY][eE][sS]) return 0 ;; *) return 1 ;; esac
 }
@@ -130,7 +135,7 @@ enable_step_mode() {
 _step_gate() {
   local ans=""
   while true; do
-    printf '[Enter 執行、a 之後不再停、q 離開] ' >&2
+    printf '%s[Enter 執行、a 之後不再停、q 離開] ' "$ASK_MARK" >&2
     # 最後一行沒有換行時 read 回非 0 但 ans 有值：有值就照常處理，只有真正的 EOF 才當 q。
     read -r ans || [[ -n "$ans" ]] || ans=q
     case "$ans" in
@@ -163,15 +168,22 @@ step() {
   if ((!STEP_ALL)); then _step_gate "$title"; fi
 }
 
-pass() { N_PASS=$((N_PASS + 1)); printf '[PASS] %s\n' "$*" >&2; }
-skip() { N_SKIP=$((N_SKIP + 1)); printf '[SKIP] %s\n' "$*" >&2; }
+# _tagline 縮排 "[標籤] 內容"：只給標籤上色，內容維持預設色；[SKIP] 不上色。
+_tagline() {
+  local c=""
+  case "$2" in "[PASS] "*) c=$GREEN ;; "[WARN] "*) c=$YELLOW ;; "[FAIL] "*) c=$RED ;; esac
+  printf '%s%s%s%s %s\n' "$1" "$c" "${2%%] *}]" "${c:+$RESET}" "${2#*] }" >&2
+}
+
+pass() { N_PASS=$((N_PASS + 1)); _tagline "" "[PASS] $*"; }
+skip() { N_SKIP=$((N_SKIP + 1)); _tagline "" "[SKIP] $*"; }
 warn() {
   N_WARN=$((N_WARN + 1)); ISSUES+=("[WARN] $*")
-  printf '[WARN] %s\n' "$*" >&2
+  _tagline "" "[WARN] $*"
 }
 fail() {
   N_FAIL=$((N_FAIL + 1)); ISSUES+=("[FAIL] $*")
-  printf '%s[FAIL] %s%s\n' "$RED" "$*" "$RESET" >&2
+  _tagline "" "[FAIL] $*"
 }
 
 # print_summary：總表走 stderr，並重列所有 fail 與 warn。
@@ -179,7 +191,7 @@ fail() {
 print_summary() {
   local line
   printf '總計：pass %d  fail %d  warn %d  skip %d\n' "$N_PASS" "$N_FAIL" "$N_WARN" "$N_SKIP" >&2
-  for line in ${ISSUES[@]+"${ISSUES[@]}"}; do printf '  %s\n' "$line" >&2; done
+  for line in ${ISSUES[@]+"${ISSUES[@]}"}; do _tagline "  " "$line"; done
 }
 
 # finish：印總表後結束；有任何 fail 結束碼為 1，否則 0。
@@ -245,7 +257,7 @@ multiselect() {
   read -r -d '' -a toks <<<"$checked" || true
   _ms_check ${toks[@]+"${toks[@]}"}
   while true; do
-    printf '%s（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）\n' "$title" >&2
+    printf '%s%s（例：1 3 5-7；a 全選、n 全不選、Enter 確定、q 取消）\n' "$ASK_MARK" "$title" >&2
     # 編號在前、標記在後，編號欄寬依項目數；與選單的 `N) 名稱` 對齊。
     for ((i = 0; i < n; i++)); do
       printf '  %*d) [%s] %s\n' "$w" "$((i + 1))" "$( ((MS_SEL[i])) && echo x || echo ' ')" "${items[i]}" >&2
@@ -280,7 +292,7 @@ select_one() {
   n=${#items[@]}
   w=${#n}
   while true; do
-    printf '%s（q 取消）\n' "$title" >&2
+    printf '%s%s（q 取消）\n' "$ASK_MARK" "$title" >&2
     for ((i = 0; i < n; i++)); do printf '  %*d) %s\n' "$w" "$((i + 1))" "${items[i]}" >&2; done
     if [[ -n "$help_fn" ]]; then printf '  %*d) %s\n' "$w" 0 "$help_row" >&2; fi
     printf '輸入編號：' >&2
@@ -361,7 +373,7 @@ ask_value() {
   fi
   require_tty "改用 $flag 指定，或在終端機中執行"
   while true; do
-    printf '%s %s' "$q" "${def:+[$def] }" >&2
+    printf '%s%s %s' "$ASK_MARK" "$q" "${def:+[$def] }" >&2
     IFS= read -r line || [[ -n "$line" ]] || _ask_eof "$flag"
     [[ -n "$line" ]] || line=$def
     [[ -n "$line" ]] || continue

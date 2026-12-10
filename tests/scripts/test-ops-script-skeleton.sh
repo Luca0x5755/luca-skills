@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v15 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v16 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -129,6 +129,32 @@ case "$(colored NO_COLOR=1 TERM=xterm)" in *"$esc["*) verdict ng "NO_COLOR 非�
 case "$(colored NO_COLOR= TERM=dumb)" in *"$esc["*) verdict ng "TERM=dumb 應關閉色碼" ;; *) verdict ok "TERM=dumb 關閉色碼" ;; esac
 out=$(bash -c 'SKELETON_LIB=1; source "$1"; _is_tty() { return 1; }; color_init; die x y' _ "$SK" 2>&1 >/dev/null </dev/null)
 case "$out" in *"$esc["*) verdict ng "stdout 非終端機應關閉色碼" ;; *) verdict ok "stdout 非終端機關閉色碼" ;; esac
+
+echo "[LIB v16] 語意色：只給標籤上色（PR-OPS-97）"
+# tinted <片段>：只有 stderr 是終端機時跑片段，取 stderr。
+tinted() {
+  SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 2 ]]; }; color_init; eval "$2"' _ "$SK" "$1" 2>&1 >/dev/null </dev/null
+}
+expect "[PASS] 只有標籤是綠色" $'\033[32m[PASS]\033[0m 服務已啟動' "$(tinted 'pass 服務已啟動')"
+expect "[WARN] 只有標籤是黃色" $'\033[33m[WARN]\033[0m 磁碟剩 10%' "$(tinted 'warn 磁碟剩 10%')"
+expect "[FAIL] 只有標籤是紅色" $'\033[31m[FAIL]\033[0m 連線逾時' "$(tinted 'fail 連線逾時')"
+expect "[SKIP] 不上色" "[SKIP] 已存在" "$(tinted 'skip 已存在')"
+expect "總表的總計行不上色、重列的標籤上色" \
+  "$(printf '總計：pass 0  fail 1  warn 1  skip 0\n  \033[33m[WARN]\033[0m w\n  \033[31m[FAIL]\033[0m f')" \
+  "$(tinted 'ISSUES=("[WARN] w" "[FAIL] f"); N_FAIL=1; N_WARN=1; print_summary')"
+out=$(SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 1 ]]; }; color_init; fail x' _ "$SK" 2>&1 >/dev/null </dev/null)
+expect "只有 stdout 是終端機時不上色（2> log 不寫進色碼）" "[FAIL] x" "$out"
+
+echo "[LIB v16] 等待記號：每個讀輸入的行以 ? 開頭（PR-OPS-98）"
+q=$'\033[36m?\033[0m '
+expect "confirm 以青色 ? 開頭" "${q}停止 web 服務？ [y/N] " "$(tinted 'confirm "停止 web 服務？"' 2>&1)"
+contains "ask_value 以青色 ? 開頭" "$(tinted '_is_tty() { return 0; }; color_init; ask_value --flag --dir 要建在哪？ <<<"x"')" "${q}要建在哪？ "
+contains "multiselect 的問句行以青色 ? 開頭" "$(tinted 'multiselect 挑哪些？ a b <<<"q"')" "${q}挑哪些？（例："
+contains "select_one 的問句行以青色 ? 開頭" "$(tinted 'select_one 挑一個？ a b <<<"q"')" "${q}挑一個？（q 取消）"
+contains "逐步模式的停點以青色 ? 開頭" "$(tinted 'STEP_ON=1; step 建立目錄 <<<""')" "${q}[Enter 執行"
+case "$(tinted 'multiselect 挑哪些？ a b <<<"q"')" in *"$q輸入編號"*) verdict ng "輸入編號行不該加 ?" ;; *) verdict ok "輸入編號行不加 ?" ;; esac
+out=$(lib 'confirm "停止？"' </dev/null 2>&1)
+expect "無色時 ? 照樣印" "? 停止？ [y/N] " "$out"
 
 echo "[LIB] 一表三用：table_rows、menu_items、run_menu"
 expect "table_rows 恰為 hello、clean（說明行不算列）" "$(printf 'hello
@@ -822,7 +848,7 @@ done
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v15" "$(cat "$SM")" "ops-lib v15"
+contains "SKILL.md 標明 v16" "$(cat "$SM")" "ops-lib v16"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 sm=$(cat "$SM")
@@ -832,6 +858,11 @@ contains "SKILL.md：在用到答案的步驟裡問" "$sm" "Put the prompt insid
 contains "SKILL.md：自由值走 ask_value" "$sm" "every free value through \`ask_value\`"
 contains "SKILL.md：ask_value 不可問機密" "$sm" "a secret never goes through \`ask_value\`"
 contains "SKILL.md：v15 遷移" "$sm" "Syncing to v15 adds \`ask_value\`"
+contains "SKILL.md：顏色只有三種意思（PR-OPS-100）" "$sm" "Colour carries three meanings and nothing else"
+contains "SKILL.md：用一般色不用亮色" "$sm" "Use the normal colours, never the bright ones"
+contains "SKILL.md：顏色看 stderr" "$sm" "Colour turns off when stderr is not a terminal"
+contains "SKILL.md：v16 遷移" "$sm" "Syncing to v16 colours the outcome labels"
+contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$(cat "$(dirname "$SK")/POWERSHELL.md")" 'Do not "fix" one side to match the other'
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
 contains "SKILL.md：說明 1–3 行" "$doc" "1–3 lines"
 contains "SKILL.md：說明回答改什麼" "$doc" "what it changes"
