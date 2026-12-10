@@ -23,4 +23,4 @@
 
 - 漏呼叫確認或提權沒有機器擋，只靠 SKILL 的規則、審查與腳本測試。
 - 不同專案的同一件事可能用不同的詞，操作者跨專案要重新認詞。
-- ops-lib 升版，兩份骨架、`scripts/manage.sh`、`scripts/manage.ps1` 逐字同步；已複製到其他專案的腳本更新時要照遷移步驟改。
+- ops-lib 升版，兩份骨架、`scripts/manage.sh`、`scripts/manage.ps1` 逐字同步；已複製到其他專案的腳本更新時，照 `ops-script` SKILL.md 的同步規則連區段外的分派器一起換。

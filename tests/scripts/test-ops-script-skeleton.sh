@@ -849,6 +849,13 @@ echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
 contains "SKILL.md 標明 v16" "$(cat "$SM")" "ops-lib v16"
+# 同步副本要連區段外的分派器一起換；只換區段，腳本會呼叫到舊形或不存在的函式
+contains "SKILL.md：同步副本連分派器一起換" "$(cat "$SM")" "Syncing a copy"
+contains "SKILL.md：分派器範圍點名 refuse_sudo_run" "$(cat "$SM")" "refuse_sudo_run"
+contains "SKILL.md：分派器範圍點名 Invoke-OpsMenu" "$(cat "$SM")" "Invoke-OpsMenu"
+# 位元組上限（不計 \r，Windows 的 CRLF checkout 不影響）：行數上限擋不住超長行，文件就是這樣長肥的
+n=$(tr -d '\r' <"$SM" | wc -c); [ "$n" -le 12000 ] && verdict ok "SKILL.md 不超過 12000 位元組" || verdict ng "SKILL.md $n 位元組，超過 12000"
+n=$(tr -d '\r' <"$(dirname "$SK")/POWERSHELL.md" | wc -c); [ "$n" -le 7000 ] && verdict ok "POWERSHELL.md 不超過 7000 位元組" || verdict ng "POWERSHELL.md $n 位元組，超過 7000"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
 sm=$(cat "$SM")
@@ -857,11 +864,9 @@ contains "SKILL.md：提問範例表" "$sm" "以上 3 個目錄是上次匯出�
 contains "SKILL.md：在用到答案的步驟裡問" "$sm" "Put the prompt inside the step that consumes it"
 contains "SKILL.md：自由值走 ask_value" "$sm" "every free value through \`ask_value\`"
 contains "SKILL.md：ask_value 不可問機密" "$sm" "a secret never goes through \`ask_value\`"
-contains "SKILL.md：v15 遷移" "$sm" "Syncing to v15 adds \`ask_value\`"
 contains "SKILL.md：顏色只有三種意思（PR-OPS-100）" "$sm" "Colour carries three meanings and nothing else"
 contains "SKILL.md：用一般色不用亮色" "$sm" "Use the normal colours, never the bright ones"
 contains "SKILL.md：顏色看 stderr" "$sm" "Colour turns off when stderr is not a terminal"
-contains "SKILL.md：v16 遷移" "$sm" "Syncing to v16 colours the outcome labels"
 contains "SKILL.md：每行最多兩個標籤（PR-OPS-47）" "$sm" "at most two per row"
 contains "SKILL.md：拆不開時提權最先讓位（PR-OPS-47）" "$sm" "\`提權\` yields first"
 contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$(cat "$(dirname "$SK")/POWERSHELL.md")" 'Do not "fix" one side to match the other'
@@ -876,11 +881,7 @@ contains "維護規則：兩個版號即有一支沒同步" "$doc" "two differen
 contains "陷阱：read 讀到輸入結尾" "$doc" "read -r x ||"
 contains "SKILL.md：提權逐行經 as_root" "$doc" 'goes through `as_root "$dry" <command>...`'
 contains "SKILL.md：以 sudo 跑整支一律拒絕" "$doc" 'root with `SUDO_USER` set) exits `2` for every subcommand'
-contains "SKILL.md：v11 同步要帶區段外的分派器" "$doc" 'Syncing a bash script to v11 also copies the dispatcher functions'
-contains "SKILL.md：v12 同步要帶選單排版" "$doc" 'Syncing to v12 also copies `menu_items` and `menu_row`'
 contains "SKILL.md：預設勾選只是起始畫面" "$doc" 'Checked rows are only the starting screen'
-contains "SKILL.md：v13 同步改多選器提示列" "$doc" 'Syncing to v13 changes the `multiselect` prompt line'
-contains "SKILL.md：v14 同步改 confirm_change 與提權呼叫" "$doc" 'Syncing to v14 renames `confirm_tags` to `confirm_change`'
 contains "SKILL.md：提權由子命令第一行呼叫" "$doc" 'calls `require_elevation` as its first line'
 contains "POWERSHELL.md：--checked 對應 -Checked" "$doc" '`Select-OpsMulti`, `-Checked`'
 contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'

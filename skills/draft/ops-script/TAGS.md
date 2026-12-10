@@ -1,6 +1,6 @@
 # Common Subcommand Tags
 
-A starting point for suggesting the tags in a subcommand row (`/ops-script`), not a list to pick from. Tags are display text the author names freely, in the project's message language: `export   [停機 提權] 匯出資料`. They drive nothing — confirmation and elevation are calls the subcommand makes itself ([SKILL.md](SKILL.md)).
+A starting point for suggesting subcommand tags (rules in [SKILL.md](SKILL.md)), not a list to pick from.
 
 **Order of preference:** a word the project's other ops scripts already show beats any word here; one project saying both 停機 and 停服務 makes the operator learn two words for one thing. Use the words below when the project has none yet, or rename them to fit its domain.
 

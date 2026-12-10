@@ -244,17 +244,17 @@ function Test-Doc {
   Assert-Contains 'SKILL.md 指向 POWERSHELL.md' $skillMd '(POWERSHELL.md)'
   Assert-Contains '單選走 Select-OpsOne' $doc 'Select-OpsOne'
   Assert-Contains '單選的無人值守走 Resolve-OpsPickOne' $doc 'Resolve-OpsPickOne'
-  # 繼續指令（PR-OPS-14）：POWERSHELL.md 單獨斷言，英文詞
+  # 繼續指令與提問（PR-OPS-14、95）：共用規則只在 SKILL.md 寫一次，POWERSHELL.md 指過去並以函式對照表翻譯
   $psdocPath = Join-Path $script:Dir 'POWERSHELL.md'
   $psdoc = [IO.File]::ReadAllText($psdocPath, [System.Text.Encoding]::UTF8)
-  Assert-Contains 'POWERSHELL.md：每個步驟都必須可重跑' $psdoc 're-runnable'
-  Assert-Contains 'POWERSHELL.md：步驟說明 1-3 行' $psdoc '1-3 lines'
+  Assert-Contains 'POWERSHELL.md 指向 SKILL.md' $psdoc '(SKILL.md)'
+  Assert-Contains 'SKILL.md：每個步驟都必須可重跑' $skillMd 'Every step must be rerunnable'
+  Assert-Contains 'SKILL.md：步驟說明 1–3 行' $skillMd '1–3 lines'
+  Assert-Contains 'SKILL.md：已完成就 skip' $skillMd 'calls `skip` when the work is already done'
+  Assert-Contains 'SKILL.md：提問先講原因' $skillMd 'Reason first, then the ask'
   Assert-Contains 'POWERSHELL.md：寫明 Add-OpsResumeArg' $psdoc 'Add-OpsResumeArg'
-  $skipline = @([IO.File]::ReadAllLines($psdocPath, [System.Text.Encoding]::UTF8) | Where-Object { $_.Contains('already done') }) | Select-Object -First 1
-  Assert-Contains 'POWERSHELL.md：已完成就 Write-OpsSkip' ([string]$skipline) 'Write-OpsSkip'
-  # 提問（PR-OPS-95）
+  Assert-Contains 'POWERSHELL.md：對照表 skip 對應 Write-OpsSkip' $psdoc '`Write-OpsSkip`'
   Assert-Contains 'POWERSHELL.md：自由值走 Read-OpsValue' $psdoc 'Read-OpsValue'
-  Assert-Contains 'POWERSHELL.md：提問先講原因' $psdoc 'reason first'
   Assert-Contains 'POWERSHELL.md：檢查區塊收 $args[0]' $psdoc '`$args[0]`'
   $n = @([IO.File]::ReadAllLines((Join-Path $script:Dir 'SKILL.md'), [System.Text.Encoding]::UTF8)).Count
   Write-Verdict -Ok ($n -le 150) -Name 'SKILL.md 不超過 150 行' -FailName 'SKILL.md 超過 150 行'
