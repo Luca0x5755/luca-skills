@@ -128,7 +128,7 @@ contains "條件全成立時有色碼" "$(colored NO_COLOR= TERM=xterm)" "$esc["
 case "$(colored NO_COLOR=1 TERM=xterm)" in *"$esc["*) verdict ng "NO_COLOR 非空應關閉色碼" ;; *) verdict ok "NO_COLOR 非空關閉色碼" ;; esac
 case "$(colored NO_COLOR= TERM=dumb)" in *"$esc["*) verdict ng "TERM=dumb 應關閉色碼" ;; *) verdict ok "TERM=dumb 關閉色碼" ;; esac
 out=$(bash -c 'SKELETON_LIB=1; source "$1"; _is_tty() { return 1; }; color_init; die x y' _ "$SK" 2>&1 >/dev/null </dev/null)
-case "$out" in *"$esc["*) verdict ng "stdout 非終端機應關閉色碼" ;; *) verdict ok "stdout 非終端機關閉色碼" ;; esac
+case "$out" in *"$esc["*) verdict ng "stderr 非終端機應關閉色碼" ;; *) verdict ok "stderr 非終端機關閉色碼" ;; esac
 
 echo "[LIB v16] 語意色：只給標籤上色（PR-OPS-97）"
 # tinted <片段>：只有 stderr 是終端機時跑片段，取 stderr。
