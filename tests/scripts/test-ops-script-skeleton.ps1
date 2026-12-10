@@ -120,7 +120,8 @@ function Invoke-SkeletonCommand {
 }
 
 # 覆寫 Write-Host：畫面以 UTF-8 追加進 $env:HF，中文不經管線
-$script:HostOverride = 'function Write-Host { param($Object, [switch]$NoNewline) $t = if ($NoNewline) { "$Object" } else { "$Object`n" }; [IO.File]::AppendAllText($env:HF, $t, [Text.UTF8Encoding]::new($false)) }; '
+# 有 -ForegroundColor 時把那段記成 <色名>文字</>，測試才看得到哪段拿到哪個顏色。
+$script:HostOverride = 'function Write-Host { param($Object, [switch]$NoNewline, $ForegroundColor) $o = if ($ForegroundColor) { "<$ForegroundColor>$Object</>" } else { "$Object" }; $t = if ($NoNewline) { $o } else { "$o`n" }; [IO.File]::AppendAllText($env:HF, $t, [Text.UTF8Encoding]::new($false)) }; '
 
 function Invoke-SkeletonLib {
   param([string]$Shell, [string]$Snippet, [string]$StdIn = '', [hashtable]$Env = @{}, [switch]$HostFile, [string]$Cwd = '')
@@ -194,9 +195,9 @@ function Test-StaticFile {
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
   $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
   $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v15 ----'
+  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v16 ----'
   $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v15 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
+  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v16 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
   $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsChange Assert-OpsTty Write-OpsStep',
     'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
     'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',
@@ -445,6 +446,34 @@ function Test-LibCore {
   Assert-Equal 'NO_COLOR 非空關閉' 'color=False' (& $col '1' 'xterm' '$true')
   Assert-Equal 'TERM=dumb 關閉' 'color=False' (& $col '' 'dumb' '$true')
   Assert-Equal 'stdout 非終端機關閉' 'color=False' (& $col '' 'xterm' '$false')
+
+  Write-Host '[LIB v16] 語意色：只給標籤上色（PR-OPS-97）'
+  $tint = @{ NO_COLOR = ''; TERM = 'xterm' }
+  $on = 'function Test-OpsTty { param($Stream) $true }; '
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -Snippet ($on + 'Write-OpsPass 服務已啟動; Write-OpsWarn 磁碟剩一成; Write-OpsFail 連線逾時; Write-OpsSkip 已存在')
+  Assert-Contains '[PASS] 只有標籤是綠色' $r.Host '<Green>[PASS]</> 服務已啟動'
+  Assert-Contains '[WARN] 只有標籤是黃色' $r.Host '<Yellow>[WARN]</> 磁碟剩一成'
+  Assert-Contains '[FAIL] 只有標籤是紅色' $r.Host '<Red>[FAIL]</> 連線逾時'
+  Assert-Contains '[SKIP] 不上色' $r.Host "`n[SKIP] 已存在"
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -Snippet ($on + 'Write-OpsWarn w; Write-OpsFail f; Write-OpsSummary')
+  Assert-Contains '總計行不上色' $r.Host "`n總計：pass 0  fail 1  warn 1  skip 0`n"
+  Assert-Contains '總表重列的標籤上色' $r.Host "  <Yellow>[WARN]</> w`n  <Red>[FAIL]</> f"
+
+  Write-Host '[LIB v16] 等待記號：每個讀輸入的行以 ? 開頭（PR-OPS-98）'
+  $q = '<Cyan>?</> '
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "n`n" -Snippet ($on + 'Confirm-Ops "停止 web 服務？" | Out-Null')
+  Assert-Equal 'Confirm-Ops 以青色 ? 開頭' "$($q)停止 web 服務？ [y/N] " $r.HostRaw
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "x`n" -Snippet ($on + 'Read-OpsValue -Flag -Dir -Prompt 要建在哪？ | Out-Null')
+  Assert-Contains 'Read-OpsValue 以青色 ? 開頭' $r.HostRaw "$($q)要建在哪？ "
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "q`n" -Snippet ($on + 'Select-OpsMulti -Title 挑哪些？ -Items a,b | Out-Null')
+  Assert-Contains 'Select-OpsMulti 的問句行以青色 ? 開頭' $r.HostRaw "$($q)挑哪些？（例："
+  Assert-NotContains '輸入編號行不加 ?' $r.HostRaw "$($q)輸入編號"
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "q`n" -Snippet ($on + 'Select-OpsOne -Title 挑一個？ -Items a,b | Out-Null')
+  Assert-Contains 'Select-OpsOne 的問句行以青色 ? 開頭' $r.HostRaw "$($q)挑一個？（q 取消）"
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "`n" -Snippet ($on + '$script:StepMode = $true; Write-OpsStep 建立目錄')
+  Assert-Contains '逐步模式的停點以青色 ? 開頭' $r.HostRaw "$($q)Enter 執行這一步"
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -StdIn "n`n" -Snippet 'Confirm-Ops "停止？" | Out-Null'
+  Assert-Equal '無色時 ? 照樣印' '? 停止？ [y/N] ' $r.HostRaw
 
   Write-Host '[LIB] step 與結果計數'
   $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Write-OpsStep PREP'

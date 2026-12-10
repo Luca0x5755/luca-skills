@@ -31,7 +31,7 @@ PR-OPS-24 — bash 的 `--help` 印出的子命令列，標籤文字與選單上
 PR-OPS-25 — retired：由 PR-OPS-71 取代
 PR-OPS-26 — retired：由 PR-OPS-72 取代
 PR-OPS-27 — retired：由 PR-OPS-73 取代
-PR-OPS-28 — retired：由 PR-OPS-74 取代
+PR-OPS-28 — retired：由 PR-OPS-101 取代
 PR-OPS-29 — retired：由 PR-OPS-75 取代
 PR-OPS-30 — retired：由 PR-OPS-75 取代
 PR-OPS-31 — retired：由 PR-OPS-75 取代
@@ -48,14 +48,14 @@ PR-OPS-41 — retired：由 PR-OPS-79 取代
 PR-OPS-42 — retired：由 PR-OPS-80 取代
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代子命令改動系統前的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段版號一致（`grep -rn "BEGIN ops-lib"` 列出的版號都相同），且與骨架逐字相同。
-PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、57、58、61、66～68、70、72～77、81～85、87～94、96 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、57、58、61、66～68、70、72、73、75～77、81～85、87～94、96～99、101 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
 PR-OPS-46 — retired：由 PR-OPS-81 取代
 PR-OPS-47 — `SKILL.md` 寫明每行最多三個標籤，超過就拆子命令；程式不檢查標籤數。
 PR-OPS-48 — PowerShell 骨架測試是 `tests/scripts/test-ops-script-skeleton.ps1`，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行。
 PR-OPS-49 — 沒設 `SKELETON_TEST_SHELL` 時一次執行驗證兩個版本：受測的 `skeleton.ps1` 分別在 `powershell.exe`（5.1）與 `pwsh`（7）的子行程中跑過每一組 CLI 與 LIB 斷言，輸出點名正在驗證哪個版本。`SKELETON_TEST_SHELL` 設為 `powershell.exe` 或 `pwsh` 時只驗那一個版本；設為其他值時不跑任何斷言，點名該值並以結束碼 1 結束。
 PR-OPS-50 — 找不到要驗的版本（`powershell.exe` 或 `pwsh`）時，輸出點名沒驗證的版本，並以結束碼 1 結束。
 PR-OPS-51 — 在非 Windows 系統上執行時，不跑任何斷言，以結束碼 2 結束，訊息說明這支測試只在 Windows 跑。
-PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～21、23、32、35、36、38、44、57、58、66～68、70、72～75、77、81、85、87～94、96，以及 PR-OPS-14、95 在 `POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
+PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～21、23、32、35、36、38、44、57、58、66～68、70、72、73、75、77、81、85、87～94、96～99、101，以及 PR-OPS-14、95 在 `POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
 PR-OPS-53 — 拿掉 `skeleton.ps1` 的提權檢查後，PowerShell 骨架測試在兩個版本都失敗；放回後全部通過（紅燈確認）。
 PR-OPS-54 — `.github/workflows/windows.yml` 只放 Windows job，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，兩個版本各自跑（job 拆分見該檔的 matrix）；整個檔不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。推上 `main` 一律跑；PR 只在改到該檔 `on.pull_request.paths` 列出的路徑時跑。
 PR-OPS-55 — `check.sh` [20] 在 `windows.yml` 出現 `shell: bash`、以 `bash` 開頭的 `run:`、或不是 `windows-*` 的 `runs-on:` 時失敗，訊息點名那一行；`windows.yml` 不存在、或沒有執行 `tests/scripts/test-ops-script-skeleton.ps1` 時也失敗；`check.yml` 的 ubuntu job 用 bash 不受影響。
@@ -77,7 +77,7 @@ PR-OPS-70 — 選單印出的標籤照子命令表宣告的順序原樣印出，
 PR-OPS-71 — `TAGS.md` 是常見標籤參考：列出常見標籤的判準、英文對照與通常搭配的呼叫，另列通常沒用的詞與理由；不分類，寫明優先沿用同專案其他運維腳本已用的詞。`SKILL.md` 與 `POWERSHELL.md` 以相對連結指向 `TAGS.md`，不重列判準。
 PR-OPS-72 — ops-lib 提供 bash `confirm_change "<提示>"`／PowerShell `Confirm-OpsChange`：帶 `-y`（PowerShell `-Yes`）時不提問、直接通過。
 PR-OPS-73 — `confirm_change`／`Confirm-OpsChange` 在沒有 `-y` 且沒有終端機時，以結束碼 2 結束，訊息點名要加 `-y`（PowerShell `-Yes`）。
-PR-OPS-74 — `confirm_change`／`Confirm-OpsChange` 在終端機上只印作者給的提示加 `[y/N]`，不從標籤組字；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
+PR-OPS-74 — retired：由 PR-OPS-101 取代
 PR-OPS-75 — `run`、`as_root`（PowerShell `Invoke-OpsRun`）不檢查子命令是否確認過：不論掛什麼標籤，都照常印出並執行指令；`--dry-run`（`-WhatIf`）時只印不執行。
 PR-OPS-76 — bash：子命令呼叫 `require_elevation` 時，`EUID` 不為 0 且有終端機就跑一次 `sudo -v`；失敗就以結束碼 1 結束，呼叫之後的步驟都不執行。從命令列與從選單進入皆同。
 PR-OPS-77 — PowerShell：子命令呼叫 `Assert-OpsAdmin` 時，目前身分不是 Windows 系統管理員就以結束碼 2 結束，呼叫之後的步驟都不執行，訊息說明要以系統管理員身分開啟 PowerShell，並印出 `-> <腳本名> <子命令> <參數...>`；從命令列與從選單進入皆同。
@@ -101,11 +101,16 @@ PR-OPS-93 — 骨架 `hello` 的互動挑選把輸出目錄下已存在的目錄
 PR-OPS-94 — 骨架有子命令 `clean`，標籤為刪資料：在 `刪除目錄` 步驟標題之後先列出 `hello` 建立、將被刪除的目錄，再以 `以上是 hello 建立的示範目錄，刪了無法復原。刪除？` 呼叫 `confirm_change`／`Confirm-OpsChange`，通過後經 `run` 刪除；`--dry-run`（`-WhatIf`）時只印指令、不詢問、不刪除。
 PR-OPS-95 — `SKILL.md` 寫明提問的規則：提問先講原因再問要什麼，附好壞對照範例；放在用到答案的那個步驟裡；自由值一律經 `ask_value`，不可用來問機密；以及 v15 的遷移（手寫讀自由值改走 `ask_value`）。`POWERSHELL.md` 寫明對應的 `Read-OpsValue` 與檢查區塊的形狀。
 PR-OPS-96 — 骨架 `clean` 收 `--dir <目錄>`（PowerShell `-Dir`），清除 `hello` 在該目錄下建立的目錄；沒給時依序用環境變數 `HELLO_DIR`、`./hello-out`，不提問。`hello` 的目錄問句寫明 `clean` 要帶同一個 `--dir`（`-Dir`）。
+PR-OPS-97 — 有色時，`[PASS]`、`[WARN]`、`[FAIL]` 只有標籤本身上色，依序為綠、黃、紅，標籤後的文字維持預設色；總表重列的 `[WARN]`、`[FAIL]` 標籤同樣上色。`[SKIP]`、總計行、指令回顯、繼續指令與步驟說明行不上色。bash 用一般色（32、33、31），PowerShell 用 ConsoleColor `Green`、`Yellow`、`Red`。
+PR-OPS-98 — 每個讀輸入的行以 `? ` 開頭：`confirm`／`confirm_change`、`ask_value` 的問句，`multiselect`、`select_one` 的問句行，以及逐步模式的停點；挑選器最後的 `輸入編號：` 行不加。有色時 `?` 為青色（bash 36、PowerShell `Cyan`），無色時照樣印出不上色的 `?`。
+PR-OPS-99 — bash 依 stderr 決定上色：stderr 不是終端機、`NO_COLOR` 非空或 `TERM=dumb` 任一成立就不上色，stdout 是否為終端機不影響。PowerShell 依 stdout 決定，關閉條件相同。
+PR-OPS-100 — `SKILL.md` 寫明顏色只表達三種意思（結果的紅黃綠、等待輸入的 `?`、段落的粗體），其餘輸出不上色、用一般色不用亮色、上色看 stderr，以及 v16 的遷移；`POWERSHELL.md` 寫明 PowerShell 用亮色是刻意與 bash 不同與理由。
+PR-OPS-101 — `confirm_change`／`Confirm-OpsChange` 在終端機上只印 `? `、作者給的提示與 `[y/N]`，不從標籤組字；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、23、24、32、35、38、44、57、58、61、66～68、70、72～76、81～85、87～94、96，以及 PR-OPS-14、80、86、95 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
-- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21、23、32、35、36、38、44、57、58、66～68、70、72～75、77、81、85、87～94、96，以及 PR-OPS-14、95 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、23、24、32、35、38、44、57、58、61、66～68、70、72、73、75、76、81～85、87～94、96～99、101，以及 PR-OPS-14、80、86、95、100 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
+- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21、23、32、35、36、38、44、57、58、66～68、70、72、73、75、77、81、85、87～94、96～99、101，以及 PR-OPS-14、95 在 `POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-INSTALL-08（`uninstall` 不確認）、PR-OPS-40、57（`manage.*` 的選單），PR-OPS-61 在 `manage.sh` 的拒絕，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[20] 守 PR-OPS-54、55（`windows.yml` 只放 Windows job、不跑 bash、有跑 PowerShell 骨架測試）；PR-OPS-54 的路徑過濾沒有自動斷言。
 - PR-OPS-49 的版本選擇與 PR-OPS-50、51 靠 `SKELETON_TEST_SHELL` 與測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。
