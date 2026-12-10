@@ -15,6 +15,10 @@
 .PARAMETER Pick
 hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 
+.PARAMETER Dir
+hello 的輸出目錄：-Dir ./hello-out 免互動；不給時讀環境變數 HELLO_DIR，兩者都沒有就在終端機提問。
+clean 從同一個目錄清除：不給時讀 HELLO_DIR，再沒有就用 ./hello-out，不提問。
+
 .PARAMETER Step
 逐步模式：每個步驟前印標題與說明並停下，Enter 執行、a 之後不再停、q 離開。需要終端機。可與 -WhatIf 並用。
 
@@ -64,6 +68,8 @@ param(
 
     [string[]]$Pick,
 
+    [string]$Dir,
+
     [switch]$Step,
 
     [switch]$Yes,
@@ -82,7 +88,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:SKELETON_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v14 ----
+# ---- BEGIN ops-lib v15 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -368,6 +374,54 @@ function Resolve-OpsPickOne {
     }
     $picks
 }
+
+# ---- 輸入 ----
+# Read-OpsValue -Flag -Value [-Default] [-Check] -Prompt：自由值（如路徑）的唯一入口，管線輸出採用的值。
+# -Value 有值：只跑檢查，不合格結束碼 2、合格就採用，不提問也不補登（原參數已記下）。
+# -Value 沒值：沒有終端機結束碼 2、點名旗標（預設輸入不在無人值守時採用）；有終端機就提問——
+#   Enter 有預設輸入就採用、沒有就重問；檢查不合格印理由後重問；輸入結束印繼續指令、結束碼 1；沒有取消字，q 是普通值。
+#   成功就 Add-OpsResumeArg，繼續指令重跑時不再問。值會印進繼續指令，所以不可問機密。
+# -Check 區塊收一個值（$args[0]）；不合格時輸出理由字串，合格什麼都不輸出。
+function Read-OpsValue {
+    param(
+        [Parameter(Mandatory)][string]$Flag, [string]$Value = '', [string]$Default = '',
+        [scriptblock]$Check, [Parameter(Mandatory)][string]$Prompt
+    )
+    if ($Value) {
+        $why = Get-OpsValueProblem $Check $Value
+        if ($why) { Stop-OpsScript -Code 2 -Title "$Flag 的值無效：$Value" -Fix $why }
+        return $Value
+    }
+    Assert-OpsTty -Fix "改用 $Flag 指定，或在終端機中執行"
+    $shown = if ($Default) { " [$Default] " } else { ' ' }
+    while ($true) {
+        Write-Host "$Prompt$shown" -NoNewline
+        $line = [Console]::In.ReadLine()
+        if ($null -eq $line) { Stop-OpsAsk $Flag }
+        if (-not $line) { $line = $Default }
+        if (-not $line) { continue }
+        $why = Get-OpsValueProblem $Check $line
+        if (-not $why) { break }
+        Write-Host $why
+    }
+    Add-OpsResumeArg -Flag $Flag -Value $line
+    $line
+}
+
+# Get-OpsValueProblem 區塊 值：沒給檢查區塊就沒有問題；給了就回傳它的理由（空字串表示合格）。
+function Get-OpsValueProblem {
+    param([scriptblock]$Check, [string]$Value)
+    if ($Check) { "$(& $Check $Value)" }
+}
+
+# Stop-OpsAsk 旗標：讀到輸入結束就是放棄，印繼續指令讓操作者補上旗標重跑。
+function Stop-OpsAsk {
+    param([string]$Flag)
+    Write-Host ''
+    Write-OpsLine "✗ 已取消：沒有讀到 $Flag 的值" -Color Red
+    Write-OpsResume
+    exit 1
+}
 # ---- END ops-lib ----
 
 $SelfPath = $PSCommandPath
@@ -512,12 +566,19 @@ function Invoke-OpsMenu {
 # hello 的項目：示範多選器與結果總表，換成腳本真正的選項。
 $HelloItems = @('alpha', 'beta', 'gamma')
 
-# -Pick 的繫結結果：函式讀不到腳本的 $PSBoundParameters，主流程啟動時再填。
+# -Pick、-Dir 的繫結結果：函式讀不到腳本的 $PSBoundParameters，主流程啟動時再填。
 $script:HasPick = $false
 $script:BoundPick = @()
+$script:BoundDir = ''
 
 function Invoke-Hello {
-    $dir = if ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
+    Write-OpsStep '建立目錄' `
+        '在 -Dir（或 HELLO_DIR）下建立所選的目錄' `
+        '目錄已存在不會出錯，重跑只是再建一次；停在這裡，已建好的目錄會留著'
+    # 提問放在用到它的步驟裡，問句先講用途。HELLO_DIR 是操作者明確設的值，視同 -Dir。
+    $given = if ($script:BoundDir) { $script:BoundDir } else { "$env:HELLO_DIR" }
+    $dir = Read-OpsValue -Flag '-Dir' -Value $given -Default './hello-out' `
+        -Prompt '要建在哪個目錄？之後 clean 要帶同一個 -Dir 才清得到：'
     if ($script:HasPick) {
         $picks = @(Resolve-OpsPick -Flag '-Pick' -Raw $script:BoundPick -Items $HelloItems)
     } else {
@@ -531,9 +592,6 @@ function Invoke-Hello {
         # 互動挑的名稱補登成 -Pick：照繼續指令重跑就不會再進多選器
         Add-OpsResumeArg -Flag '-Pick' -Value @($picks | ForEach-Object { $HelloItems[$_ - 1] })
     }
-    Write-OpsStep '建立目錄' `
-        '在 HELLO_DIR（預設 ./hello-out）下建立所選的目錄' `
-        '目錄已存在不會出錯，重跑只是再建一次；停在這裡，已建好的目錄會留著'
     foreach ($idx in $picks) {
         $name = $HelloItems[$idx - 1]
         $target = Join-Path $dir $name
@@ -555,14 +613,15 @@ function Invoke-Hello {
 # clean：刪除 hello 建立的目錄。先列出將刪的目錄，再確認，通過後經 Invoke-OpsRun 刪除。
 # -WhatIf 只印指令、不問（與 Invoke-OpsRun 的 -WhatIf 一致）。
 function Invoke-Clean {
-    $dir = if ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
+    $dir = if ($script:BoundDir) { $script:BoundDir } elseif ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
     $targets = @($HelloItems | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
-    Write-OpsStep '刪除目錄' '刪除 hello 建立的目錄（HELLO_DIR 下的 alpha、beta、gamma）' '刪除後無法復原；沒有可刪的目錄就什麼都不做'
+    Write-OpsStep '刪除目錄' '刪除 hello 建立的目錄（-Dir 或 HELLO_DIR 下的 alpha、beta、gamma）' '刪除後無法復原；沒有可刪的目錄就什麼都不做'
     if ($targets.Count -eq 0) { Write-OpsSkip '沒有 hello 建立的目錄'; Complete-OpsRun }
     Write-OpsLine '將刪除：'
     foreach ($t in $targets) { Write-OpsLine "  $t" }
     if (-not $WhatIfPreference) {
-        if (-not (Confirm-OpsChange -Prompt '刪除以上目錄？' -Yes:$Yes)) {
+        # 提問先講原因（這些是什麼、為什麼不能回頭），再問要不要做。
+        if (-not (Confirm-OpsChange -Prompt '以上是 hello 建立的示範目錄，刪了無法復原。刪除？' -Yes:$Yes)) {
             Stop-OpsScript -Title '已取消' -Fix '沒有刪除任何東西'
         }
     }
@@ -589,6 +648,7 @@ function Invoke-Main {
 if ($env:SKELETON_LIB -ne '1') {
     $script:Cmdlet = $PSCmdlet
     $script:BoundPick = $Pick
+    $script:BoundDir = $Dir
     $script:HasPick = $PSBoundParameters.ContainsKey('Pick')
     $script:StepMode = [bool]$Step
     foreach ($key in $PSBoundParameters.Keys) {

@@ -8,12 +8,14 @@
 #/
 #/ 子命令名稱後的 [..] 是標籤，提醒挑選前該知道的事。
 #/
-#/ hello：沒有終端機時要 --pick。
+#/ hello：沒有終端機時要 --dir（或環境變數 HELLO_DIR）與 --pick。
+#/   --dir 目錄              在這個目錄下建立（例：--dir ./hello-out）
 #/   --pick 名稱[,名稱...]   依名稱挑選、免互動（例：--pick alpha,gamma）
 #/   --dry-run               只印將執行的指令，什麼都不改
 #/   --step                  逐步執行：每個步驟前停下，Enter 執行、a 之後不再停、q 離開（需要終端機）
 #/
 #/ clean：先列出將刪除的目錄再確認；沒有終端機時要 -y。
+#/   --dir 目錄  清除 hello 在這個目錄下建立的（預設 HELLO_DIR，再沒有就 ./hello-out）
 #/   -y          不問就刪除（無人值守用）
 #/   --dry-run   只印將執行的指令，不確認、不刪除
 #/
@@ -38,7 +40,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v14 ----
+# ---- BEGIN ops-lib v15 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -330,6 +332,56 @@ pick_one_by_name() {
   [[ "$picks" != *$'\n'* ]] || die_with 2 "$flag 只能選一個：$2" "只給一個名稱，不要用逗號列出多個"
   printf '%s\n' "$picks"
 }
+
+# ---- 輸入 ----
+# ask_value --flag 旗標 --value 值 [--default 預設輸入] [--check 函式] 問句：自由值（如路徑）的唯一入口，結果寫進 ASK_VALUE。
+# 旗標有值：只跑檢查，不合格 exit 2、合格就採用，不提問也不補登（原參數已記下）。
+# 旗標沒值：沒有終端機 exit 2、點名旗標（預設輸入不在無人值守時採用）；有終端機就提問——
+#   Enter 有預設輸入就採用、沒有就重問；檢查不合格印理由後重問；EOF 印繼續指令、exit 1；沒有取消字，q 是普通值。
+#   成功就 resume_arg 旗標 值，繼續指令重跑時不再問。
+# 不用 stdout 交回：呼叫端寫成 $(...) 會在子 shell 裡補登，補登就丟了。值會印進繼續指令，所以不可問機密。
+# 檢查函式收一個值；不合格時 stdout 印理由、回傳非 0。
+ask_value() {
+  local flag="" value="" def="" check="" q line why
+  while (($# > 1)); do
+    case "$1" in
+      --flag) flag=$2 ;;
+      --value) value=$2 ;;
+      --default) def=$2 ;;
+      --check) check=$2 ;;
+      *) break ;;
+    esac
+    shift 2
+  done
+  q=$1
+  if [[ -n "$value" ]]; then
+    why=$(_ask_check "$check" "$value") || die_with 2 "$flag 的值無效：$value" "$why"
+    ASK_VALUE=$value
+    return 0
+  fi
+  require_tty "改用 $flag 指定，或在終端機中執行"
+  while true; do
+    printf '%s %s' "$q" "${def:+[$def] }" >&2
+    IFS= read -r line || [[ -n "$line" ]] || _ask_eof "$flag"
+    [[ -n "$line" ]] || line=$def
+    [[ -n "$line" ]] || continue
+    if why=$(_ask_check "$check" "$line"); then break; fi
+    printf '%s\n' "$why" >&2
+  done
+  # shellcheck disable=SC2034 # ASK_VALUE 由呼叫端讀；沒用 ask_value 的腳本也逐字帶著這個區段
+  ASK_VALUE=$line
+  resume_arg "$flag" "$line"
+}
+
+# _ask_check 函式 值：沒給檢查函式就通過；給了就照它的結果，理由走 stdout。
+_ask_check() { [[ -z "$1" ]] || "$1" "$2"; }
+
+# _ask_eof 旗標：讀到輸入結束就是放棄，印繼續指令讓操作者補上旗標重跑。
+_ask_eof() {
+  printf '\n%s✗ 已取消：沒有讀到 %s 的值%s\n' "$RED$BOLD" "$1" "$RESET" >&2
+  print_resume
+  exit 1
+}
 # ---- END ops-lib ----
 
 # 絕對路徑：腳本中途 cd 之後，--help、選單與分派仍讀得到自己。
@@ -473,23 +525,31 @@ hello_existing() {
 }
 
 cmd_hello() {
-  local dry=0 pick="" has_pick=0 stepping=0 dir picks idx name names
+  local dry=0 pick="" has_pick=0 stepping=0 dir="" picks idx name names
   while (($#)); do
     case "$1" in
       --dry-run) dry=1 ;;
       --step) stepping=1 ;;
+      --dir)
+        shift
+        [[ $# -gt 0 ]] || usage_error "--dir 缺少值" "例：--dir ./hello-out"
+        dir=$1 ;;
       --pick)
         shift
         [[ $# -gt 0 ]] || usage_error "--pick 缺少值" "例：--pick alpha,gamma"
         pick=$1; has_pick=1 ;;
       -h | --help) usage; return 0 ;;
-      *) usage_error "hello 未知的參數：$1" "可用的選項：--pick、--dry-run、--step" ;;
+      *) usage_error "hello 未知的參數：$1" "可用的選項：--dir、--pick、--dry-run、--step" ;;
     esac
     shift
   done
   # 逐步模式要在任何挑選與動作之前檢查終端機：沒有終端機就什麼都不做。
   if ((stepping)); then enable_step_mode; fi
-  dir="${HELLO_DIR:-./hello-out}"
+  step "建立目錄" "對每個選中的名稱建立同名目錄；目錄已存在時不會報錯，可重跑" "停在這裡：尚未建立任何目錄"
+  # 提問放在用到它的步驟裡，問句先講用途。HELLO_DIR 是操作者明確設的值，視同 --dir。
+  ask_value --flag --dir --value "${dir:-${HELLO_DIR:-}}" --default ./hello-out \
+    "要建在哪個目錄？之後 clean 要帶同一個 --dir 才清得到："
+  dir=$ASK_VALUE
   if ((has_pick)); then
     picks=$(pick_by_name --pick "$pick" "${HELLO_ITEMS[@]}") || exit $?
   else
@@ -501,7 +561,6 @@ cmd_hello() {
     for idx in $picks; do names+=("${HELLO_ITEMS[idx - 1]}"); done
     resume_arg --pick "$(IFS=,; printf '%s' "${names[*]}")"
   fi
-  step "建立目錄" "對每個選中的名稱建立同名目錄；目錄已存在時不會報錯，可重跑" "停在這裡：尚未建立任何目錄"
   for idx in $picks; do
     name=${HELLO_ITEMS[idx - 1]}
     # 失敗要記帳而不是中止：if 條件裡 set -e 不生效，結果交給 finish 決定結束碼。
@@ -512,24 +571,32 @@ cmd_hello() {
 
 # clean：先列出 hello 建的目錄，再 confirm_change，通過後經 run 刪除；--dry-run 只印、不確認。
 cmd_clean() {
-  local dry=0 dir name targets=()
+  local dry=0 dir="" name targets=()
   while (($#)); do
     case "$1" in
       --dry-run) dry=1 ;;
       -y) YES=1 ;;
+      --dir)
+        shift
+        [[ $# -gt 0 ]] || usage_error "--dir 缺少值" "例：--dir ./hello-out"
+        dir=$1 ;;
       -h | --help) usage; return 0 ;;
-      *) usage_error "clean 未知的參數：$1" "可用的選項：-y、--dry-run" ;;
+      *) usage_error "clean 未知的參數：$1" "可用的選項：--dir、-y、--dry-run" ;;
     esac
     shift
   done
-  dir="${HELLO_DIR:-./hello-out}"
+  dir="${dir:-${HELLO_DIR:-./hello-out}}"
   for name in "${HELLO_ITEMS[@]}"; do
     if [[ -d "$dir/$name" ]]; then targets+=("$dir/$name"); fi
   done
   if ((${#targets[@]} == 0)); then skip "沒有要清除的目錄"; finish; fi
+  step "刪除目錄"
   printf '將刪除：\n' >&2
   printf '  %s\n' "${targets[@]}" >&2
-  if ((!dry)); then confirm_change "刪除以上目錄？" || die "已取消" "沒有刪除任何東西"; fi
+  # 提問先講原因（這些是什麼、為什麼不能回頭），再問要不要做。
+  if ((!dry)); then
+    confirm_change "以上是 hello 建立的示範目錄，刪了無法復原。刪除？" || die "已取消" "沒有刪除任何東西"
+  fi
   for name in "${targets[@]}"; do
     if run "$dry" rm -rf -- "$name"; then pass "刪除 $name"; else fail "刪除 $name"; fi
   done

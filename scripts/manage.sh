@@ -45,7 +45,7 @@ fi
 # 嚴格模式只是安全網：重要的失敗一律自己攔下、用 die 回報，不靠 set -e 報錯。
 set -euo pipefail
 
-# ---- BEGIN ops-lib v14 ----
+# ---- BEGIN ops-lib v15 ----
 # 終端機探針：全區段唯一碰 -t 的地方，測試覆寫它來模擬終端機。
 _is_tty() { [[ -t "$1" ]]; }
 
@@ -336,6 +336,56 @@ pick_one_by_name() {
   picks=$(pick_by_name "$@") || exit "$?"
   [[ "$picks" != *$'\n'* ]] || die_with 2 "$flag 只能選一個：$2" "只給一個名稱，不要用逗號列出多個"
   printf '%s\n' "$picks"
+}
+
+# ---- 輸入 ----
+# ask_value --flag 旗標 --value 值 [--default 預設輸入] [--check 函式] 問句：自由值（如路徑）的唯一入口，結果寫進 ASK_VALUE。
+# 旗標有值：只跑檢查，不合格 exit 2、合格就採用，不提問也不補登（原參數已記下）。
+# 旗標沒值：沒有終端機 exit 2、點名旗標（預設輸入不在無人值守時採用）；有終端機就提問——
+#   Enter 有預設輸入就採用、沒有就重問；檢查不合格印理由後重問；EOF 印繼續指令、exit 1；沒有取消字，q 是普通值。
+#   成功就 resume_arg 旗標 值，繼續指令重跑時不再問。
+# 不用 stdout 交回：呼叫端寫成 $(...) 會在子 shell 裡補登，補登就丟了。值會印進繼續指令，所以不可問機密。
+# 檢查函式收一個值；不合格時 stdout 印理由、回傳非 0。
+ask_value() {
+  local flag="" value="" def="" check="" q line why
+  while (($# > 1)); do
+    case "$1" in
+      --flag) flag=$2 ;;
+      --value) value=$2 ;;
+      --default) def=$2 ;;
+      --check) check=$2 ;;
+      *) break ;;
+    esac
+    shift 2
+  done
+  q=$1
+  if [[ -n "$value" ]]; then
+    why=$(_ask_check "$check" "$value") || die_with 2 "$flag 的值無效：$value" "$why"
+    ASK_VALUE=$value
+    return 0
+  fi
+  require_tty "改用 $flag 指定，或在終端機中執行"
+  while true; do
+    printf '%s %s' "$q" "${def:+[$def] }" >&2
+    IFS= read -r line || [[ -n "$line" ]] || _ask_eof "$flag"
+    [[ -n "$line" ]] || line=$def
+    [[ -n "$line" ]] || continue
+    if why=$(_ask_check "$check" "$line"); then break; fi
+    printf '%s\n' "$why" >&2
+  done
+  # shellcheck disable=SC2034 # ASK_VALUE 由呼叫端讀；沒用 ask_value 的腳本也逐字帶著這個區段
+  ASK_VALUE=$line
+  resume_arg "$flag" "$line"
+}
+
+# _ask_check 函式 值：沒給檢查函式就通過；給了就照它的結果，理由走 stdout。
+_ask_check() { [[ -z "$1" ]] || "$1" "$2"; }
+
+# _ask_eof 旗標：讀到輸入結束就是放棄，印繼續指令讓操作者補上旗標重跑。
+_ask_eof() {
+  printf '\n%s✗ 已取消：沒有讀到 %s 的值%s\n' "$RED$BOLD" "$1" "$RESET" >&2
+  print_resume
+  exit 1
 }
 # ---- END ops-lib ----
 
