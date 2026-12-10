@@ -131,9 +131,9 @@ out=$(bash -c 'SKELETON_LIB=1; source "$1"; _is_tty() { return 1; }; color_init;
 case "$out" in *"$esc["*) verdict ng "stderr 非終端機應關閉色碼" ;; *) verdict ok "stderr 非終端機關閉色碼" ;; esac
 
 echo "[LIB v16] 語意色：只給標籤上色（PR-OPS-97）"
-# tinted <片段>：只有 stderr 是終端機時跑片段，取 stderr。
+# tinted <片段>：只有 stderr 是終端機時跑片段，取 stderr。環境固定為可上色，不受執行環境的 TERM／NO_COLOR 影響（CI 的 TERM 是 dumb）。
 tinted() {
-  SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 2 ]]; }; color_init; eval "$2"' _ "$SK" "$1" 2>&1 >/dev/null </dev/null
+  env NO_COLOR= TERM=xterm SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 2 ]]; }; color_init; eval "$2"' _ "$SK" "$1" 2>&1 >/dev/null </dev/null
 }
 expect "[PASS] 只有標籤是綠色" $'\033[32m[PASS]\033[0m 服務已啟動' "$(tinted 'pass 服務已啟動')"
 expect "[WARN] 只有標籤是黃色" $'\033[33m[WARN]\033[0m 磁碟剩 10%' "$(tinted 'warn 磁碟剩 10%')"
@@ -142,7 +142,7 @@ expect "[SKIP] 不上色" "[SKIP] 已存在" "$(tinted 'skip 已存在')"
 expect "總表的總計行不上色、重列的標籤上色" \
   "$(printf '總計：pass 0  fail 1  warn 1  skip 0\n  \033[33m[WARN]\033[0m w\n  \033[31m[FAIL]\033[0m f')" \
   "$(tinted 'ISSUES=("[WARN] w" "[FAIL] f"); N_FAIL=1; N_WARN=1; print_summary')"
-out=$(SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 1 ]]; }; color_init; fail x' _ "$SK" 2>&1 >/dev/null </dev/null)
+out=$(env NO_COLOR= TERM=xterm SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 1 ]]; }; color_init; fail x' _ "$SK" 2>&1 >/dev/null </dev/null)
 expect "只有 stdout 是終端機時不上色（2> log 不寫進色碼）" "[FAIL] x" "$out"
 
 echo "[LIB v16] 等待記號：每個讀輸入的行以 ? 開頭（PR-OPS-98）"
