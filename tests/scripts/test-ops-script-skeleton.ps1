@@ -296,7 +296,8 @@ function Test-Cli {
   Assert-Contains 'hello 無終端機時點名 -Pick' $r.Output '-Pick alpha,gamma'
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha'
   Assert-Equal '沒 -Dir 沒 HELLO_DIR 沒終端機：結束碼 2' 2 $r.ExitCode
-  Assert-Contains '沒 -Dir 時點名 -Dir' $r.Output '改用 -Dir 指定'
+  # CLI 輸出經主控台編碼，CI 上中文會變亂碼：只比對 ASCII 的旗標名
+  Assert-Contains '沒 -Dir 時點名 -Dir' $r.Output '-Dir'
   $df = New-TestPath "dir-flag-$ver"
   $de = New-TestPath "dir-env-$ver"
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Dir', $df, '-Pick', 'alpha' -Env @{ HELLO_DIR = $de }
