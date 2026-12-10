@@ -86,7 +86,7 @@ if ($MyInvocation.InvocationName -eq '.' -and $env:MANAGE_LIB -ne '1') {
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ---- BEGIN ops-lib v14 ----
+# ---- BEGIN ops-lib v15 ----
 # Write-Host 是操作者介面（選單、提示、步驟、結果）：資料走管線，畫面走 host，兩條路不混。
 # 本檔頂端的 SuppressMessage 抑制 PSAvoidUsingWriteHost，理由寫在那裡。
 
@@ -371,6 +371,54 @@ function Resolve-OpsPickOne {
         Stop-OpsScript -Code 2 -Title "$Flag 只能選一個：$($Raw -join ',')" -Fix '只給一個名稱，不要用逗號列出多個'
     }
     $picks
+}
+
+# ---- 輸入 ----
+# Read-OpsValue -Flag -Value [-Default] [-Check] -Prompt：自由值（如路徑）的唯一入口，管線輸出採用的值。
+# -Value 有值：只跑檢查，不合格結束碼 2、合格就採用，不提問也不補登（原參數已記下）。
+# -Value 沒值：沒有終端機結束碼 2、點名旗標（預設輸入不在無人值守時採用）；有終端機就提問——
+#   Enter 有預設輸入就採用、沒有就重問；檢查不合格印理由後重問；輸入結束印繼續指令、結束碼 1；沒有取消字，q 是普通值。
+#   成功就 Add-OpsResumeArg，繼續指令重跑時不再問。值會印進繼續指令，所以不可問機密。
+# -Check 區塊收一個值（$args[0]）；不合格時輸出理由字串，合格什麼都不輸出。
+function Read-OpsValue {
+    param(
+        [Parameter(Mandatory)][string]$Flag, [string]$Value = '', [string]$Default = '',
+        [scriptblock]$Check, [Parameter(Mandatory)][string]$Prompt
+    )
+    if ($Value) {
+        $why = Get-OpsValueProblem $Check $Value
+        if ($why) { Stop-OpsScript -Code 2 -Title "$Flag 的值無效：$Value" -Fix $why }
+        return $Value
+    }
+    Assert-OpsTty -Fix "改用 $Flag 指定，或在終端機中執行"
+    $shown = if ($Default) { " [$Default] " } else { ' ' }
+    while ($true) {
+        Write-Host "$Prompt$shown" -NoNewline
+        $line = [Console]::In.ReadLine()
+        if ($null -eq $line) { Stop-OpsAsk $Flag }
+        if (-not $line) { $line = $Default }
+        if (-not $line) { continue }
+        $why = Get-OpsValueProblem $Check $line
+        if (-not $why) { break }
+        Write-Host $why
+    }
+    Add-OpsResumeArg -Flag $Flag -Value $line
+    $line
+}
+
+# Get-OpsValueProblem 區塊 值：沒給檢查區塊就沒有問題；給了就回傳它的理由（空字串表示合格）。
+function Get-OpsValueProblem {
+    param([scriptblock]$Check, [string]$Value)
+    if ($Check) { "$(& $Check $Value)" }
+}
+
+# Stop-OpsAsk 旗標：讀到輸入結束就是放棄，印繼續指令讓操作者補上旗標重跑。
+function Stop-OpsAsk {
+    param([string]$Flag)
+    Write-Host ''
+    Write-OpsLine "✗ 已取消：沒有讀到 $Flag 的值" -Color Red
+    Write-OpsResume
+    exit 1
 }
 # ---- END ops-lib ----
 

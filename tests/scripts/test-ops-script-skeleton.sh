@@ -77,7 +77,7 @@ out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/n
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
 echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v14 ----$' "$SK" | cut -d: -f1)
+b=$(grep -n '^# ---- BEGIN ops-lib v15 ----$' "$SK" | cut -d: -f1)
 e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
 [ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
 for fn in die confirm require_tty select_one pick_one_by_name; do
@@ -317,9 +317,26 @@ contains "失敗行出現在 stderr" "$(cat "$tmp/err")" "fail"
 d3="$tmp/pick-dry"
 out=$(HELLO_DIR="$d3" bash "$SK" hello --pick beta --dry-run 2>&1 </dev/null)
 [ ! -e "$d3" ] && verdict ok "--pick 搭配 --dry-run 不建立" || verdict ng "--dry-run 不該建立目錄"
-out=$(bash "$SK" hello </dev/null 2>&1); expect "hello 無 --pick 且無終端機回 2" 2 $?
+out=$(HELLO_DIR="$tmp/no-pick" bash "$SK" hello </dev/null 2>&1); expect "hello 無 --pick 且無終端機回 2" 2 $?
 contains "hello 無終端機時點名 --pick" "$out" "改用 --pick"
-bash "$SK" hello --pick delta </dev/null >/dev/null 2>&1; expect "--pick 不認得的名稱回 2" 2 $?
+out=$(HELLO_DIR="$tmp/bad-pick" bash "$SK" hello --pick delta </dev/null 2>&1); expect "--pick 不認得的名稱回 2" 2 $?
+contains "--pick 錯誤點名不認得的名稱" "$out" "delta"
+echo "[CLI v15] hello --dir：輸出目錄走 ask_value；--dir 優先於 HELLO_DIR"
+d15="$tmp/dir-flag"
+out=$(HELLO_DIR="$tmp/dir-env" bash "$SK" hello --dir "$d15" --pick alpha 2>&1 >/dev/null </dev/null); rc=$?
+expect "--dir 回 0" 0 "$rc"
+[ -d "$d15/alpha" ] && [ ! -e "$tmp/dir-env" ] && verdict ok "--dir 優先於 HELLO_DIR" || verdict ng "--dir 沒被採用"
+out=$(env -u HELLO_DIR bash "$SK" hello --pick alpha 2>&1 </dev/null); rc=$?
+expect "沒 --dir 沒 HELLO_DIR 沒終端機：結束碼 2" 2 "$rc"
+contains "點名 --dir" "$out" "改用 --dir"
+d16="$tmp/dir-ask"
+out=$(cd "$tmp" && env -u HELLO_DIR SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { return 0; }; run_command hello' _ "$SK" 2>&1 >/dev/null <<<"$d16"$'\n1\n\n'); rc=$?
+expect "終端機上問目錄再挑項目：回 0" 0 "$rc"
+[ -d "$d16/alpha" ] && verdict ok "建在問來的目錄" || verdict ng "沒建在問來的目錄"
+contains "目錄提問說明用途" "$out" "要建在哪個目錄"
+contains "目錄提問顯示預設輸入" "$out" "[./hello-out]"
+q_at=${out%%要建在哪個目錄*}
+contains "提問在步驟標題之後" "$q_at" "== 建立目錄"
 echo "[LIB v2] hello 的選單路徑（覆寫 _is_tty 模擬終端機）"
 d4="$tmp/menu-pick"
 out=$(HELLO_DIR="$d4" SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { return 0; }; cmd_hello' _ "$SK" 2>&1 >/dev/null <<<$'2\n\n'); rc=$?
@@ -331,10 +348,10 @@ expect "選單取消回 1" 1 $?
 [ ! -e "$tmp/menu-cancel" ] && verdict ok "選單取消不建立" || verdict ng "選單取消卻建立了目錄"
 echo "[LIB v13] hello 的多選器預設勾選已存在的目錄"
 d5="$tmp/menu-default"; mkdir -p "$d5/gamma"
-out=$(HELLO_DIR="$d5" lib "_is_tty() { return 0; }; run_command hello --step" 2>&1 >/dev/null <<<$'\nq\n'); rc=$?
+out=$(HELLO_DIR="$d5" lib "_is_tty() { return 0; }; run_command hello --dry-run" 2>&1 >/dev/null <<<$'\n'); rc=$?
 contains "已存在的 gamma 畫成 [x]" "$out" "3) [x] gamma"
 contains "不存在的 alpha 畫成 [ ]" "$out" "1) [ ] alpha"
-contains "直接 Enter 選定預設，繼續指令帶 --pick gamma" "$out" "→ skeleton.sh hello --step --pick gamma"
+contains "直接 Enter 選定預設的 gamma" "$out" "總計：pass 1"
 
 echo "[回歸 v2] 審查發現的缺陷"
 # 輸入行不得依目前目錄的檔名做 glob 展開
@@ -344,9 +361,9 @@ expect "輸入 * 不會被展開成檔名" "" "$out"
 # 巨大範圍夾進 1..n，結果正確（不靠跑完迴圈）
 ms $'1-999999\n\n' 3; expect "範圍 1-999999 只切換 1..3" "1,2,3" "$MS_OUT"
 # --pick 的空值不得靜默成功
-bash "$SK" hello --pick , >/dev/null 2>&1 </dev/null; expect "--pick , 回 2" 2 $?
-bash "$SK" hello --pick "" >/dev/null 2>&1 </dev/null; expect "--pick 空字串回 2" 2 $?
-out=$(bash "$SK" hello --pick "" 2>&1 </dev/null); contains "--pick 空字串訊息指向 --pick" "$out" "--pick"
+HELLO_DIR="$tmp/pv" bash "$SK" hello --pick , >/dev/null 2>&1 </dev/null; expect "--pick , 回 2" 2 $?
+HELLO_DIR="$tmp/pv" bash "$SK" hello --pick "" >/dev/null 2>&1 </dev/null; expect "--pick 空字串回 2" 2 $?
+out=$(HELLO_DIR="$tmp/pv" bash "$SK" hello --pick "" 2>&1 </dev/null); contains "--pick 空字串訊息指向 --pick" "$out" "--pick"
 out=$(cd "$tmp/globdir" && HELLO_DIR="$tmp/globdir/out" bash "$SK" hello --pick '*' 2>&1 </dev/null); rc=$?
 expect "--pick * 不被展開、回 2" 2 "$rc"
 
@@ -369,7 +386,7 @@ pn 'alpha,'; expect "結尾的空名稱回 2（與 PowerShell 一致）" 2 "$PN_
 pn 'alpha,,'; expect "結尾連續空名稱回 2" 2 "$PN_RC"
 pn 'delta'; contains "可用的名稱以逗號串接，和輸入格式一致" "$(cat "$tmp/pn.err")" "alpha,beta,gamma"
 for v in "alpha beta" "Alpha" "1" "alph" "alpha," $'alpha\nbeta'; do
-  bash "$SK" hello --pick "$v" >/dev/null 2>&1 </dev/null; expect "CLI --pick「${v//$'\n'/\\n}」回 2" 2 $?
+  HELLO_DIR="$tmp/pv" bash "$SK" hello --pick "$v" >/dev/null 2>&1 </dev/null; expect "CLI --pick「${v//$'\n'/\\n}」回 2" 2 $?
 done
 pn 'delta'; contains "錯誤訊息列出可用的名稱" "$(cat "$tmp/pn.err")" "alpha"
 
@@ -515,7 +532,7 @@ contains "--dry-run 仍印將執行的指令" "$out" "+ mkdir"
 
 echo "[LIB v8] 唯一參數 --step 進選單並轉交"
 d11="$tmp/menu-step"
-out=$(HELLO_DIR="$d11" lib "$tty0; main --step" 2>&1 <<<$'1\n1\n\n'); rc=$?
+out=$(HELLO_DIR="$d11" lib "$tty0; main --step" 2>&1 <<<$'1\n\n1\n\n'); rc=$?
 expect "main --step 選單走完回 0" 0 "$rc"
 contains "等價指令帶 --step" "$out" "→ skeleton.sh hello --step"
 contains "選定的子命令以逐步模式執行" "$out" "== 步驟 1："
@@ -564,11 +581,9 @@ cmdline=$(sed -n 's/^→ skeleton\.sh hello //p' <<<"$out")
 d12="$tmp/rerun"; mkdir -p "$d12/alpha" "$d12/gamma"
 # shellcheck disable=SC2086 # 繼續指令的參數本身不含空白
 HELLO_DIR="$d12" bash "$SK" hello $cmdline >/dev/null 2>&1 </dev/null; expect "照繼續指令重跑（不進多選器、目錄已存在）回 0" 0 $?
-out=$(HELLO_DIR="$tmp/r-step2" lib "$tty0; run_command hello --step" 2>&1 >/dev/null <<<$'1 3\n\nq\n')
-contains "逐步模式 q 也補登 --pick" "$out" "→ skeleton.sh hello --step --pick alpha,gamma"
-cmdline=$(sed -n 's/^→ skeleton\.sh hello //p' <<<"$out")
-# shellcheck disable=SC2086
-HELLO_DIR="$d12" lib "$tty0; run_command hello $cmdline" >/dev/null 2>&1 <<<$'\n'; expect "逐步模式的繼續指令照樣重跑回 0" 0 $?
+out=$(HELLO_DIR="$tmp/r-step2" lib "$tty0; run_command hello --step" 2>&1 >/dev/null <<<$'q\n')
+case "$out" in *"--pick"*) verdict ng "停點在提問之前，q 不該帶 --pick" ;; *) verdict ok "逐步模式先停點後提問：q 時還沒問，不補登" ;; esac
+HELLO_DIR="$d12" lib "$tty0; run_command hello --step --pick alpha,gamma" >/dev/null 2>&1 <<<$'\n'; expect "逐步模式的繼續指令照樣重跑回 0" 0 $?
 
 echo "[CLI+LIB] PR-OPS-24、38：標籤集合鎖定；--help 與選單的標籤文字完全相等"
 help_out=$(bash "$SK" --help </dev/null 2>/dev/null)
@@ -637,9 +652,10 @@ echo "[CLI+LIB] PR-OPS-78：clean"
 cd_="$tmp/clean-d"; rm -rf "$cd_"; mkdir -p "$cd_/alpha" "$cd_/gamma"
 out=$(HELLO_DIR="$cd_" lib "$tty0; run_command clean" 2>&1 <<<n); rc=$?
 expect "終端機答 n：結束碼 1" 1 "$rc"
-contains "提示是 clean 自己寫的字" "$out" "刪除以上目錄？ [y/N]"
-before=${out%%刪除以上目錄？*}
+contains "提示先講原因再問" "$out" "以上是 hello 建立的示範目錄，刪了無法復原。刪除？ [y/N]"
+before=${out%%以上是 hello 建立的示範目錄*}
 contains "目錄清單在提示之前" "$before" "$cd_/alpha"
+contains "確認在步驟標題之後" "$before" "== 刪除目錄"
 [ -d "$cd_/alpha" ] && [ -d "$cd_/gamma" ] && verdict ok "答 n 什麼都沒刪" || verdict ng "答 n 卻刪了東西"
 out=$(HELLO_DIR="$cd_" bash "$SK" clean 2>&1 </dev/null); rc=$?
 expect "無 -y 無終端機結束碼 2" 2 "$rc"
@@ -655,6 +671,42 @@ out=$(HELLO_DIR="$cd_" bash "$SK" clean -y 2>/dev/null </dev/null); rc=$?
 expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
+
+echo "[LIB v15] ask_value：旗標有值只檢查、沒值就在終端機提問"
+out=$(lib 'ask_value --flag --dir --value /srv/a "要寫到哪個目錄？"; printf "%s" "$ASK_VALUE"' 2>"$tmp/err" </dev/null); rc=$?
+expect "旗標有值：結束碼 0" 0 "$rc"
+expect "旗標有值：ASK_VALUE 就是旗標值" "/srv/a" "$out"
+expect "旗標有值：不提問" "" "$(cat "$tmp/err")"
+AV='need_dir() { [ -d "$1" ] || { echo "目錄不存在：$1"; return 1; }; }; RESUME_CMD=probe'
+out=$(lib "$AV"'; ask_value --flag --dir --value /nope --check need_dir "要寫到哪個目錄？"' 2>&1 </dev/null); rc=$?
+expect "旗標值不合格：結束碼 2" 2 "$rc"
+contains "旗標值不合格：點名旗標" "$out" "--dir 的值無效：/nope"
+contains "旗標值不合格：附上檢查函式的理由" "$out" "目錄不存在：/nope"
+out=$(lib "$AV"'; ask_value --flag --dir --value "" --default /srv "要寫到哪個目錄？"' 2>&1 </dev/null); rc=$?
+expect "沒值沒終端機：結束碼 2（預設輸入不採用）" 2 "$rc"
+contains "沒值沒終端機：修法點名旗標" "$out" "改用 --dir 指定"
+# av <stdin>：終端機上沒給旗標值，問完印 ASK_VALUE 與繼續指令；畫面進 $tmp/err
+av() {
+  out=$(lib "$AV; $tty0"'; ask_value --flag --dir --value "" "$@" "要寫到哪個目錄？"; printf "%s|" "$ASK_VALUE"; print_resume 2>&1' "${@:2}" 2>"$tmp/err" <<<"$1"); rc=$?
+}
+av $'/srv/b'
+expect "終端機輸入：ASK_VALUE 與補登" "/srv/b|→ ${SK##*/} probe --dir /srv/b" "$out"
+contains "終端機輸入：問句走 stderr" "$(cat "$tmp/err")" "要寫到哪個目錄？"
+av $'\n' --default /srv/d
+expect "Enter 採用預設輸入，也照樣補登" "/srv/d|→ ${SK##*/} probe --dir /srv/d" "$out"
+contains "畫面顯示預設輸入" "$(cat "$tmp/err")" "[/srv/d]"
+av $'\n/srv/c'
+expect "沒預設時 Enter 重問" "/srv/c|→ ${SK##*/} probe --dir /srv/c" "$out"
+av $'/nope\n'"$tmp" --check need_dir
+expect "檢查不合格重問，合格才採用" "$tmp|→ ${SK##*/} probe --dir $tmp" "$out"
+contains "重問前印檢查函式的理由" "$(cat "$tmp/err")" "目錄不存在：/nope"
+av 'q'
+expect "q 是普通值，不是取消" "q|→ ${SK##*/} probe --dir q" "$out"
+out=$(lib "$AV; $tty0"'; resume_arg --pick alpha; ask_value --flag --dir --value "" "要寫到哪個目錄？"; echo 不該到這' 2>&1 </dev/null); rc=$?
+expect "EOF：結束碼 1" 1 "$rc"
+contains "EOF：說已取消" "$out" "已取消"
+contains "EOF：印繼續指令（含已補登的值）" "$out" "→ ${SK##*/} probe --pick alpha"
+case "$out" in *不該到這*) verdict ng "EOF 之後還往下跑" ;; *) verdict ok "EOF 之後不往下跑" ;; esac
 
 echo "[LIB v14] PR-OPS-61、76、82、83、85：bash 逐行提權由子命令呼叫"
 # 假 sudo：記下每次收到的參數（一行一次），結束碼取 SUDO_RC（預設 0）；前綴參數之後的指令照跑。
@@ -760,9 +812,16 @@ done
 echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v14" "$(cat "$SM")" "ops-lib v14"
+contains "SKILL.md 標明 v15" "$(cat "$SM")" "ops-lib v15"
 doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
 contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
+sm=$(cat "$SM")
+contains "SKILL.md：提問先講原因再問" "$sm" "Reason first, then the ask"
+contains "SKILL.md：提問範例表" "$sm" "以上 3 個目錄是上次匯出的暫存，刪了無法復原。刪除？[y/N]"
+contains "SKILL.md：在用到答案的步驟裡問" "$sm" "Put the prompt inside the step that consumes it"
+contains "SKILL.md：自由值走 ask_value" "$sm" "every free value through \`ask_value\`"
+contains "SKILL.md：ask_value 不可問機密" "$sm" "a secret never goes through \`ask_value\`"
+contains "SKILL.md：v15 遷移" "$sm" "Syncing to v15 adds \`ask_value\`"
 contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
 contains "SKILL.md：說明 1–3 行" "$doc" "1–3 lines"
 contains "SKILL.md：說明回答改什麼" "$doc" "what it changes"

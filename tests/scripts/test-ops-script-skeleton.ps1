@@ -194,9 +194,9 @@ function Test-StaticFile {
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
   $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
   $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v14 ----'
+  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v15 ----'
   $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v14 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
+  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v15 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
   $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsChange Assert-OpsTty Write-OpsStep',
     'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
     'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',
@@ -251,6 +251,10 @@ function Test-Doc {
   Assert-Contains 'POWERSHELL.md：寫明 Add-OpsResumeArg' $psdoc 'Add-OpsResumeArg'
   $skipline = @([IO.File]::ReadAllLines($psdocPath, [System.Text.Encoding]::UTF8) | Where-Object { $_.Contains('already done') }) | Select-Object -First 1
   Assert-Contains 'POWERSHELL.md：已完成就 Write-OpsSkip' ([string]$skipline) 'Write-OpsSkip'
+  # 提問（PR-OPS-95）
+  Assert-Contains 'POWERSHELL.md：自由值走 Read-OpsValue' $psdoc 'Read-OpsValue'
+  Assert-Contains 'POWERSHELL.md：提問先講原因' $psdoc 'reason first'
+  Assert-Contains 'POWERSHELL.md：檢查區塊收 $args[0]' $psdoc '`$args[0]`'
   $n = @([IO.File]::ReadAllLines((Join-Path $script:Dir 'SKILL.md'), [System.Text.Encoding]::UTF8)).Count
   Write-Verdict -Ok ($n -le 150) -Name 'SKILL.md 不超過 150 行' -FailName 'SKILL.md 超過 150 行'
 }
@@ -286,9 +290,18 @@ function Test-Cli {
   $help = $r.Output
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'bogus'
   Write-Verdict -Ok ($r.ExitCode -ne 0) -Name "未知子命令非 0（binder 擋下，退出碼 $($r.ExitCode)）" -FailName '未知子命令不該回 0'
-  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello'
+  $pv = @{ HELLO_DIR = (New-TestPath "pv-$ver") }
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello' -Env $pv
   Assert-Equal 'hello 無 -Pick 且無終端機回 2' 2 $r.ExitCode
   Assert-Contains 'hello 無終端機時點名 -Pick' $r.Output '-Pick alpha,gamma'
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha'
+  Assert-Equal '沒 -Dir 沒 HELLO_DIR 沒終端機：結束碼 2' 2 $r.ExitCode
+  Assert-Contains '沒 -Dir 時點名 -Dir' $r.Output '改用 -Dir 指定'
+  $df = New-TestPath "dir-flag-$ver"
+  $de = New-TestPath "dir-env-$ver"
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Dir', $df, '-Pick', 'alpha' -Env @{ HELLO_DIR = $de }
+  Assert-Equal 'hello -Dir 回 0' 0 $r.ExitCode
+  Write-Verdict -Ok ((Test-Path -LiteralPath "$df\alpha") -and -not (Test-Path -LiteralPath $de)) -Name '-Dir 優先於 HELLO_DIR' -FailName '-Dir 沒被採用'
   # -Step 沒有終端機：結束碼 2、點名拿掉 -Step、什麼都不做
   $nostep = New-TestPath "nostep-$ver"
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha', '-Step' -Env @{ HELLO_DIR = $nostep }
@@ -302,8 +315,9 @@ function Test-Cli {
     Assert-NotContains "-Help 沒有維護者筆記「$w」" $help $w "-Help 不該出現維護者筆記「$w」"
   }
   foreach ($v in ',', '', '1', 'Alpha', 'alph', 'alpha beta', 'alpha,x', 'alpha,,beta', 'alpha,', '*') {
-    $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', $v
+    $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', $v -Env $pv
     Assert-Equal "-Pick「$v」回 2" 2 $r.ExitCode
+    Assert-NotContains "-Pick「$v」不是因為缺 -Dir 才回 2" $r.Output '改用 -Dir' "-Pick「$v」被 -Dir 檢查先擋下"
   }
 
   Write-Host '[CLI] hello、-WhatIf 與結果總表'
@@ -582,11 +596,28 @@ function Test-LibCore {
   Write-Host '[LIB v13] hello 的多選器預設勾選已存在的目錄'
   $dd = New-TestPath "default-$Ver"
   New-Item -ItemType Directory -Path (Join-Path $dd 'gamma') -Force | Out-Null
-  $r = Invoke-StepLib -Shell $Shell -StdIn "`nq`n" -Env @{ HELLO_DIR = $dd } `
+  $r = Invoke-StepLib -Shell $Shell -NoStepMode -StdIn "`n" -Env @{ HELLO_DIR = $dd } `
     -Snippet 'Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{}); Invoke-Hello'
   Assert-Contains '已存在的 gamma 畫成 [x]' $r.Host '3) [x] gamma'
   Assert-Contains '不存在的 alpha 畫成 [ ]' $r.Host '1) [ ] alpha'
-  Assert-Contains '直接 Enter 選定預設，繼續指令帶 -Pick gamma' $r.Host '-> skeleton.ps1 hello -Pick gamma'
+  Assert-Contains '直接 Enter 選定預設的 gamma' $r.Host '總計：pass 1'
+
+  Write-Host '[LIB v15] 逐步模式先停點後提問：q 時還沒問，不補登'
+  $r = Invoke-StepLib -Shell $Shell -StdIn "q`n" -Env @{ HELLO_DIR = $dd } `
+    -Snippet 'Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{Step=[switch]$true}); Invoke-Hello'
+  Assert-Equal '停點 q：結束碼 1' 1 $r.ExitCode
+  Assert-NotContains '停點 q 的繼續指令沒有 -Pick' $r.Host '-Pick' '停點在提問之前，q 不該帶 -Pick'
+
+  Write-Host '[LIB v15] hello 在步驟裡問目錄（說明用途、顯示預設輸入）'
+  $da = New-TestPath "dir-ask-$Ver"
+  $r = Invoke-StepLib -Shell $Shell -NoStepMode -StdIn "$da`n1`n`n" `
+    -Snippet 'Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{}); Invoke-Hello'
+  Assert-Equal '問目錄再挑項目：結束碼 0' 0 $r.ExitCode
+  Write-Verdict -Ok (Test-Path -LiteralPath "$da\alpha") -Name '建在問來的目錄' -FailName '沒建在問來的目錄'
+  Assert-Contains '目錄提問說明用途' $r.Host '要建在哪個目錄'
+  Assert-Contains '目錄提問顯示預設輸入' $r.Host '[./hello-out]'
+  $qi = $r.Host.IndexOf('要建在哪個目錄')
+  Write-Verdict -Ok ($qi -gt $r.Host.IndexOf('== 建立目錄') -and $r.Host.IndexOf('== 建立目錄') -ge 0) -Name '提問在步驟標題之後' -FailName '提問不在步驟標題之後'
 
   Write-Host '[CLI v8] 繼續指令走 host 串流、原參數來自腳本層繫結'
   $hello = @('hello', '-Pick', 'alpha,gamma')
@@ -986,6 +1017,55 @@ function Test-LibTags {
   Assert-Equal 'CLI：clean -WhatIf 不論身分結束碼 0' 0 $r.ExitCode
 }
 
+function Test-LibAsk {
+  param([string]$Shell, [string]$Ver)
+  Write-Host '[LIB v15] Read-OpsValue：旗標有值只檢查、沒值就在終端機提問'
+  $chk = '$c = { if (-not (Test-Path -LiteralPath $args[0] -PathType Container)) { "目錄不存在：$($args[0])" } }; '
+  $rc = 'Set-OpsRunCommand -Script s.ps1 -Name probe -Bound ([ordered]@{}); '
+  $show = '; "RESULT=$v|" + ((@($script:ResumeCmd) + $script:ResumeExtra) -join " ")'
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet ($rc + '$v = Read-OpsValue -Flag "-Dir" -Value /srv/a -Prompt "要寫到哪個目錄？"' + $show)
+  Assert-Equal '旗標有值：採用、不補登' '/srv/a|s.ps1 probe' (Get-PickResult $r)
+  Assert-Equal '旗標有值：不提問' '' "$($r.Host)".Trim()
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet ($chk + 'Read-OpsValue -Flag "-Dir" -Value C:\nope\x -Check $c -Prompt "要寫到哪個目錄？"')
+  Assert-Equal '旗標值不合格：結束碼 2' 2 $r.ExitCode
+  Assert-Contains '旗標值不合格：點名旗標' $r.Output '-Dir 的值無效'
+  Assert-Contains '旗標值不合格：附上理由' $r.Output '目錄不存在'
+  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'function Test-OpsTty { $false }; Read-OpsValue -Flag "-Dir" -Default /srv -Prompt "要寫到哪個目錄？"'
+  Assert-Equal '沒值沒終端機：結束碼 2（預設輸入不採用）' 2 $r.ExitCode
+  Assert-Contains '沒值沒終端機：修法點名旗標' $r.Output '改用 -Dir 指定'
+  $ask = {
+    param($StdIn, $Extra = '')
+    Invoke-StepLib -Shell $Shell -NoStepMode -StdIn $StdIn -Snippet ($chk + $rc + '$v = Read-OpsValue -Flag "-Dir" ' + $Extra + ' -Prompt "要寫到哪個目錄？"' + $show)
+  }
+  $r = & $ask "/srv/b`n"
+  Assert-Equal '終端機輸入：值與補登' '/srv/b|s.ps1 probe -Dir /srv/b' (Get-PickResult $r)
+  Assert-Contains '終端機輸入：問句走 host' $r.Host '要寫到哪個目錄？'
+  $r = & $ask "`n" '-Default /srv/d'
+  Assert-Equal 'Enter 採用預設輸入，也照樣補登' '/srv/d|s.ps1 probe -Dir /srv/d' (Get-PickResult $r)
+  Assert-Contains '畫面顯示預設輸入' $r.Host '[/srv/d]'
+  $r = & $ask "`n/srv/c`n"
+  Assert-Equal '沒預設時 Enter 重問' '/srv/c|s.ps1 probe -Dir /srv/c' (Get-PickResult $r)
+  $r = & $ask "C:\nope\x`n$($script:Tmp)`n" '-Check $c'
+  # Windows 暫存路徑含反斜線，繼續指令會用單引號包住它
+  Assert-Equal '檢查不合格重問，合格才採用' "$($script:Tmp)|s.ps1 probe -Dir '$($script:Tmp)'" (Get-PickResult $r)
+  Assert-Contains '重問前印理由' $r.Host '目錄不存在：C:\nope\x'
+  $r = & $ask "q`n"
+  Assert-Equal 'q 是普通值，不是取消' 'q|s.ps1 probe -Dir q' (Get-PickResult $r)
+  $r = Invoke-StepLib -Shell $Shell -NoStepMode -Snippet ($rc + 'Add-OpsResumeArg -Flag "-Pick" -Value alpha; Read-OpsValue -Flag "-Dir" -Prompt "要寫到哪個目錄？"; "AFTER"')
+  Assert-Equal 'EOF：結束碼 1' 1 $r.ExitCode
+  Assert-Contains 'EOF：說已取消' $r.Host '已取消'
+  Assert-Contains 'EOF：印繼續指令（含已補登的值）' $r.Host '-> s.ps1 probe -Pick alpha'
+  Assert-NotContains 'EOF 之後不往下跑' $r.Output 'AFTER' 'EOF 之後還往下跑'
+
+  Write-Host '[LIB v15] clean 的確認先講原因再問'
+  $cd = New-TestPath "clean-ask-$Ver"
+  New-Item -ItemType Directory -Path "$cd\alpha" -Force | Out-Null
+  $r = Invoke-StepLib -Shell $Shell -NoStepMode -StdIn "n`n" -Env @{ HELLO_DIR = $cd } -Snippet 'Invoke-Clean'
+  Assert-Equal '答 n：結束碼 1' 1 $r.ExitCode
+  Assert-Contains '提示先講原因再問' $r.Host '以上是 hello 建立的示範目錄，刪了無法復原。刪除？ [y/N]'
+  Write-Verdict -Ok (Test-Path -LiteralPath "$cd\alpha") -Name '答 n 什麼都沒刪' -FailName '答 n 卻刪了'
+}
+
 function Test-CliClean {
   param([string]$Shell, [string]$Ver)
   Write-Host '[STATIC] 子命令標籤集合（PR-OPS-38）與 ValidateSet'
@@ -1071,6 +1151,7 @@ function Invoke-Main {
         Test-LibMenu -Shell $shell -Ver $ver
         Test-LibRun -Shell $shell -Ver $ver
         Test-LibTags -Shell $shell -Ver $ver
+        Test-LibAsk -Shell $shell -Ver $ver
         Test-CliClean -Shell $shell -Ver $ver
       }
     }
