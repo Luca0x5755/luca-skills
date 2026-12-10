@@ -15,6 +15,7 @@
 #/   --step                  逐步執行：每個步驟前停下，Enter 執行、a 之後不再停、q 離開（需要終端機）
 #/
 #/ clean：先列出將刪除的目錄再確認；沒有終端機時要 -y。
+#/   --dir 目錄  清除 hello 在這個目錄下建立的（預設 HELLO_DIR，再沒有就 ./hello-out）
 #/   -y          不問就刪除（無人值守用）
 #/   --dry-run   只印將執行的指令，不確認、不刪除
 #/
@@ -547,7 +548,7 @@ cmd_hello() {
   step "建立目錄" "對每個選中的名稱建立同名目錄；目錄已存在時不會報錯，可重跑" "停在這裡：尚未建立任何目錄"
   # 提問放在用到它的步驟裡，問句先講用途。HELLO_DIR 是操作者明確設的值，視同 --dir。
   ask_value --flag --dir --value "${dir:-${HELLO_DIR:-}}" --default ./hello-out \
-    "要建在哪個目錄？之後 clean 會從同一個目錄清除："
+    "要建在哪個目錄？之後 clean 要帶同一個 --dir 才清得到："
   dir=$ASK_VALUE
   if ((has_pick)); then
     picks=$(pick_by_name --pick "$pick" "${HELLO_ITEMS[@]}") || exit $?
@@ -570,17 +571,21 @@ cmd_hello() {
 
 # clean：先列出 hello 建的目錄，再 confirm_change，通過後經 run 刪除；--dry-run 只印、不確認。
 cmd_clean() {
-  local dry=0 dir name targets=()
+  local dry=0 dir="" name targets=()
   while (($#)); do
     case "$1" in
       --dry-run) dry=1 ;;
       -y) YES=1 ;;
+      --dir)
+        shift
+        [[ $# -gt 0 ]] || usage_error "--dir 缺少值" "例：--dir ./hello-out"
+        dir=$1 ;;
       -h | --help) usage; return 0 ;;
-      *) usage_error "clean 未知的參數：$1" "可用的選項：-y、--dry-run" ;;
+      *) usage_error "clean 未知的參數：$1" "可用的選項：--dir、-y、--dry-run" ;;
     esac
     shift
   done
-  dir="${HELLO_DIR:-./hello-out}"
+  dir="${dir:-${HELLO_DIR:-./hello-out}}"
   for name in "${HELLO_ITEMS[@]}"; do
     if [[ -d "$dir/$name" ]]; then targets+=("$dir/$name"); fi
   done

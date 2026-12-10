@@ -337,6 +337,7 @@ contains "目錄提問說明用途" "$out" "要建在哪個目錄"
 contains "目錄提問顯示預設輸入" "$out" "[./hello-out]"
 q_at=${out%%要建在哪個目錄*}
 contains "提問在步驟標題之後" "$q_at" "== 建立目錄"
+contains "目錄提問寫明 clean 要帶同一個 --dir" "$out" "之後 clean 要帶同一個 --dir 才清得到"
 echo "[LIB v2] hello 的選單路徑（覆寫 _is_tty 模擬終端機）"
 d4="$tmp/menu-pick"
 out=$(HELLO_DIR="$d4" SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { return 0; }; cmd_hello' _ "$SK" 2>&1 >/dev/null <<<$'2\n\n'); rc=$?
@@ -352,6 +353,8 @@ out=$(HELLO_DIR="$d5" lib "_is_tty() { return 0; }; run_command hello --dry-run"
 contains "已存在的 gamma 畫成 [x]" "$out" "3) [x] gamma"
 contains "不存在的 alpha 畫成 [ ]" "$out" "1) [ ] alpha"
 contains "直接 Enter 選定預設的 gamma" "$out" "總計：pass 1"
+out=$(HELLO_DIR="$d5" lib "_is_tty() { return 0; }; finish() { print_resume; exit 0; }; run_command hello --dry-run" 2>&1 >/dev/null <<<$'\n')
+contains "直接 Enter 選定預設，照常補登 --pick" "$out" "--pick gamma"
 
 echo "[回歸 v2] 審查發現的缺陷"
 # 輸入行不得依目前目錄的檔名做 glob 展開
@@ -671,12 +674,19 @@ out=$(HELLO_DIR="$cd_" bash "$SK" clean -y 2>/dev/null </dev/null); rc=$?
 expect "clean -y 回 0" 0 "$rc"
 contains "-y 的 stdout 有 + rm" "$out" "+ rm -rf -- $cd_/gamma"
 [ ! -e "$cd_/alpha" ] && [ ! -e "$cd_/gamma" ] && verdict ok "-y 真的刪除" || verdict ng "-y 沒刪乾淨"
+echo "[CLI v15] PR-OPS-96：clean --dir 優先於 HELLO_DIR"
+cdd="$tmp/clean-dir"; rm -rf "$cdd" "$cd_"; mkdir -p "$cdd/beta" "$cd_/beta"
+out=$(HELLO_DIR="$cd_" bash "$SK" clean --dir "$cdd" -y 2>/dev/null </dev/null); rc=$?
+expect "clean --dir -y 回 0" 0 "$rc"
+[ ! -e "$cdd/beta" ] && [ -d "$cd_/beta" ] && verdict ok "只清 --dir 指的目錄" || verdict ng "clean 沒照 --dir 清"
 
 echo "[LIB v15] ask_value：旗標有值只檢查、沒值就在終端機提問"
 out=$(lib 'ask_value --flag --dir --value /srv/a "要寫到哪個目錄？"; printf "%s" "$ASK_VALUE"' 2>"$tmp/err" </dev/null); rc=$?
 expect "旗標有值：結束碼 0" 0 "$rc"
 expect "旗標有值：ASK_VALUE 就是旗標值" "/srv/a" "$out"
 expect "旗標有值：不提問" "" "$(cat "$tmp/err")"
+out=$(lib 'RESUME_CMD=probe; ask_value --flag --dir --value /srv/a "要寫到哪個目錄？"; print_resume' 2>&1 </dev/null)
+expect "旗標有值：不補登" "→ ${SK##*/} probe" "$out"
 AV='need_dir() { [ -d "$1" ] || { echo "目錄不存在：$1"; return 1; }; }; RESUME_CMD=probe'
 out=$(lib "$AV"'; ask_value --flag --dir --value /nope --check need_dir "要寫到哪個目錄？"' 2>&1 </dev/null); rc=$?
 expect "旗標值不合格：結束碼 2" 2 "$rc"

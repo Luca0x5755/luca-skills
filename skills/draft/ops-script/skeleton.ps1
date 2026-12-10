@@ -17,6 +17,7 @@ hello 的挑選：-Pick alpha,gamma 依名稱免互動。
 
 .PARAMETER Dir
 hello 的輸出目錄：-Dir ./hello-out 免互動；不給時讀環境變數 HELLO_DIR，兩者都沒有就在終端機提問。
+clean 從同一個目錄清除：不給時讀 HELLO_DIR，再沒有就用 ./hello-out，不提問。
 
 .PARAMETER Step
 逐步模式：每個步驟前印標題與說明並停下，Enter 執行、a 之後不再停、q 離開。需要終端機。可與 -WhatIf 並用。
@@ -577,7 +578,7 @@ function Invoke-Hello {
     # 提問放在用到它的步驟裡，問句先講用途。HELLO_DIR 是操作者明確設的值，視同 -Dir。
     $given = if ($script:BoundDir) { $script:BoundDir } else { "$env:HELLO_DIR" }
     $dir = Read-OpsValue -Flag '-Dir' -Value $given -Default './hello-out' `
-        -Prompt '要建在哪個目錄？之後 clean 會從同一個目錄清除：'
+        -Prompt '要建在哪個目錄？之後 clean 要帶同一個 -Dir 才清得到：'
     if ($script:HasPick) {
         $picks = @(Resolve-OpsPick -Flag '-Pick' -Raw $script:BoundPick -Items $HelloItems)
     } else {
@@ -612,9 +613,9 @@ function Invoke-Hello {
 # clean：刪除 hello 建立的目錄。先列出將刪的目錄，再確認，通過後經 Invoke-OpsRun 刪除。
 # -WhatIf 只印指令、不問（與 Invoke-OpsRun 的 -WhatIf 一致）。
 function Invoke-Clean {
-    $dir = if ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
+    $dir = if ($script:BoundDir) { $script:BoundDir } elseif ($env:HELLO_DIR) { $env:HELLO_DIR } else { './hello-out' }
     $targets = @($HelloItems | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
-    Write-OpsStep '刪除目錄' '刪除 hello 建立的目錄（HELLO_DIR 下的 alpha、beta、gamma）' '刪除後無法復原；沒有可刪的目錄就什麼都不做'
+    Write-OpsStep '刪除目錄' '刪除 hello 建立的目錄（-Dir 或 HELLO_DIR 下的 alpha、beta、gamma）' '刪除後無法復原；沒有可刪的目錄就什麼都不做'
     if ($targets.Count -eq 0) { Write-OpsSkip '沒有 hello 建立的目錄'; Complete-OpsRun }
     Write-OpsLine '將刪除：'
     foreach ($t in $targets) { Write-OpsLine "  $t" }

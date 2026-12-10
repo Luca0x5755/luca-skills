@@ -601,6 +601,9 @@ function Test-LibCore {
   Assert-Contains '已存在的 gamma 畫成 [x]' $r.Host '3) [x] gamma'
   Assert-Contains '不存在的 alpha 畫成 [ ]' $r.Host '1) [ ] alpha'
   Assert-Contains '直接 Enter 選定預設的 gamma' $r.Host '總計：pass 1'
+  $r = Invoke-StepLib -Shell $Shell -NoStepMode -StdIn "`n" -Env @{ HELLO_DIR = $dd } `
+    -Snippet 'function Complete-OpsRun { Write-OpsResume; exit 0 }; Set-OpsRunCommand -Script skeleton.ps1 -Name hello -Bound ([ordered]@{WhatIf=[switch]$true}); Invoke-Hello'
+  Assert-Contains '直接 Enter 選定預設，照常補登 -Pick' $r.Host '-Pick gamma'
 
   Write-Host '[LIB v15] 逐步模式先停點後提問：q 時還沒問，不補登'
   $r = Invoke-StepLib -Shell $Shell -StdIn "q`n" -Env @{ HELLO_DIR = $dd } `
@@ -616,6 +619,7 @@ function Test-LibCore {
   Write-Verdict -Ok (Test-Path -LiteralPath "$da\alpha") -Name '建在問來的目錄' -FailName '沒建在問來的目錄'
   Assert-Contains '目錄提問說明用途' $r.Host '要建在哪個目錄'
   Assert-Contains '目錄提問顯示預設輸入' $r.Host '[./hello-out]'
+  Assert-Contains '目錄提問寫明 clean 要帶同一個 -Dir' $r.Host '之後 clean 要帶同一個 -Dir 才清得到'
   $qi = $r.Host.IndexOf('要建在哪個目錄')
   Write-Verdict -Ok ($qi -gt $r.Host.IndexOf('== 建立目錄') -and $r.Host.IndexOf('== 建立目錄') -ge 0) -Name '提問在步驟標題之後' -FailName '提問不在步驟標題之後'
 
@@ -1107,6 +1111,13 @@ function Test-CliClean {
   New-Item -ItemType Directory -Path $cd -Force | Out-Null
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha' -Env $env1
   Assert-Equal 'hello 不要求確認' 0 $r.ExitCode
+
+  Write-Host '[CLI v15] clean -Dir 優先於 HELLO_DIR（PR-OPS-96）'
+  $cdd = New-TestPath "clean-dir-$Ver"
+  New-Item -ItemType Directory -Path "$cdd\beta", "$cd\beta" -Force | Out-Null
+  $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'clean', '-Dir', $cdd, '-Yes' -Env $env1
+  Assert-Equal 'clean -Dir -Yes 結束碼 0' 0 $r.ExitCode
+  Write-Verdict -Ok ((-not (Test-Path -LiteralPath "$cdd\beta")) -and (Test-Path -LiteralPath "$cd\beta")) -Name '只清 -Dir 指的目錄' -FailName 'clean 沒照 -Dir 清'
 }
 
 # ---------- 主流程 ----------
