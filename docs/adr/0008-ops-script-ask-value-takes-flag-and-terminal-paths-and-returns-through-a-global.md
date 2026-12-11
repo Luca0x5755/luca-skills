@@ -23,4 +23,4 @@
 ## 代價
 
 - bash 版的用法與挑選器不同（全域變數，不是 stdout），作者要記住不要包進 `$(...)`。
-- ops-lib 升到 v15，兩份骨架、`scripts/manage.sh`、`scripts/manage.ps1` 逐字同步；其他專案裡手寫讀自由值的地方，要照遷移步驟改成 `ask_value`。
+- ops-lib 升到 v15，兩份骨架、`scripts/manage.sh`、`scripts/manage.ps1` 逐字同步；其他專案裡手寫讀自由值的地方，同步時要改成 `ask_value`。
