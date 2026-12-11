@@ -5,9 +5,9 @@ description: 寫或改留在 repo 裡、反覆執行的運維腳本（bash 或 P
 
 # Ops Script
 
-An **ops script** stays in the repo and is rerun by an operator to change or check system state: no arguments on a terminal opens a menu; a subcommand runs directly, for a scheduler, CI or another script. A once-only walkthrough is `/wizard`.
+An **ops script** stays in the repo and is rerun by an operator to change or check system state: no arguments on a terminal opens a menu; a subcommand runs directly, for a scheduler, CI or another script.
 
-Start from [skeleton.sh](skeleton.sh): copy it, rename it, replace the `hello` and `clean` demos. **PowerShell?** Start from [skeleton.ps1](skeleton.ps1) and read [POWERSHELL.md](POWERSHELL.md) too; the rules below hold for both, written with the bash names, and its function map translates them.
+Copy [skeleton.sh](skeleton.sh) and replace the `hello` and `clean` demos. **PowerShell?** Start from [skeleton.ps1](skeleton.ps1) and read [POWERSHELL.md](POWERSHELL.md) too; the rules below hold for both, written with the bash names, and its function map translates them.
 
 ## ops-lib
 
@@ -16,7 +16,7 @@ The block between `# ---- BEGIN ops-lib v16 ----` and `# ---- END ops-lib ----` 
 - **Must run alone** (single-file download, `scp`, a USB stick): the block sits inline.
 - **Already needs repo files** (compose files, `.env`, the repo it links): the block may live alone in `scripts/lib/ops-lib.sh`, sourced by each script; check the file exists first and say what is missing. Project helpers go in another file.
 
-**Syncing a copy** replaces the block and the dispatcher together, because the dispatcher calls into the block: in bash every function from `usage` through `as_root`, in PowerShell from `Get-OpsRowTags` through `Invoke-OpsMenu`. Then run the script's tests; `git log -p` on the skeleton shows what changed.
+**Syncing a copy** replaces the block and the dispatcher after it together, which calls into the block: every line from `END ops-lib` through `as_root` (PowerShell: through `Invoke-OpsMenu`), keeping the copy's own subcommand table. Then run the script's tests; `git log -p` on the skeleton shows what changed.
 
 ## Rules
 
@@ -43,17 +43,17 @@ The skeleton already does what is marked (S); keep it.
 - A missing value: ask on a terminal (see **Asking the operator**), otherwise exit `2` — never pick for the operator, "the latest" included.
 - Every subcommand that changes the system supports `--dry-run`: print the commands, change nothing (S, `run`).
 
-**Help and the table.** One table drives the menu, `--help` and dispatch (S): the `#/` subcommand rows; a row `x-y` dispatches to `cmd_x_y`. A new subcommand is one row plus one function.
+**Help and the table.** One table drives the menu, `--help` and dispatch (S): the `#/` subcommand rows; a row `x-y` dispatches to `cmd_x_y`.
 
 - `--help` prints the `#/` header only (S); notes for editors go in plain `#` comments.
 - A menu row says what the subcommand does (verb + object) and its tags, nothing more; number, name, tags and description fit 80 columns, CJK counting two. Flags and caveats go in a `#/ <name>：caveat` group in the header, one `#/   -flag  meaning` line per flag — every indented line there starts with `-`, since three spaces and a lowercase word is a table row.
 - Help syntax: `[ ]` optional, ASCII `...` repeatable (`--pick 名稱[,名稱...]`). Operator words: 參數 for any argument, 未知 for an unrecognised one, never 旗標 or 不認得. An unknown argument exits `2` (S).
 - Descriptions carry no brackets: a qualifier goes into the verb phrase ("唯讀檢查連結狀態"); what the operator must know first is a tag.
-- The menu is `select_one --help-with usage` (S, `run_menu`); other single picks leave `--help-with` off.
+- The menu is `select_one --help-with usage` (S, `run_menu`), ending in a `0) help` row; other single picks leave `--help-with` off. A test scraping subcommand rows matches `^ +[1-9][0-9]*\) `.
 
 **Subcommand tags** sit between name and description, in brackets: `export   [停機 提權] 匯出資料`. Display text only, driving nothing; the author names them in the project's language, in the order written, at most two per row — split a subcommand that needs more. When it cannot be split, keep the two whose wrong pick costs most; `提權` yields first, because `require_elevation` stops the run on its first line and says why. Declare them once in the `#/` row (S), padded by hand so `--help` lines up.
 
-To suggest tags, first reuse the words the project's other ops scripts show (grep their tag cells), then [TAGS.md](TAGS.md). Propose each word with the line of code behind it; the human settles. The script's test pins each subcommand's tag set, the empty set included.
+To suggest tags, first reuse the words the project's other ops scripts show, then [TAGS.md](TAGS.md). Propose each word with the line of code behind it; the human settles. The script's test pins each subcommand's tag set, the empty set included.
 
 **Confirmation** is the subcommand's own call (S). A subcommand that stops a service, deletes or overwrites data, costs money or reaches outside lists what will be affected, then calls `confirm_change "<prompt>"` before changing anything: `-y` passes, no `-y` and no terminal exits `2`, `--dry-run` skips it, default No. Other yes/no questions use `confirm`. The script's test pins which subcommands exit `2` without `-y`. `clean` is the worked example.
 
@@ -77,15 +77,15 @@ To suggest tags, first reuse the words the project's other ops scripts show (gre
   | Value | `路徑：` | `匯出的備份要寫到哪個目錄？之後還原要指定同一個目錄：` |
 
 - **Put the prompt inside the step that consumes it**, right after its `step` call, so the step title stands above it.
-- `ask_value --flag --dir --value "$dir" [--default ./out] [--check fn] "<prompt>"` (S) serves both paths: a flag value is only checked (exit `2` with the reason); no value and no terminal exits `2` naming the flag, and the default is never used unattended. The answer lands in `ASK_VALUE` and the function registers `--flag <value>` for the continue command itself — never call it inside `$(...)`, where that is lost. `fn` gets the value and, on failure, prints the reason and returns non-zero. The value is printed in the continue command, so a secret never goes through `ask_value`. An environment variable the operator set may stand in for the flag (`--value "${dir:-${HELLO_DIR:-}}"`); `hello` is the worked example.
+- `ask_value --flag --dir --value "$dir" [--default ./out] [--check fn] "<prompt>"` (S) serves both paths: a flag value is only checked (exit `2` with the reason); no value and no terminal exits `2` naming the flag, and the default is never used unattended. The answer lands in `ASK_VALUE` and the function registers `--flag <value>` for the continue command itself — never call it inside `$(...)`, where that is lost. `fn` gets the value and, on failure, prints the reason and returns non-zero. The value is printed in the continue command, so a secret never goes through `ask_value`. An environment variable the operator set may stand in for the flag (`--value "${dir:-${HELLO_DIR:-}}"`).
 
-**Steps and resuming** (S). A subcommand that wants step mode accepts `--step` and calls `enable_step_mode`; `step "title" "line"...` then pauses before each step. A run that stops early (`q` or end of input at a pause, or any `fail` at `finish`) prints a **continue command**: `→ <script> <subcommand> <original arguments> <registered arguments>`, never with `-y` added — a confirmation answered interactively is asked again. Resuming works because:
+**Steps and resuming** (S). A subcommand that wants step mode accepts `--step` and calls `enable_step_mode`; `step "title" "line"...` then pauses before each step. A run that stops early (`q` or end of input at a pause, or any `fail` at `finish`) prints a **continue command**: `→ <script> <subcommand> <original arguments> <registered arguments>`, never with `-y` added — a confirmation answered interactively is asked again. Step mode never replaces `confirm_change`. Resuming works because:
 
 - Every step must be rerunnable: a rerun converges on the same end state (`mkdir -p`, not `mkdir`).
 - A step that is slow or cannot be redone checks the system state first and calls `skip` when the work is already done.
 - A step description is optional, 1–3 lines: what it changes, what a rerun does, and what state the system is in if the operator stops here.
 
-After an interactive pick, call `resume_arg` with the equivalent argument (`resume_arg --pick alpha,gamma`) so the continue command does not ask again; values from the command line are already recorded.
+After an interactive pick, call `resume_arg` with the equivalent argument (`resume_arg --pick alpha,gamma`) so the continue command does not ask again.
 
 **Shape.**
 
@@ -100,6 +100,6 @@ After an interactive pick, call `resume_arg` with the equivalent argument (`resu
 Done when each step has run, or was skipped with a stated reason:
 
 1. `bash -n <script>` passes.
-2. `shellcheck <script>` shows zero findings; without it but with `uv`, `uvx --from shellcheck-py shellcheck <script>`. Neither: skip and say so.
+2. `shellcheck <script>` shows zero findings; without it but with `uv`, `uvx --from shellcheck-py shellcheck <script>`. Neither: skip and say so; installing is the user's call.
 3. Exercise it through `--dry-run` and the `_LIB=1` seam. Running a changing subcommand for real is the user's call.
 4. `--help </dev/null` exits `0`; no arguments `</dev/null` exits `2`; an unknown option and an unknown subcommand exit `2`.

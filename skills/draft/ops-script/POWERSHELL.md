@@ -1,6 +1,6 @@
 # Ops Script in PowerShell
 
-Every rule in [SKILL.md](SKILL.md) holds here, through the function map below; this file carries only what PowerShell does differently. Start from [skeleton.ps1](skeleton.ps1); its ops-lib block shares the bash block's version number. The test seam is `SKELETON_LIB=1` (rename it per script).
+Every rule in [SKILL.md](SKILL.md) holds here, through the function map below; this file carries only what PowerShell does differently. Start from [skeleton.ps1](skeleton.ps1); its ops-lib block shares the bash block's version number. The test seam is `SKELETON_LIB=1` (rename it per script). Flags map as `--dry-run` → `-WhatIf`, `-y` → `-Yes`, `--help` → `-Help`, `--step` → `-Step`, `--pick` → `-Pick`.
 
 ## Rules
 
@@ -8,7 +8,7 @@ Every rule in [SKILL.md](SKILL.md) holds here, through the function map below; t
 
 **Runs on both 5.1 (`powershell.exe`) and PowerShell 7 (`pwsh`).** Stay inside the 5.1 language: no ternary, no `??`, no `&&`/`||`, no `$PSStyle`.
 
-**Confirmation is hand-written, default No.** The built-in `-Confirm` prompt and `ShouldContinue` proceed on Enter. `SupportsShouldProcess` exists only for `-WhatIf`: `Invoke-OpsRun` prints the command, then asks `$PSCmdlet.ShouldProcess`, and discards the action's output — return what matters through a variable.
+**Confirmation is hand-written, default No.** The built-in `-Confirm` prompt and `ShouldContinue` proceed on Enter; `-Confirm` is not this project's confirmation path. `SupportsShouldProcess` exists only for `-WhatIf`: `Invoke-OpsRun` prints the command, then asks `$PSCmdlet.ShouldProcess`, and discards the action's output — return what matters through a variable.
 
 **Elevation is whole-process.** A subcommand needing administrator calls `Assert-OpsAdmin` as its first line: a non-admin run exits `2` before any change, `-WhatIf` included; it never triggers UAC or relaunches. This whole-process check is deliberate where bash elevates per command: UAC keeps the same user, profile and HKCU, files in the user's folders inherit the folder's ACL, and Windows cannot elevate one command inside a running process. Known limit: typing another administrator's credentials at UAC runs the script as that account.
 

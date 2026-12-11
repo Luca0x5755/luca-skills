@@ -849,16 +849,15 @@ echo "[文件] 版號與維運說明"
 ! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
 SM="$(dirname "$SK")/SKILL.md"
 contains "SKILL.md 標明 v16" "$(cat "$SM")" "ops-lib v16"
-# 同步副本要連區段外的分派器一起換；只換區段，腳本會呼叫到舊形或不存在的函式
-contains "SKILL.md：同步副本連分派器一起換" "$(cat "$SM")" "Syncing a copy"
-contains "SKILL.md：分派器範圍點名 refuse_sudo_run" "$(cat "$SM")" "refuse_sudo_run"
-contains "SKILL.md：分派器範圍點名 Invoke-OpsMenu" "$(cat "$SM")" "Invoke-OpsMenu"
-# 位元組上限（不計 \r，Windows 的 CRLF checkout 不影響）：行數上限擋不住超長行，文件就是這樣長肥的
-n=$(tr -d '\r' <"$SM" | wc -c); [ "$n" -le 12000 ] && verdict ok "SKILL.md 不超過 12000 位元組" || verdict ng "SKILL.md $n 位元組，超過 12000"
-n=$(tr -d '\r' <"$(dirname "$SK")/POWERSHELL.md" | wc -c); [ "$n" -le 7000 ] && verdict ok "POWERSHELL.md 不超過 7000 位元組" || verdict ng "POWERSHELL.md $n 位元組，超過 7000"
-doc=$(cat "$SM" "$(dirname "$SK")"/*.md 2>/dev/null)
-contains "SKILL.md：每個步驟都必須可重跑" "$doc" "Every step must be rerunnable"
+# 共用規則只在 SKILL.md 寫一次（PR-OPS-14）：斷言只查 SKILL.md，寫到別的檔不算數
 sm=$(cat "$SM")
+psm=$(cat "$(dirname "$SK")/POWERSHELL.md")
+# 同步副本要連區段外的分派器一起換（PR-OPS-102）；只換區段，腳本會呼叫到舊形或不存在的函式
+contains "SKILL.md：同步副本連分派器一起換" "$sm" "Syncing a copy"
+contains "SKILL.md：bash 分派器到 as_root 為止" "$sm" 'through `as_root`'
+contains "SKILL.md：PowerShell 分派器到 Invoke-OpsMenu 為止" "$sm" 'through `Invoke-OpsMenu`'
+expect "技能文件不寫逐版遷移紀錄（PR-OPS-102）" "" "$(grep -l 'Syncing to v' "$(dirname "$SK")"/*.md 2>/dev/null || true)"
+contains "SKILL.md：每個步驟都必須可重跑" "$sm" "Every step must be rerunnable"
 contains "SKILL.md：提問先講原因再問" "$sm" "Reason first, then the ask"
 contains "SKILL.md：提問範例表" "$sm" "以上 3 個目錄是上次匯出的暫存，刪了無法復原。刪除？[y/N]"
 contains "SKILL.md：在用到答案的步驟裡問" "$sm" "Put the prompt inside the step that consumes it"
@@ -869,32 +868,32 @@ contains "SKILL.md：用一般色不用亮色" "$sm" "Use the normal colours, ne
 contains "SKILL.md：顏色看 stderr" "$sm" "Colour turns off when stderr is not a terminal"
 contains "SKILL.md：每行最多兩個標籤（PR-OPS-47）" "$sm" "at most two per row"
 contains "SKILL.md：拆不開時提權最先讓位（PR-OPS-47）" "$sm" "\`提權\` yields first"
-contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$(cat "$(dirname "$SK")/POWERSHELL.md")" 'Do not "fix" one side to match the other'
-contains "SKILL.md：耗時步驟先查狀態再 skip" "$doc" "calls \`skip\` when the work is already done"
-contains "SKILL.md：說明 1–3 行" "$doc" "1–3 lines"
-contains "SKILL.md：說明回答改什麼" "$doc" "what it changes"
-contains "SKILL.md：說明回答重跑會怎樣" "$doc" "what a rerun does"
-contains "SKILL.md：說明回答停在這裡的狀態" "$doc" "what state the system is in"
-contains "SKILL.md：resume_arg 用法" "$doc" "resume_arg --pick alpha,gamma"
-contains "SKILL.md：不自動加 -y" "$doc" "never with \`-y\` added"
-contains "維護規則：兩個版號即有一支沒同步" "$doc" "two different version numbers"
-contains "陷阱：read 讀到輸入結尾" "$doc" "read -r x ||"
-contains "SKILL.md：提權逐行經 as_root" "$doc" 'goes through `as_root "$dry" <command>...`'
-contains "SKILL.md：以 sudo 跑整支一律拒絕" "$doc" 'root with `SUDO_USER` set) exits `2` for every subcommand'
-contains "SKILL.md：預設勾選只是起始畫面" "$doc" 'Checked rows are only the starting screen'
-contains "SKILL.md：提權由子命令第一行呼叫" "$doc" 'calls `require_elevation` as its first line'
-contains "POWERSHELL.md：--checked 對應 -Checked" "$doc" '`Select-OpsMulti`, `-Checked`'
-contains "POWERSHELL.md：整個行程為管理員是刻意的" "$doc" 'This whole-process check is deliberate where bash elevates per command'
-contains "陷阱：grep -q 與 pipefail" "$doc" "SIGPIPE"
-contains "陷阱：-u 下的空陣列" "$doc" '${arr[@]}'
-contains "陷阱：local x=\$(cmd)" "$doc" 'local x=$(cmd)'
-contains "bash 4.3 條目" "$doc" "bash 4.3"
-contains "陷阱：空白拼接的成員檢查" "$doc" 'case " $list " in *" $x "*'
-contains "挑選旗標收名稱、走 pick_by_name" "$doc" "pick_by_name"
-contains "單選走 select_one" "$doc" "select_one"
-contains "單選的無人值守走 pick_one_by_name" "$doc" "pick_one_by_name"
-contains "ops-lib 放法：離不開 repo 才可 source 共用檔" "$doc" "scripts/lib/ops-lib.sh"
-contains "驗證：shellcheck 未安裝時的 uvx 備援" "$doc" "uvx --from shellcheck-py shellcheck"
+contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$psm" 'Do not "fix" one side to match the other'
+contains "SKILL.md：耗時步驟先查狀態再 skip" "$sm" "calls \`skip\` when the work is already done"
+contains "SKILL.md：說明 1–3 行" "$sm" "1–3 lines"
+contains "SKILL.md：說明回答改什麼" "$sm" "what it changes"
+contains "SKILL.md：說明回答重跑會怎樣" "$sm" "what a rerun does"
+contains "SKILL.md：說明回答停在這裡的狀態" "$sm" "what state the system is in"
+contains "SKILL.md：resume_arg 用法" "$sm" "resume_arg --pick alpha,gamma"
+contains "SKILL.md：不自動加 -y" "$sm" "never with \`-y\` added"
+contains "維護規則：兩個版號即有一支沒同步" "$sm" "two different version numbers"
+contains "陷阱：read 讀到輸入結尾" "$sm" "read -r x ||"
+contains "SKILL.md：提權逐行經 as_root" "$sm" 'goes through `as_root "$dry" <command>...`'
+contains "SKILL.md：以 sudo 跑整支一律拒絕" "$sm" 'root with `SUDO_USER` set) exits `2` for every subcommand'
+contains "SKILL.md：預設勾選只是起始畫面" "$sm" 'Checked rows are only the starting screen'
+contains "SKILL.md：提權由子命令第一行呼叫" "$sm" 'calls `require_elevation` as its first line'
+contains "POWERSHELL.md：--checked 對應 -Checked" "$psm" '`Select-OpsMulti`, `-Checked`'
+contains "POWERSHELL.md：整個行程為管理員是刻意的" "$psm" 'This whole-process check is deliberate where bash elevates per command'
+contains "陷阱：grep -q 與 pipefail" "$sm" "SIGPIPE"
+contains "陷阱：-u 下的空陣列" "$sm" '${arr[@]}'
+contains "陷阱：local x=\$(cmd)" "$sm" 'local x=$(cmd)'
+contains "bash 4.3 條目" "$sm" "bash 4.3"
+contains "陷阱：空白拼接的成員檢查" "$sm" 'case " $list " in *" $x "*'
+contains "挑選旗標收名稱、走 pick_by_name" "$sm" "pick_by_name"
+contains "單選走 select_one" "$sm" "select_one"
+contains "單選的無人值守走 pick_one_by_name" "$sm" "pick_one_by_name"
+contains "ops-lib 放法：離不開 repo 才可 source 共用檔" "$sm" "scripts/lib/ops-lib.sh"
+contains "驗證：shellcheck 未安裝時的 uvx 備援" "$sm" "uvx --from shellcheck-py shellcheck"
 
 echo
 if [ $fail -eq 0 ]; then echo "ops-script 骨架測試全部通過。"; else echo "ops-script 骨架測試未通過。"; fi

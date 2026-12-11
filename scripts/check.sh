@@ -425,6 +425,19 @@ grep -q 'check-retired\.sh' .github/workflows/check.yml && grep -q 'base\.sha' .
   && grep -q 'fetch-depth: 0' .github/workflows/check.yml \
   && grep -qF "github.event_name == 'pull_request'" .github/workflows/check.yml \
   || err ".github/workflows/check.yml 沒有以 base.sha、fetch-depth: 0 呼叫 scripts/check-retired.sh — 刪範本不記清單沒人擋"
+
+echo "[40] ops-script 文件大小：SKILL.md ≤ 150 行且 ≤ 12000 位元組、POWERSHELL.md ≤ 7000 位元組（不計 \r）"
+# 行數上限擋不住超長行，文件就是這樣長肥的；不計 \r，Windows 的 CRLF checkout 不影響
+d=$(ls -d skills/*/ops-script 2>/dev/null | head -1)
+if [ -n "$d" ]; then
+  n=$(wc -l < "$d/SKILL.md")
+  [ "$n" -le 150 ] || err "$d/SKILL.md 有 $n 行，超過 150 — 往同資料夾的參考檔拆"
+  for pair in SKILL.md:12000 POWERSHELL.md:7000; do
+    f=$d/${pair%%:*} cap=${pair##*:}
+    n=$(tr -d '\r' < "$f" | wc -c)
+    [ "$n" -le "$cap" ] || err "$f 有 $n 位元組，超過 $cap — 刪掉骨架已做到的內部行為與重述，別調高上限"
+  done
+fi
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

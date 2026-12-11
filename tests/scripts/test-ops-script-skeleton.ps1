@@ -256,8 +256,7 @@ function Test-Doc {
   Assert-Contains 'POWERSHELL.md：對照表 skip 對應 Write-OpsSkip' $psdoc '`Write-OpsSkip`'
   Assert-Contains 'POWERSHELL.md：自由值走 Read-OpsValue' $psdoc 'Read-OpsValue'
   Assert-Contains 'POWERSHELL.md：檢查區塊收 $args[0]' $psdoc '`$args[0]`'
-  $n = @([IO.File]::ReadAllLines((Join-Path $script:Dir 'SKILL.md'), [System.Text.Encoding]::UTF8)).Count
-  Write-Verdict -Ok ($n -le 150) -Name 'SKILL.md 不超過 150 行' -FailName 'SKILL.md 超過 150 行'
+  # 行數與位元組上限是靜態不變量，住 scripts/check.sh [40]
 }
 
 # ---------- 每個版本各跑一遍的組 ----------
