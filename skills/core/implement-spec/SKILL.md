@@ -41,7 +41,7 @@ Each implementer:
 3. Runs required tests, typecheck and lint; verifies every Done when condition. Commits only its work: loads the `/git-commit` skill via the Skill tool — mandatory.
 4. Reports committed branch and observed checks. It does not close remote tickets, delete specs, update integration or open a PR.
 
-A local worker may delete only its own ticket in its candidate commit. The coordinator preserves the spec until all referencing tickets are integrated and its promises are in the truth layer. Remote closure remains the coordinator's closeout step.
+A local worker may delete only its own ticket in its candidate commit. The coordinator preserves the spec until all referencing tickets are integrated, its promises are in the truth layer, and every `## Terms` entry already sits in `GLOSSARY.md`. Remote closure remains the coordinator's closeout step.
 
 Failure or unresolved decision: preserve the candidate and evidence, report the blocker, and ask whether to repair, defer or stop. Independent work may continue if authorized and unaffected. This flow has no automatic five-round/STALLED policy; `/run-queue` supplies that contract.
 
@@ -64,7 +64,7 @@ Run focused regression checks for repaired findings and final required suites. D
 Only after final green:
 
 - Update owning truth documents if not already updated.
-- Local tracker: verify every promise ID/retired line is in the truth layer and no remaining ticket references its spec before deleting it; commit cleanup and validate relevant checks.
+- Local tracker: verify every promise ID/retired line is in the truth layer, every `## Terms` entry already sits in `GLOSSARY.md`, and no remaining ticket references its spec before deleting it; commit cleanup and validate relevant checks.
 - Remote tracker: resolve tickets by configured commands. Closure through PR merge leaves tickets open with correct closing references; never report them already closed.
 - Existing draft PR: mark ready only when all intended tickets and required checks are complete. Report URL. No PR: report integration branch and resolved-ticket evidence. Merge remains the user's action.
 
