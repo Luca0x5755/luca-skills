@@ -438,6 +438,25 @@ if [ -n "$d" ]; then
     [ "$n" -le "$cap" ] || err "$f 有 $n 位元組，超過 $cap — 刪掉骨架已做到的內部行為與重述，別調高上限"
   done
 fi
+echo "[41] 未成立的詞跟著實作落地：domain-modeling 只 inline 寫已成立的詞；grill-with-docs 分已成立／未成立、有暫存走 /to-spec、執行下一步即確認；to-spec 有 ## Terms；implement 寫入 GLOSSARY；刪規格前三處查詞條"
+# 標記句只擋被刪或改掉，語意靠 review
+d=skills/core
+for pair in \
+  "grill-with-docs:already true in the current code" \
+  "grill-with-docs:anything pending → \`/to-spec\`" \
+  "grill-with-docs:running the next hop is the confirmation" \
+  "domain-modeling:already true in the current code" \
+  "domain-modeling:waits in the spec's \`## Terms\`" \
+  "to-spec:## Terms" \
+  "implement:this ticket made true into \`GLOSSARY.md\`" \
+  "implement:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \
+  "implement-spec:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \
+  "run-queue:\`## Terms\` entry already sits in \`GLOSSARY.md\`"; do
+  f=$d/${pair%%:*}/SKILL.md s=${pair#*:}
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未成立的詞會只留在對話裡，或提早寫進 GLOSSARY"
+done
+grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
+
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

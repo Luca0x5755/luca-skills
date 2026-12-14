@@ -38,6 +38,12 @@ measured after release.
 Remote spec only: one line per PR, in delivery order, per the 交付段
 section of `docs/agents/issue-tracker.md`. Omit on a local spec.
 
+## Terms
+Optional. Each term the conversation settled whose definition is not yet true
+in the code, written as a `GLOSSARY.md` entry (term, definition, `_Avoid_`).
+`/implement` moves each entry into `GLOSSARY.md` with the change that makes it
+true. Omit the section when there is none.
+
 ## Out of scope
 What it deliberately does not, and why. Load-bearing — this is the section
 that stops the build drifting.

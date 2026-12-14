@@ -77,7 +77,7 @@ Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed
 
 All workers have stopped, and either no ready ticket remains or a systemic denial stopped dispatch. After denial, still-ready tickets are unrun, not completed. Classify every remaining ticket as STALLED, parked, unrun, or unresolved graph error; preserve its spec while it has any remaining reference.
 
-Only now may the coordinator remove an unreferenced spec: verify on the integration branch that every frozen promise ID and retired line is in the truth layer. Missing truth-layer evidence: retain the spec and report incomplete. Commit final cleanup, then run required final integration checks. New failures get focused validation within the affected ticket's remaining budget; unresolved failures remain disclosed, not green.
+Only now may the coordinator remove an unreferenced spec: verify on the integration branch that every frozen promise ID and retired line is in the truth layer and every `## Terms` entry already sits in `GLOSSARY.md`. Missing either: retain the spec and report incomplete. Commit final cleanup, then run required final integration checks. New failures get focused validation within the affected ticket's remaining budget; unresolved failures remain disclosed, not green.
 
 Tickets carrying a `Spec:` line: the PR body references that remote spec in the form the 交付段 section of `docs/agents/issue-tracker.md` prescribes.
 
