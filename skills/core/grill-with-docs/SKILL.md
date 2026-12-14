@@ -25,7 +25,7 @@ Respond in the session's language throughout, whatever language this file is wri
 
 Read `GLOSSARY.md` before the first question so the vocabulary you use is the project's, not invented. Read any ADRs covering the area being discussed — a question already settled by an ADR is a fact to look up, not a decision to ask.
 
-When a question turns on **what a word means**, stop and run `/domain-modeling` on that term before continuing. An interview built on an overloaded word produces decisions that dissolve on contact with code.
+When a question turns on **what a word means**, stop and run `/domain-modeling` on that term before continuing. A term it settles reaches `GLOSSARY.md` only through the already-true test in §After the interview; until then it waits as pending, overriding `/domain-modeling`'s inline write. An interview built on an overloaded word produces decisions that dissolve on contact with code.
 
 ## After the interview
 
@@ -41,4 +41,4 @@ Sort each settled term by one test: is its definition already true in the curren
 
 **Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 
-Then report the summary, what was written, and the next step as **one hop tagged with its trigger**: anything pending → `/to-spec`, since once the conversation ends a pending item has no other home; also `/to-spec` (multi-session / UI surface) when a document must precede the build — more than one session of build, or a UI surface changes; `/implement` otherwise. Close with: "Running the next hop is the confirmation; reply instead to change anything."
+Then report the summary, what was written, and the next step as **one hop tagged with its trigger**: anything pending → `/to-spec`, since once the conversation ends a pending item has no other home; also `/to-spec` (multi-session / UI surface) when a document must precede the build — more than one session of build, or a UI surface changes; `/implement` otherwise. Close with one line in the session's language saying that running the next hop is the confirmation, and replying instead changes anything.

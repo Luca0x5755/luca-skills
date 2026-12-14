@@ -25,7 +25,7 @@ PR-DOCS-17 — `/to-spec` 的規格格式有一個可省略的 `## Terms` 小節
 PR-DOCS-18 — `/implement` 把規格 `## Terms` 中「這張票讓它成立」的詞條寫進 `GLOSSARY.md`，和程式放在同一個 commit。
 PR-DOCS-19 — `/implement`、`/implement-spec`、`/run-queue` 刪除規格前，先檢查它 `## Terms` 的每一條都已經在 `GLOSSARY.md`。缺任何一條就保留規格，並回報未完成。
 PR-DOCS-20 — `/grill-with-docs` 在訪談結束時一次做完三件事：總結、寫入已成立的內容並 commit、報下一步。不另外等使用者確認。總結最後註明「直接執行下一步就等於確認，有異議直接回覆」。這是只在 `/grill-with-docs` 內生效的覆寫，`/grilling` 的「確認前不動手」不變。
-PR-DOCS-21 — `check.sh` 新開一個編號區塊，用 grep 檢查 PR-DOCS-15～20 的標記句在對應技能裡；`CLAUDE.md` 的 check 編號清單引用這個區塊。
+PR-DOCS-21 — `check.sh` [41] 用 grep 檢查 PR-DOCS-15～20 的標記句在對應技能裡；`CLAUDE.md` 的 check 編號清單引用 [41]。
 
 ## 驗證
 

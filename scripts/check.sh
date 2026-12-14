@@ -444,7 +444,8 @@ d=skills/core
 for pair in \
   "grill-with-docs:already true in the current code" \
   "grill-with-docs:anything pending → \`/to-spec\`" \
-  "grill-with-docs:Running the next hop is the confirmation" \
+  "grill-with-docs:running the next hop is the confirmation" \
+  "grill-with-docs:waits as pending, overriding \`/domain-modeling\`" \
   "to-spec:## Terms" \
   "implement:this ticket made true into \`GLOSSARY.md\`" \
   "implement:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \
