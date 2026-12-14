@@ -57,7 +57,7 @@ Update every reference to a deleted or rewritten ADR; the old text lives in git.
 
 ## Rules
 
-- Update `GLOSSARY.md` **inline, during the work** — not in a cleanup pass afterwards. A glossary written at the end is a glossary written from memory.
+- Update `GLOSSARY.md` **inline, during the work** — not in a cleanup pass afterwards. A glossary written at the end is a glossary written from memory. Inline covers terms already true in the current code; a term not yet true — a concept still to be built, or a meaning that changes once the work lands — waits in the spec's `## Terms` and lands with the change that makes it true.
 - One ADR per decision. Never batch.
 - Create files lazily. A session that settles nothing durable writes nothing.
 - Renaming a term means renaming it in the code too, in the same change. A glossary the code disagrees with is worse than no glossary.

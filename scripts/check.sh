@@ -438,14 +438,15 @@ if [ -n "$d" ]; then
     [ "$n" -le "$cap" ] || err "$f 有 $n 位元組，超過 $cap — 刪掉骨架已做到的內部行為與重述，別調高上限"
   done
 fi
-echo "[41] 未成立的詞跟著實作落地：grill-with-docs 分已成立／未成立、有暫存走 /to-spec、執行下一步即確認；to-spec 有 ## Terms；implement 寫入 GLOSSARY；刪規格前三處查詞條"
+echo "[41] 未成立的詞跟著實作落地：domain-modeling 只 inline 寫已成立的詞；grill-with-docs 分已成立／未成立、有暫存走 /to-spec、執行下一步即確認；to-spec 有 ## Terms；implement 寫入 GLOSSARY；刪規格前三處查詞條"
 # 標記句只擋被刪或改掉，語意靠 review
 d=skills/core
 for pair in \
   "grill-with-docs:already true in the current code" \
   "grill-with-docs:anything pending → \`/to-spec\`" \
   "grill-with-docs:running the next hop is the confirmation" \
-  "grill-with-docs:waits as pending, overriding \`/domain-modeling\`" \
+  "domain-modeling:already true in the current code" \
+  "domain-modeling:waits in the spec's \`## Terms\`" \
   "to-spec:## Terms" \
   "implement:this ticket made true into \`GLOSSARY.md\`" \
   "implement:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \

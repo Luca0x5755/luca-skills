@@ -25,7 +25,7 @@ Respond in the session's language throughout, whatever language this file is wri
 
 Read `GLOSSARY.md` before the first question so the vocabulary you use is the project's, not invented. Read any ADRs covering the area being discussed — a question already settled by an ADR is a fact to look up, not a decision to ask.
 
-When a question turns on **what a word means**, stop and run `/domain-modeling` on that term before continuing. A term it settles reaches `GLOSSARY.md` only through the already-true test in §After the interview; until then it waits as pending, overriding `/domain-modeling`'s inline write. An interview built on an overloaded word produces decisions that dissolve on contact with code.
+When a question turns on **what a word means**, stop and run `/domain-modeling` on that term before continuing. An interview built on an overloaded word produces decisions that dissolve on contact with code.
 
 ## After the interview
 
