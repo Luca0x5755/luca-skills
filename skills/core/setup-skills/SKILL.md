@@ -42,7 +42,7 @@ Summarise what is present and what is missing. Take the sections in order — on
 
 Ask, leading with the proposal from what exploration found:
 
-- **本機**: local markdown, one file per issue: `docs/issues/ISSUE-NNN-<slug>.md`, `NNN` three digits, current highest + 1. An existing `.scratch/` convention is recorded as found.
+- **本機**: local markdown, one file per issue: `docs/issues/ISSUE-NNN-<slug>.md`, `NNN` three digits, current highest + 1, `<slug>` English kebab-case. An existing `.scratch/` convention is recorded as found.
 - **遠端**: GitHub remote → GitHub Issues (`gh` CLI). GitLab remote → GitLab Issues (`glab` CLI). Anything else → ask for one paragraph of description and record it as prose. No remote → the 遠端 section says 「不存在」 and every skill falls back to 本機 only.
 
 The routing criteria come from `issue-routing.md` in this skill folder, written by step 4; this skill never restates them.
