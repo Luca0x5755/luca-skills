@@ -345,30 +345,40 @@ else
   grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 拒跑 — 乾淨合併的 commit 由 git merge 自寫，guard-git 看不到"
 fi
 
-echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果且只在暫存區、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
+echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果、只在暫存區、依對照來源合併、ADR 擁有自己決定的數值、沒指定範圍先報用量、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節、一份文件一題刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
 d=skills/draft/audit-truth
 f=$d/SKILL.md
 c=$d/CARDING.md
 b=skills/draft/bootstrap-truth/SKILL.md
-for s in '文件快取資訊' 'section of its own' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
-  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 快取經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-20、21）"
+for s in '文件快取資訊' 'section of its own' 'One question per document' 'names exceptions by number' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 快取經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-21、31）"
 done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
+for s in 'Before any dispatch, report' 'the estimated tokens' 'then wait' 'documents to scan twice' 'goes straight to step 2' 'scanned once unless the user asked for two' 'nothing from the first' 'one row in the merged table' 'the documents scanned twice'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 沒指定範圍先報用量再等使用者選；掃兩次要使用者選、第二次獨立（PR-TRUTH-35、36）"
+done
 for s in 'evidence form, every location the scan found' 'the Done when names every location' '**Context** carries every location' 'already a location in a contradiction' 'every match is a copy' 'sort rule in `CARDING.md`' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 問卷與票涵蓋所有位置、報告寫明掃到哪、子代理直接讀比對規則（PR-TRUTH-26～28）"
 done
 if [ ! -f "$c" ]; then
   err "$c 不存在 — 比對規則沒有家，子代理只能靠轉述（PR-TRUTH-28）"
 else
+  for s in 'claim, verbatim | counterpart path' 'the symbol, setting, or promise ID' 'sort by counterpart anchor' 'once they survive refutation'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 依對照來源合併，細到符號或承諾編號（PR-TRUTH-32、34）"
+  done
   for s in 'ABSENT' '比對表' 'at least one row' 'scratchpad' 'records no verdict' 'Two nameable sources' 'used to be'; do
-    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 比對表的結果、完成條件、位置與備註界線（PR-TRUTH-19、23～25、30）"
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 比對表的結果、完成條件、位置與備註界線（PR-TRUTH-19、24、25、30、32）"
+  done
+  for s in 'including the values it decides' 'An ADR that restates another ADR or a capability file holds a copy'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— ADR 自己決定的數值是正本，重述別份的才是副本（PR-TRUTH-33）"
   done
   # 錨定定義行：結果名稱在別處也會出現，只找名稱守不住定義
   for r in Divergent Equal Holds Unchecked; do
-    grep -qE "^- \*\*$r\*\* — " "$c" || err "$c 沒有定義結果 $r（PR-TRUTH-23）"
+    grep -qE "^- \*\*$r\*\* — " "$c" || err "$c 沒有定義結果 $r（PR-TRUTH-32）"
   done
 fi
 # 結果的定義寫兩份就會各自漂移
+grep -qi 'topic key' "$f" "$c" && err "audit-truth 又用主題鍵合併 — 各子代理各取各的名字，對不起來（PR-TRUTH-32、34）"
 grep -qE '^- \*\*(Divergent|Equal|Holds|Unchecked)\*\*' "$f" && err "$f 又定義了比對結果 — 定義只住 CARDING.md（PR-TRUTH-28）"
 grep -qF 'keeps only the contradiction material' "$b" || err "$b 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
 grep -qF 'read `audit-truth/SKILL.md` in the parent of this skill' "$b" || err "$b 沒有從上一層讀 audit-truth/SKILL.md（PR-TRUTH-29）"

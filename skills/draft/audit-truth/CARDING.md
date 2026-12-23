@@ -8,12 +8,12 @@ The **comparison table** (比對表) holds one row per claim. Write it to the sc
 
 Read each assigned document from top to bottom and pull out every checkable claim: values, defaults, limits, fields, event / route / error names, paths, symbols, behaviour rules, order, permissions, counts, cross-references. For each, **open** the counterpart — the code it describes, or another document stating the same fact — and write the row:
 
-`document#heading | topic key | claim, verbatim | counterpart path + anchor + verbatim quote | result`
+`document#heading | claim, verbatim | counterpart path + anchor + verbatim quote | result`
 
-- **Topic key** — the symbol, setting, promise ID, or fact the claim is about. One fact keeps one key across every document.
+- **Counterpart anchor** — the symbol, setting, or promise ID that carries the fact — a heading when only prose carries it — never the file alone. Tables from different sub-agents line up on it, so write it as the source spells it.
 - **Result** — decided while writing the row, with both quotes in view. Every result except **Unchecked** carries a counterpart quote. When the counterpart is missing altogether — the document names a route the code does not have — write `ABSENT`, what was searched for, and where; that counts as the counterpart source.
 - Finish one document's rows before opening the next document.
-- After the last document, sort by topic key. Rows under one key that say different things are **Divergent**.
+- After the last document, sort by counterpart anchor. A row sits under every anchor it names, and a promise also under its own ID. Rows under one anchor that say different things are **Divergent** once they survive refutation.
 
 Carding is done when every heading of every assigned document has at least one row; a heading with nothing checkable gets a single **Unchecked** row whose reason is `no checkable claim`.
 
@@ -24,7 +24,7 @@ Carding is done when every heading of every assigned document has at least one r
 - **Holds** — this document owns the fact, and the counterpart agrees with it.
 - **Unchecked** — the counterpart was not opened. The row says why.
 
-A promise's owner is its capability file; a decision's is its ADR; a value readable straight from code is owned by the code.
+A promise's owner is its capability file. A decision's owner is its ADR, including the values it decides: those rows are **Holds** when the code agrees, and **Divergent** when it does not. An ADR that restates another ADR or a capability file holds a copy. Any other value readable straight from code is owned by the code.
 
 ## Finding or note
 
