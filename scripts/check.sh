@@ -350,11 +350,11 @@ d=skills/draft/audit-truth
 f=$d/SKILL.md
 c=$d/CARDING.md
 b=skills/draft/bootstrap-truth/SKILL.md
-for s in '文件快取資訊' 'section of its own' 'One question per document' 'names exceptions by number' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
+for s in '文件快取資訊' 'section of its own' 'One question per document' 'names exceptions by number' "each item's recommendation" '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 快取經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-21、31）"
 done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
-for s in 'Before any dispatch, report' 'the estimated tokens' 'then wait' 'documents to scan twice' 'goes straight to step 2' 'scanned once unless the user asked for two' 'nothing from the first' 'one row in the merged table' 'the documents scanned twice'; do
+for s in 'Before any dispatch, report' 'the document count, their total size' 'the estimated tokens' "becomes this run's scope" 'a run dispatched by another skill' 'then wait' 'documents to scan twice' 'goes straight to step 2' 'scanned once unless the user asked for two' 'nothing from the first' 'one row in the merged table' 'keeps every counterpart' 'the documents scanned twice'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 沒指定範圍先報用量再等使用者選；掃兩次要使用者選、第二次獨立（PR-TRUTH-35、36）"
 done
 for s in 'evidence form, every location the scan found' 'the Done when names every location' '**Context** carries every location' 'already a location in a contradiction' 'every match is a copy' 'sort rule in `CARDING.md`' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
@@ -363,7 +363,7 @@ done
 if [ ! -f "$c" ]; then
   err "$c 不存在 — 比對規則沒有家，子代理只能靠轉述（PR-TRUTH-28）"
 else
-  for s in 'claim, verbatim | counterpart path' 'the symbol, setting, or promise ID' 'sort by counterpart anchor' 'once they survive refutation'; do
+  for s in 'claim, verbatim | counterpart path' 'the symbol, setting, or promise ID' 'never the file alone' 'sort by counterpart anchor' 'say different things about one fact' 'once they survive refutation'; do
     grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 依對照來源合併，細到符號或承諾編號（PR-TRUTH-32、34）"
   done
   for s in 'ABSENT' '比對表' 'at least one row' 'scratchpad' 'records no verdict' 'Two nameable sources' 'used to be'; do
@@ -377,8 +377,8 @@ else
     grep -qE "^- \*\*$r\*\* — " "$c" || err "$c 沒有定義結果 $r（PR-TRUTH-32）"
   done
 fi
-# 結果的定義寫兩份就會各自漂移
 grep -qi 'topic key' "$f" "$c" && err "audit-truth 又用主題鍵合併 — 各子代理各取各的名字，對不起來（PR-TRUTH-32、34）"
+# 結果的定義寫兩份就會各自漂移
 grep -qE '^- \*\*(Divergent|Equal|Holds|Unchecked)\*\*' "$f" && err "$f 又定義了比對結果 — 定義只住 CARDING.md（PR-TRUTH-28）"
 grep -qF 'keeps only the contradiction material' "$b" || err "$b 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
 grep -qF 'read `audit-truth/SKILL.md` in the parent of this skill' "$b" || err "$b 沒有從上一層讀 audit-truth/SKILL.md（PR-TRUTH-29）"

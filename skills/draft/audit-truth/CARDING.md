@@ -10,10 +10,10 @@ Read each assigned document from top to bottom and pull out every checkable clai
 
 `document#heading | claim, verbatim | counterpart path + anchor + verbatim quote | result`
 
-- **Counterpart anchor** — the symbol, setting, or promise ID that carries the fact — a heading when only prose carries it — never the file alone. Tables from different sub-agents line up on it, so write it as the source spells it.
+- **Counterpart anchor** — the symbol, setting, or promise ID that carries the fact — a heading when only prose carries it — never the file alone. When the quote sits inside something else, such as a function that reads the setting, name both. Tables from different sub-agents line up on these names, so write them as the source spells them.
 - **Result** — decided while writing the row, with both quotes in view. Every result except **Unchecked** carries a counterpart quote. When the counterpart is missing altogether — the document names a route the code does not have — write `ABSENT`, what was searched for, and where; that counts as the counterpart source.
 - Finish one document's rows before opening the next document.
-- After the last document, sort by counterpart anchor. A row sits under every anchor it names, and a promise also under its own ID. Rows under one anchor that say different things are **Divergent** once they survive refutation.
+- After the last document, sort by counterpart anchor. A row sits under every anchor it names, and a promise also under its own ID. Rows under one anchor that say different things about one fact are **Divergent** once they survive refutation.
 
 Carding is done when every heading of every assigned document has at least one row; a heading with nothing checkable gets a single **Unchecked** row whose reason is `no checkable claim`.
 
