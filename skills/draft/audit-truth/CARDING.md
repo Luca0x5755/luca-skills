@@ -11,7 +11,7 @@ Read each assigned document from top to bottom and pull out every checkable clai
 `document#heading | topic key | claim, verbatim | counterpart path + anchor + verbatim quote | result`
 
 - **Topic key** — the symbol, setting, promise ID, or fact the claim is about. One fact keeps one key across every document.
-- **Result** — decided while writing the row, with both quotes in view. Every result except **Unchecked** carries a counterpart quote.
+- **Result** — decided while writing the row, with both quotes in view. Every result except **Unchecked** carries a counterpart quote. When the counterpart is missing altogether — the document names a route the code does not have — write `ABSENT`, what was searched for, and where; that counts as the counterpart source.
 - Finish one document's rows before opening the next document.
 - After the last document, sort by topic key. Rows under one key that say different things are **Divergent**.
 

@@ -354,14 +354,18 @@ for s in '文件快取資訊' 'section of its own' '刪／留' 'derivable fragme
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 快取經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-20、21）"
 done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
-for s in 'every location' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
+for s in 'evidence form, every location the scan found' 'the Done when names every location' '**Context** carries every location' 'already a location in a contradiction' 'every match is a copy' 'sort rule in `CARDING.md`' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 問卷與票涵蓋所有位置、報告寫明掃到哪、子代理直接讀比對規則（PR-TRUTH-26～28）"
 done
 if [ ! -f "$c" ]; then
   err "$c 不存在 — 比對規則沒有家，子代理只能靠轉述（PR-TRUTH-28）"
 else
-  for s in '**Divergent**' '**Equal**' '**Holds**' '**Unchecked**' '比對表' 'at least one row' 'scratchpad' 'records no verdict' 'Two nameable sources' 'used to be'; do
+  for s in 'ABSENT' '比對表' 'at least one row' 'scratchpad' 'records no verdict' 'Two nameable sources' 'used to be'; do
     grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 比對表的結果、完成條件、位置與備註界線（PR-TRUTH-19、23～25、30）"
+  done
+  # 錨定定義行：結果名稱在別處也會出現，只找名稱守不住定義
+  for r in Divergent Equal Holds Unchecked; do
+    grep -qE "^- \*\*$r\*\* — " "$c" || err "$c 沒有定義結果 $r（PR-TRUTH-23）"
   done
 fi
 # 結果的定義寫兩份就會各自漂移
