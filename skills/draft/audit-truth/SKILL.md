@@ -12,27 +12,15 @@ This knife audits and files. It never rewrites the documents it audits — fixes
 
 ## Scope — one comparison, two findings, everything else keeps
 
-Every claim is compared with its counterpart — the code it describes, or a sibling document stating the same fact. The comparison has two outcomes, and both are findings:
+Every claim is compared with its counterpart — the code it describes, or a sibling document stating the same fact. Two results are findings: **Divergent** (a semantic contradiction) and **Equal** (文件快取資訊). The rest stays out of the questionnaire.
 
-- **Divergent** → a **semantic contradiction**, in exactly one of two classes:
-  - **document ↔ code** — the truth layer claims X; the code does Y.
-  - **document ↔ document** — two documents state divergent versions of one fact.
-- **Equal** → **文件快取資訊**: the claim restates what the code, or the document that owns the fact (a promise's capability file, a decision's ADR), already says. The owner keeps the fact; the copy is the finding. Today's equal copy is the next refactor's contradiction.
+[`CARDING.md`](CARDING.md) owns the comparison: the comparison table, the four results, what is a finding and what is a note, and the evidence form that the questionnaire and the tickets also use. Read it before step 2.
 
-Everything else — style complaints, staleness suspicion with no contradicting counterpart, missing documentation — defaults to **keep**: note it in the report, never put it in the questionnaire. Missing docs are `/bootstrap-truth`'s territory; taste is nobody's.
-
-## Evidence form — how a source is named
-
-Every source, in the questionnaire and in the tickets, is named as **file + anchor + quote**: the path, the symbol or heading that contains it (`applyNext`, `§3.2`), and a short verbatim quote. A line number is optional garnish. Lines move under every refactor; a symbol and a quote are what `grep` finds back next month.
-
-```
-docs/03_architecture_design.md §3.2 「連續上限是最高優先硬規則」
-packages/server/src/domain/commands.ts applyNext — `if (!feas.adjustedCap) return`
-```
+Missing docs are `/bootstrap-truth`'s territory; taste is nobody's.
 
 ## The record — tickets while open, commits once settled
 
-There is no ledger file. A verdict lives in two places over its life:
+There is no ledger file; the comparison table is scratch and holds no verdict. A verdict lives in two places over its life:
 
 - **Open** — the ticket that carries it. Drift tickets are maintenance work, so the open ones on the 遠端議題 side are the list of adjudicated-but-unfixed contradictions. On a local markdown tracker a ticket cannot outlive its branch, so tickets exist only for verdicts this branch will fix; a verdict that must wait goes to the host ledger below.
 - **Settled** — the commit that closed it. Its body carries one **Adjudicated bullet** per verdict, in the `/git-commit` bullet shape:
@@ -48,20 +36,22 @@ A host that already keeps a drift ledger (a spec-drift-ledger, a doc-debt regist
 ## Run
 
 1. **Scope.** The user names the truth documents and code areas to scan; unnamed → the whole truth layer. Locate the host ledger, if any. Read the open drift tickets from the 遠端議題 side only (the remote section of `docs/agents/issue-tracker.md` says how); with no remote recorded, look only at the host ledger. A finding already on a ticket or recorded in the host ledger — contradiction or 文件快取資訊 — is skipped and listed in the report as already filed.
-2. **Card claims.** Fan out sub-agents: each truth document → verbatim claims in the evidence form, each claim checked against the code it describes and against sibling documents, and returned as **Divergent** or **Equal**. Sub-agents must never invoke this skill.
-3. **Questionnaire the findings**, applying the `/to-questionnaire` rules — read its `SKILL.md` first if the rules are not in context (the Skill tool cannot load user-triggered skills). Write the file to the scratchpad, never into the repo. One question per contradiction: both sources in the evidence form, the divergence, options drawn from the host ledger's verdict classes when adapting, else 文件對／程式碼對／都錯／不確定. Each question carries a recommended verdict (`➡️`) with a one-line evidence basis — the `/grilling` split applies: evidence is this skill's to gather, the verdict is the user's. Before recommending, run `git log --grep=Adjudicated -- <file>` for both sources; a prior verdict on either goes into the evidence basis verbatim — newer is not truer, and the user decided this once already. No evidence basis → recommend 不確定.
+2. **Card claims.** Fan out sub-agents over the truth documents. Each dispatch gives the absolute path of `CARDING.md`, the assigned documents, the code and sibling documents to compare against, the findings already filed, and its own scratchpad path for the table. The sub-agent reads `CARDING.md` itself — send the path, not a paraphrase. Sub-agents must never invoke this skill.
+   - Merge the returned tables and sort by topic key. Rows from different sub-agents that state one fact differently are **Divergent** too. Group each contradiction with every location the scan found stating that fact.
+   - Done when every document in scope has a table that meets the `CARDING.md` completion criterion.
+3. **Questionnaire the findings**, applying the `/to-questionnaire` rules — read its `SKILL.md` first if the rules are not in context (the Skill tool cannot load user-triggered skills). Write the file to the scratchpad, never into the repo. One question per contradiction: both sources in the evidence form, every location the scan found stating the fact, the divergence, options drawn from the host ledger's verdict classes when adapting, else 文件對／程式碼對／都錯／不確定. Each question carries a recommended verdict (`➡️`) with a one-line evidence basis — the `/grilling` split applies: evidence is this skill's to gather, the verdict is the user's. Before recommending, run `git log --grep=Adjudicated -- <file>` for every source; a prior verdict on any of them goes into the evidence basis verbatim — newer is not truer, and the user decided this once already. No evidence basis → recommend 不確定.
    - 文件快取資訊 gets a **section of its own**, after the contradictions, so it is scanned apart from the right-or-wrong verdicts. One question per claim: the copy and its owner in the evidence form, options **刪／留**, recommended 刪. Recommend 留 only when finding the owner is itself expensive — the one case the cache earns its load. A row mixing a derivable value with judgment (a default plus the reason it was chosen) offers to cut only the **derivable fragment**, replaced by a pointer to the owner (file + symbol); the judgment stays. A claim with a prior `Adjudicated 留` in `git log` is skipped and listed in the report — the user decided it once already.
 4. Stop; the user adjudicates. On a local markdown tracker the user also says which verdicts this branch will fix now; the rest go to the host ledger, or stay unadjudicated when there is none.
 5. **File the tickets**, applying the `/to-tickets` rules — read its `SKILL.md` first if the rules are not in context. Ticket shape, sizing, and cite-truth-by-name apply; a drift ticket has no tracer bullet. When adapting to a host ledger, record the verdicts there first, then file. On a local markdown tracker file tickets only for the verdicts this branch will fix, and fix them all before the PR opens — the CI issues check fails a branch that still holds any.
    - One ticket per verdict, 不確定 included; verdicts changing the same file merge into one. The title or Context carries the word **drift** so step 1 of the next run recognises it.
-   - **Done when** follows from the verdict — 文件對: the code behaves as the document states, with a test covering it; 程式碼對: the document states what the code does; 都錯: both; 不確定: one side changed to match the other, with the basis named in the commit.
-   - **Context** carries both sources in the evidence form and the divergence. The ticket is the record while it is open; nothing points elsewhere.
+   - **Done when** follows from the verdict — 文件對: the code behaves as the document states, with a test covering it; 程式碼對: the document states what the code does; 都錯: both; 不確定: one side changed to match the other, with the basis named in the commit. Whatever the verdict, the Done when names every location from the question, and each one ends up stating the settled fact.
+   - **Context** carries every location in the evidence form and the divergence. The ticket is the record while it is open; nothing points elsewhere.
    - **Notes** carries the Adjudicated bullet verbatim, for the closing commit's body.
    - 文件快取資訊 files **one ticket per document**, holding every 刪 verdict on it, and carries the word **drift** like the rest. **Done when**: each listed copy is cut and pointed at its owner in a fact-neutral cut-commit — words removed, no fact changed. Its Notes carry one Adjudicated bullet per verdict on that document, 留 included (`- Adjudicated 留: docs/03 §4.1 retry ceiling — owner lookup spans three services`), so the next run finds the 留 in `git log` and does not ask again. A document with only 留 verdicts and no ticket leaves them in the report; the next run asks again.
    - Publish directly — the human gate is step 4, and the ticket list goes in the step 7 report. `/to-tickets`' show-before-publishing gate is intentionally skipped here: the tickets carry verdicts the user already made.
    - Done when every verdict from step 4 maps to a ticket id. A verdict without a ticket is a finding buried at the scene.
 6. **Commit** when the tracker is local files (or a host ledger was written), loading the `/git-commit` skill via the Skill tool — **mandatory**. Stage only the tickets and the host ledger. The body says which tickets were filed; the Adjudicated bullets belong to the closing commits, not this one.
-7. **Report**: scope and the commit SHA scanned, mechanical-check status at scan time, contradictions found, 文件快取資訊 found with its 刪／留 split, tickets filed (ids), verdicts deferred to the host ledger, contradictions already filed, items noted-but-kept.
+7. **Report**: scope and the commit SHA scanned, mechanical-check status at scan time, contradictions found, 文件快取資訊 found with its 刪／留 split, tickets filed (ids), verdicts deferred to the host ledger, contradictions already filed, items noted-but-kept. Per document, the count of each of the four results; then every `Unchecked` row with its reason. Close with the limit: One pass does not prove the documents are free of contradictions — write it in the user's language.
 
 ## Cadence
 

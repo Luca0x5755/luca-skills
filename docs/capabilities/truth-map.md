@@ -24,14 +24,22 @@ PR-TRUTH-15 — `bootstrap-truth` 第 4 步照 `/setup-skills` Section G 安裝�
 PR-TRUTH-16 — 技能文字裡「孤兒章節報紅」一類的規則，改寫成「由 /setup-skills 安裝的檢查擋下」；不再宣稱沒有檢查在執行的規則。
 PR-TRUTH-17 — 檢查腳本的測試留在本 repo，對 PR-TRUTH-03、07、08、10、12 各有一組紅、綠案例；`bash scripts/check.sh` 通過。
 PR-TRUTH-18 — 技能文字、GLOSSARY、commit 訊息與 PR 內文不提及促成這次改動的參考專案，也不取它的內容當範例；範例一律用通用情境。
-PR-TRUTH-19 — `audit-truth` 的比對結果分兩類：說法不同是語意矛盾；說法相同是文件快取資訊，文件↔程式碼、文件↔文件都算，正本保留、副本是發現。
+PR-TRUTH-19 — `audit-truth` 的發現分兩類：說法不同是語意矛盾；說法相同是文件快取資訊，文件↔程式碼、文件↔文件都算，正本保留、副本是發現。
 PR-TRUTH-20 — 文件快取資訊在問卷自成一節，排在矛盾之後；每條選項為刪／留、推薦刪，附副本與正本的位置；混合列只刪可推導片段並換成指向正本的指標，判斷文字保留；`git log` 已有 `Adjudicated 留` 的條目略過不問。
 PR-TRUTH-21 — `audit-truth` 不改受稽核的文件；同一份文件的快取裁決合併成一張票，Done when 為只刪字、不改事實的 cut-commit，留的裁決也以 `Adjudicated` 條目記在關票 commit。
 PR-TRUTH-22 — `bootstrap-truth` 派子代理套用 `audit-truth` 規則時只取矛盾材料；文件快取資訊由它自己的瘦身方案處理。
+PR-TRUTH-23 — `audit-truth` 的子代理把每條主張記進比對表，一列含主題鍵、主張引文、對照引文與結果；結果是矛盾、文件快取資訊、一致、沒查四者之一。受稽核文件的每個標題至少有一列，製卡才算完成。
+PR-TRUTH-24 — 比對表只寫在暫存區，不進 repo，也不記裁決；裁決仍只記在票、commit 或宿主漂移帳本。
+PR-TRUTH-25 — 指得出兩個來源的矛盾一律列為矛盾、進問卷，不得只留在備註；已立案的照舊略過並列入報告。
+PR-TRUTH-26 — 問卷的每題矛盾列出本次掃描找到的所有位置；票的 Done when 涵蓋列出的每一處。
+PR-TRUTH-27 — 報告逐份文件列出四種結果的數量與所有沒查的項目，並寫明掃一輪不代表沒有矛盾。
+PR-TRUTH-28 — 比對規則只住 `audit-truth` 的 `CARDING.md`，製卡的子代理直接讀該檔，不靠主代理轉述。
+PR-TRUTH-29 — `bootstrap-truth` 的矛盾掃描從本技能 base directory 的上一層讀 `audit-truth/SKILL.md`，並套用同一份 `CARDING.md`；不寫死本 repo 的路徑。
+PR-TRUTH-30 — 現行文件裡「曾經如何」的敘述，若沒有矛盾的對照來源，`audit-truth` 只列入備註，不進問卷。
 
 ## 驗證
 
 - `bash tests/scripts/test-truth-map-check.sh`（CI 由 `tests/test-tooling.sh` [26] 跑）：PR-TRUTH-03、07、08、10、12，在 C.UTF-8 與 C 兩種 locale 下跑紅綠案例。
 - `bash scripts/check.sh`：[13] 檢查模板檔案與引用、[14] capability 檔形狀只有一個家、[15]–[18] 各技能的措辭（PR-TRUTH-01、02、05、06、11、14、15、16）。
-- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～22）。
+- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～30）。
 - PR-TRUTH-04、18 與技能在真實專案的執行行為沒有機械檢查。

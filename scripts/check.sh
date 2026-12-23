@@ -345,14 +345,30 @@ else
   grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 拒跑 — 乾淨合併的 commit 由 git merge 自寫，guard-git 看不到"
 fi
 
-echo "[34] audit-truth：比對相等即文件快取資訊、問卷獨立一節刪／留、只刪可推導片段、一份文件一張票、不改受稽核文件；bootstrap-truth 只取矛盾"
-f=skills/draft/audit-truth/SKILL.md
-for s in '**Divergent**' '**Equal**' '文件快取資訊' 'section of its own' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
-  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 比對相等是文件快取資訊，經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-19～21）"
+echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果且只在暫存區、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
+d=skills/draft/audit-truth
+f=$d/SKILL.md
+c=$d/CARDING.md
+b=skills/draft/bootstrap-truth/SKILL.md
+for s in '文件快取資訊' 'section of its own' '刪／留' 'derivable fragment' 'one ticket per document' 'never rewrites the documents it audits'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 快取經問卷刪／留後開票，稽核不改自己的對象（PR-TRUTH-20、21）"
 done
 grep -qE '^description:.*快取' "$f" || err "$f 的 description 沒提快取 — 觸發面要跟著擴大的範圍走"
-grep -qF 'keeps only the contradiction material' skills/draft/bootstrap-truth/SKILL.md \
-  || err "skills/draft/bootstrap-truth/SKILL.md 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
+for s in 'every location' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 問卷與票涵蓋所有位置、報告寫明掃到哪、子代理直接讀比對規則（PR-TRUTH-26～28）"
+done
+if [ ! -f "$c" ]; then
+  err "$c 不存在 — 比對規則沒有家，子代理只能靠轉述（PR-TRUTH-28）"
+else
+  for s in '**Divergent**' '**Equal**' '**Holds**' '**Unchecked**' '比對表' 'at least one row' 'scratchpad' 'records no verdict' 'Two nameable sources' 'used to be'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 比對表的結果、完成條件、位置與備註界線（PR-TRUTH-19、23～25、30）"
+  done
+fi
+# 結果的定義寫兩份就會各自漂移
+grep -qE '^- \*\*(Divergent|Equal|Holds|Unchecked)\*\*' "$f" && err "$f 又定義了比對結果 — 定義只住 CARDING.md（PR-TRUTH-28）"
+grep -qF 'keeps only the contradiction material' "$b" || err "$b 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
+grep -qF 'read `audit-truth/SKILL.md` in the parent of this skill' "$b" || err "$b 沒有從上一層讀 audit-truth/SKILL.md（PR-TRUTH-29）"
+grep -qF 'skills/draft/' "$b" && err "$b 寫死 skills/draft/ — 目標專案裡沒有這個路徑（PR-TRUTH-29）"
 
 echo "[35] git-commit 是模型觸發的本機提交：不推送、訊息走 -F、在 main／master 先開分支；各技能用 Skill tool 載入它"
 f=skills/core/git-commit/SKILL.md
