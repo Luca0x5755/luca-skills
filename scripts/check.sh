@@ -345,7 +345,7 @@ else
   grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 拒跑 — 乾淨合併的 commit 由 git merge 自寫，guard-git 看不到"
 fi
 
-echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果、只在暫存區、依對照來源合併、ADR 擁有自己決定的數值、沒指定範圍先報用量、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節、一份文件一題刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
+echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果、只在暫存區、依對照來源合併、ADR 擁有自己決定的數值、架構合訂本擁有契約、先查所有分支的舊裁決、沒指定範圍先報用量、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節、一份文件一題刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
 d=skills/draft/audit-truth
 f=$d/SKILL.md
 c=$d/CARDING.md
@@ -360,6 +360,15 @@ done
 for s in 'evidence form, every location the scan found' 'the Done when names every location' '**Context** carries every location' 'already a location in a contradiction' 'every match is a copy' 'sort rule in `CARDING.md`' 'One pass does not prove' 'every `Unchecked` row' '[`CARDING.md`](CARDING.md)' 'reads `CARDING.md` itself'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 問卷與票涵蓋所有位置、報告寫明掃到哪、子代理直接讀比對規則（PR-TRUTH-26～28）"
 done
+for s in 'git log --all --grep=Adjudicated`' 'git log --all --grep=Adjudicated -- <file>`' 'before any dispatch' "only an \`Adjudicated 留\` in \`HEAD\`'s history" "with a prior \`Adjudicated 留\` in \`HEAD\`'s history"; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 退出主線的裁決要在派工前告訴使用者，且只當依據（PR-TRUTH-38）"
+done
+for s in 'the Done when of any open ticket' 'with or without the word drift'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未關閉的票已涵蓋的就是已立案（PR-TRUTH-39）"
+done
+for s in '程式碼對 questions go last' '以 <source A> 為準／以 <source B> 為準／都錯／不確定' '以 <source> 為準: every location'; do
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 要動腦的題目排前面；兩邊都是文件時選以哪份為準（PR-TRUTH-40、41）"
+done
 if [ ! -f "$c" ]; then
   err "$c 不存在 — 比對規則沒有家，子代理只能靠轉述（PR-TRUTH-28）"
 else
@@ -371,6 +380,12 @@ else
   done
   for s in 'including the values it decides' 'An ADR that restates another ADR or a capability file holds a copy'; do
     grep -qF -- "$s" "$c" || err "$c 缺少「$s」— ADR 自己決定的數值是正本，重述別份的才是副本（PR-TRUTH-33）"
+  done
+  for s in "A contract's owner is the architecture volume" 'endpoints, commands, events, payload shapes and function signatures' 'version numbers and restated promise text are copies'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 契約的正本是架構合訂本，否則稽核會刪掉 to-architecture 寫的東西（PR-TRUTH-37）"
+  done
+  for s in 'one table, four cells per row' 'stays one row'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 格式不一，合併時會漏列（PR-TRUTH-42）"
   done
   # 錨定定義行：結果名稱在別處也會出現，只找名稱守不住定義
   for r in Divergent Equal Holds Unchecked; do
