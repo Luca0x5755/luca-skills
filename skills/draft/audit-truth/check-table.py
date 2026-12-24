@@ -20,8 +20,8 @@ SKIP_DIRS = {".git", "node_modules", "dist", "build", "coverage"}
 
 
 def squash(text):
-    """去掉空白與 Markdown 記號，讓跨行、粗體的引文對得上。"""
-    return re.sub(r"[\s`*\\]", "", text)
+    """去掉空白、Markdown 記號與反引號的替身，讓跨行、粗體、內含反引號的引文對得上。"""
+    return re.sub(r"\\n|[\s`ˋ'*\\⏎]", "", text)
 
 
 def repo_files(root):
@@ -52,7 +52,7 @@ def result_of(cell):
 
 
 def quotes(cell):
-    return [a or b for a, b in re.findall(r"`([^`]+)`|「([^」]+)」", cell)]
+    return [a or b for _, a, b in re.findall(r"(`+)(.+?)(?<!`)\1(?!`)|「([^」]+)」", cell)]
 
 
 def is_rule(line):

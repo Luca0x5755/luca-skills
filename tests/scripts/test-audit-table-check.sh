@@ -12,6 +12,7 @@ trap 'cd / && rm -rf "$tmp"' EXIT
 cd "$tmp" || exit 9
 mkdir -p repo/src repo/docs
 printf 'export const LIMIT = 3;\nfunction retry(a, b) {\n  return a || b;\n}\n' > repo/src/a.ts
+printf 'const s = `${n} 人`;\nuse("x");\n' > repo/src/b.ts
 printf '# 規格\n\n重試上限是 **3 次**，超過就\n停止。\n' > repo/docs/spec.md
 
 HEAD_ROW='| document#heading | claim, verbatim | counterpart path + anchor + verbatim quote | result |
@@ -37,6 +38,9 @@ t 'ABSENT 不核對搜尋詞' 0 '' '| docs/x.md#A | 有 foo | ABSENT — 在 src
 t '引文裡的跳脫直線不算欄位' 0 '' '| docs/x.md#A | 或 | src/a.ts retry — `return a \|\| b;` | Holds |'
 t '刪節號兩側各自核對' 0 '' '| docs/x.md#A | 重試 | src/a.ts — `function retry…return a` | Holds |'
 t '跨行與粗體的文件引文' 0 '' '| docs/x.md#A | 上限 | docs/spec.md §規格 「重試上限是 3 次，超過就停止」 | Equal |'
+t '引文裡的反引號可用別的符號代替' 0 '' '| docs/x.md#A | 人數 | src/b.ts s — `const s = ˋ${n} 人ˋ;` | Holds |' "| docs/x.md#B | 人數 | src/b.ts s — \`const s = '\${n} 人';\` | Holds |"
+t '雙反引號包住的引文' 0 '' '| docs/x.md#A | 人數 | src/b.ts s — ``const s = `${n} 人`;``；src/a.ts LIMIT — `LIMIT = 3` | Holds |'
+t '換行寫成符號的引文' 0 '' '| docs/x.md#A | 重試 | src/a.ts — `function retry(a, b) {⏎  return a`；`function retry(a, b) {\n  return a` | Holds |'
 t '結果後面可以接說明' 0 '' '| docs/x.md#A | 上限 | src/a.ts `LIMIT = 3` | **Divergent**（low confidence） |'
 t 'already filed 是合法結果' 0 '' '| docs/x.md#A | 上限 | src/a.ts `LIMIT = 3` | already filed #7 |'
 t '空表報錯' 1 'no rows'
