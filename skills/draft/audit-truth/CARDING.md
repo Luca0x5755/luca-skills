@@ -15,7 +15,7 @@ The file holds one table, four cells per row, Equal rows included; an ID or a re
 - **Counterpart anchor** — the symbol, setting, or promise ID that carries the fact — a heading when only prose carries it — never the file alone. When the quote sits inside something else, such as a function that reads the setting, name both. Tables from different sub-agents line up on these names, so write them as the source spells them.
 - **Result** — decided while writing the row, with both quotes in view. Every result except **Unchecked** carries a counterpart quote. When the counterpart is missing altogether — the document names a route the code does not have — write `ABSENT`, what was searched for, and where; that counts as the counterpart source.
 - Finish one document's rows before opening the next document.
-- After the last document, sort by counterpart anchor. A row naming several anchors stays one row and is compared under each of them, a promise also under its own ID. Rows under one anchor that say different things about one fact are **Divergent** once they survive refutation.
+- After the last document, sort by counterpart anchor with [`check-table.py`](check-table.py), beside this file: `python check-table.py <table> --repo <repo root> --sort`. It names every row with the wrong cells, no quote, or a quote the repo does not contain; fix them and rerun until it exits 0. A row naming several anchors stays one row and is compared under each of them, a promise also under its own ID. Rows under one anchor that say different things about one fact are **Divergent** once they survive refutation.
 
 Carding is done when every heading of every assigned document has at least one row; a heading with nothing checkable gets a single **Unchecked** row whose reason is `no checkable claim`.
 
@@ -30,11 +30,13 @@ A promise's owner is its capability file. A decision's owner is its ADR, includi
 
 A contract's owner is the architecture volume — `docs/03_architecture_design.md`, or the file the host's `docs/agents/domain.md` names for that role. Its endpoints, commands, events, payload shapes and function signatures are **Holds** when the code agrees and **Divergent** when it does not; the same contract restated in another document is a copy. Inside that volume, column types, defaults, version numbers and restated promise text are copies like anywhere else.
 
+The frontend volume — `docs/05_frontend_spec.md`, or the host's file for that role — owns its routes table and style tokens on the same terms. A component catalogue there that restates the code is a copy.
+
 Any other value readable straight from code is owned by the code.
 
 ## Finding or note
 
-**Two nameable sources that disagree are always Divergent** — however small the impact, whichever side is wrong, assigned scope or not. A finding the dispatch lists as already filed is marked `already filed` and not raised again. A finding in a document outside the assignment gets its own row in the same table, counted apart from the assigned documents.
+**Two nameable sources that disagree are always Divergent** — however small the impact, whichever side is wrong, assigned scope or not. A finding the dispatch lists as already filed is marked `already filed` and not raised again. A contradiction in a document outside the assignment gets its own row in the same table, counted apart from the assigned documents; its copies are left to whoever cards that document.
 
 Everything else is a **note**, one line each, naming the source that is missing: style, suspected staleness with no contradicting counterpart, missing documentation, a sentence telling how things used to be. A documentation rule that forbids such a sentence is a style rule, not a contradicting source.
 
@@ -53,7 +55,7 @@ packages/server/src/domain/commands.ts applyNext — `if (!feas.adjustedCap) ret
 
 Return the table's path, and:
 
-1. Per document, the count of each result.
+1. Per document, the count of each result, as `check-table.py` prints it.
 2. Every **Unchecked** row with its reason.
 3. Every **Divergent** row: both sources in the evidence form, the divergence in one line, confidence.
 4. The **Equal** rows, grouped by the table, list, or paragraph that holds the copy: copy, owner, the fragment that can go.

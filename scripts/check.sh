@@ -345,7 +345,7 @@ else
   grep -qE 'main.*master|master.*main' "$f" || err "$f 沒寫在 main／master 拒跑 — 乾淨合併的 commit 由 git merge 自寫，guard-git 看不到"
 fi
 
-echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果、只在暫存區、依對照來源合併、ADR 擁有自己決定的數值、架構合訂本擁有契約、先查所有分支的舊裁決、沒指定範圍先報用量、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節、一份文件一題刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
+echo "[34] audit-truth：比對規則只住 CARDING.md、比對表四種結果、只在暫存區、依對照來源合併、ADR 擁有自己決定的數值、架構合訂本擁有契約、前端合訂本擁有路由表與樣式 token、比對表由腳本檢查、先查所有分支的舊裁決、沒指定範圍先報用量、兩個來源就是矛盾、列出所有位置、報告寫明掃到哪；快取獨立一節、一份文件一題刪／留；bootstrap-truth 只取矛盾、不寫死路徑"
 d=skills/draft/audit-truth
 f=$d/SKILL.md
 c=$d/CARDING.md
@@ -366,6 +366,9 @@ done
 for s in 'the Done when of any open ticket' 'with or without the word drift'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未關閉的票已涵蓋的就是已立案（PR-TRUTH-39）"
 done
+[ -f $d/check-table.py ] || err "$d/check-table.py 不存在 — CARDING.md 叫子代理跑它（PR-TRUTH-44）"
+grep -qF 'run `check-table.py` on each returned table' "$f" || err "$f 合併前沒有檢查比對表（PR-TRUTH-44）"
+grep -qF 'tokens per sub-agent' "$f" || err "$f 的成本沒有按子代理數估 — 用量跟子代理數走，不跟文件大小走（PR-TRUTH-35）"
 for s in '程式碼對 questions go last' '以 <source A> 為準／以 <source B> 為準／都錯／不確定' '以 <source> 為準: every location'; do
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 要動腦的題目排前面；兩邊都是文件時選以哪份為準（PR-TRUTH-40、41）"
 done
@@ -384,6 +387,13 @@ else
   for s in "A contract's owner is the architecture volume" 'endpoints, commands, events, payload shapes and function signatures' 'version numbers and restated promise text are copies'; do
     grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 契約的正本是架構合訂本，否則稽核會刪掉 to-architecture 寫的東西（PR-TRUTH-37）"
   done
+  for s in "frontend volume" 'its routes table and style tokens'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 路由表與樣式 token 的正本是前端合訂本，否則稽核會刪掉 frontend-spec 寫的東西（PR-TRUTH-43）"
+  done
+  for s in '[`check-table.py`](check-table.py)' '--repo <repo root> --sort' 'until it exits 0'; do
+    grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 格式、引文與排序交給腳本，不靠自律（PR-TRUTH-44）"
+  done
+  grep -qF 'A contradiction in a document outside the assignment' "$c" || err "$c 沒限定範圍外只記矛盾 — 別人負責的文件會重複記（PR-TRUTH-45）"
   for s in 'one table, four cells per row' 'stays one row'; do
     grep -qF -- "$s" "$c" || err "$c 缺少「$s」— 格式不一，合併時會漏列（PR-TRUTH-42）"
   done

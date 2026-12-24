@@ -48,10 +48,14 @@ PR-TRUTH-39 — 任何未關閉的遠端票，完成條件已涵蓋某項發現�
 PR-TRUTH-40 — 問卷的矛盾題把建議「程式碼對」的排在最後，其他建議排在前面。
 PR-TRUTH-41 — 矛盾的兩邊都是文件時，選項是以哪一個來源為準、都錯、不確定；票的 Done when 是每一處都改成該來源的說法。
 PR-TRUTH-42 — 每份比對表檔案只有一張表，每列固定四欄，文件快取資訊的列也在同一張表；一列對到多個來源時仍只算一列。
+PR-TRUTH-43 — 路由表與樣式 token 的正本是前端合訂本，`audit-truth` 不列為文件快取資訊；合訂本裡重述程式碼的元件目錄仍是文件快取資訊。
+PR-TRUTH-44 — `audit-truth` 附 `check-table.py`，檢查比對表只有一張、每列四欄、結果合法、有引文且引文存在於 repo，並依對照來源排序；子代理交件前與主代理合併前都要跑到通過。
+PR-TRUTH-45 — 子代理對指派範圍外的文件只記矛盾，不記文件快取資訊。
 
 ## 驗證
 
 - `bash tests/scripts/test-truth-map-check.sh`（CI 由 `tests/test-tooling.sh` [26] 跑）：PR-TRUTH-03、07、08、10、12，在 C.UTF-8 與 C 兩種 locale 下跑紅綠案例。
 - `bash scripts/check.sh`：[13] 檢查模板檔案與引用、[14] capability 檔形狀只有一個家、[15]–[18] 各技能的措辭（PR-TRUTH-01、02、05、06、11、14、15、16）。
-- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～42）。
+- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～45）。
+- `bash tests/scripts/test-audit-table-check.sh`（CI 由 `tests/test-tooling.sh` [42] 跑）：PR-TRUTH-42、44 的檢查腳本。
 - PR-TRUTH-04、18 與技能在真實專案的執行行為沒有機械檢查。
