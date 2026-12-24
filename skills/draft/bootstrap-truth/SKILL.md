@@ -26,7 +26,7 @@ docs/
 - **Capability files are thin and current-state.** The PRD records what was asked for; capability files record what the system now does. The capability-file shape lives in the target's `docs/agents/domain.md`; read it there before writing one.
 - **Current docs follow the target's classification.** Read the 現行文件與歷史文件 section of the target's `docs/agents/domain.md` before writing any current doc.
 - **Cross-mapping is mechanical.** Spec section headings carry their capability tags (`## 3.4 REST API（能力：訂單、付款）`); each capability file lists its headings back. A heading missing either side is blocked by the check /setup-skills installs (Phase B step 4).
-- **Short by method, not by quota.** No line budgets. Shortness comes from the cuts: duplicated passages, process narrative, and any fact the code or config can answer.
+- **Short by method, not by quota.** No line budgets. Shortness comes from the cuts: duplicated passages, process narrative, and any fact the code or config can answer — save what the document itself owns (step 5).
 - The shape is the contract, not the filenames: a host whose governance already has an equivalent set (business doc / capability layer / consolidated specs / decision records / mockups) keeps its own names and numbering.
 
 ## The brake — normalize inside the host's governance
@@ -60,7 +60,7 @@ Anything else — implementation walkthroughs, module inventories, prose paraphr
 3. **Card the documents, then the code.** Fan out sub-agents: every document returns topics, behaviour claims (verbatim, in the evidence form), duplication and staleness signals; code areas return modules, routes, schemas, DB tables, inferred behaviour claims (evidence form). Docs first — code fills only the holes the documents left. Sub-agents must never invoke this skill.
 4. **Contradiction scan — delegated.** This skill does not implement contradiction detection. Dispatch a sub-agent that applies the `/audit-truth` rules — have it read `audit-truth/SKILL.md` in the parent of this skill's base directory first (the Skill tool cannot load user-triggered skills), with the `CARDING.md` it points to, and return its findings; it must not invoke this skill. This skill keeps only the contradiction material — 文件快取資訊 is the slimming proposal's to cut (step 5).
 5. **Write the slimming proposal**, then stop for approval. One section per document:
-   - **cuts** — duplicated passages, process narrative, code-derivable facts, each with line refs and where the surviving copy lives;
+   - **cuts** — duplicated passages, process narrative, code-derivable facts, each with line refs and where the surviving copy lives. A fact its own document owns under `CARDING.md` stays where it is: a contract in the architecture volume, the routes table and style tokens in the frontend volume, a value its ADR decided;
    - **merges** — passages absorbed into a consolidated volume, with destination section;
    - **capability layer** — the proposed `capabilities/<name>.md` list, each with its evidence and the spec sections it will point at;
    - **cross-mapping plan** — which spec sections get which capability tags;

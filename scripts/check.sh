@@ -407,6 +407,9 @@ grep -qi 'topic key' "$f" "$c" && err "audit-truth 又用主題鍵合併 — 各
 grep -qE '^- \*\*(Divergent|Equal|Holds|Unchecked)\*\*' "$f" && err "$f 又定義了比對結果 — 定義只住 CARDING.md（PR-TRUTH-28）"
 grep -qF 'keeps only the contradiction material' "$b" || err "$b 缺少「keeps only the contradiction material」— 快取由本技能的瘦身處理（PR-TRUTH-22）"
 grep -qF 'read `audit-truth/SKILL.md` in the parent of this skill' "$b" || err "$b 沒有從上一層讀 audit-truth/SKILL.md（PR-TRUTH-29）"
+for s in 'save what the document itself owns' 'stays where it is: a contract in the architecture volume, the routes table and style tokens in the frontend volume, a value its ADR decided'; do
+  grep -qF -- "$s" "$b" || err "$b 缺少「$s」— 瘦身會刪掉文件自己擁有的事實（PR-TRUTH-46）"
+done
 grep -qF 'skills/draft/' "$b" && err "$b 寫死 skills/draft/ — 目標專案裡沒有這個路徑（PR-TRUTH-29）"
 
 echo "[35] git-commit 是模型觸發的本機提交：不推送、訊息走 -F、在 main／master 先開分支；各技能用 Skill tool 載入它"
