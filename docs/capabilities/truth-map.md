@@ -52,11 +52,12 @@ PR-TRUTH-43 — 路由表與樣式 token 的正本是前端合訂本，`audit-tr
 PR-TRUTH-44 — `audit-truth` 附 `check-table.py`，檢查比對表只有一張、每列四欄、結果合法、有引文且引文存在於 repo，並依對照來源排序；子代理交件前與主代理合併前都要跑到通過。
 PR-TRUTH-45 — 子代理對指派範圍外的文件只記矛盾，不記文件快取資訊。
 PR-TRUTH-46 — `bootstrap-truth` 的瘦身方案不刪文件自己擁有的事實：架構合訂本的契約、前端合訂本的路由表與樣式 token、ADR 自己決定的數值。
+PR-TRUTH-47 — `to-architecture` 清章節時不刪架構合訂本擁有的契約，`frontend-spec` 清章節時不刪前端合訂本擁有的路由表與樣式 token。
 
 ## 驗證
 
 - `bash tests/scripts/test-truth-map-check.sh`（CI 由 `tests/test-tooling.sh` [26] 跑）：PR-TRUTH-03、07、08、10、12，在 C.UTF-8 與 C 兩種 locale 下跑紅綠案例。
 - `bash scripts/check.sh`：[13] 檢查模板檔案與引用、[14] capability 檔形狀只有一個家、[15]–[18] 各技能的措辭（PR-TRUTH-01、02、05、06、11、14、15、16）。
-- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～46）。
+- `bash scripts/check.sh` [34]：`audit-truth`、`bootstrap-truth` 與兩份合訂本技能的措辭（PR-TRUTH-19～47）。
 - `bash tests/scripts/test-audit-table-check.sh`（CI 由 `tests/test-tooling.sh` [42] 跑）：PR-TRUTH-42、44 的檢查腳本。
 - PR-TRUTH-04、18 與技能在真實專案的執行行為沒有機械檢查。

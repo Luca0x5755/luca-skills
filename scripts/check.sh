@@ -410,6 +410,10 @@ grep -qF 'read `audit-truth/SKILL.md` in the parent of this skill' "$b" || err "
 for s in 'save what the document itself owns' 'stays where it is: a contract in the architecture volume, the routes table and style tokens in the frontend volume, a value its ADR decided'; do
   grep -qF -- "$s" "$b" || err "$b 缺少「$s」— 瘦身會刪掉文件自己擁有的事實（PR-TRUTH-46）"
 done
+for pair in 'to-architecture:save the contracts this volume owns: endpoints, commands, events, payload shapes and function signatures' 'frontend-spec:save the routes table and style tokens this volume owns'; do
+  s=${pair#*:} o=skills/core/${pair%%:*}/SKILL.md
+  grep -qF -- "$s" "$o" || err "$o 缺少「$s」— 清章節時會刪掉合訂本自己擁有的事實（PR-TRUTH-47）"
+done
 grep -qF 'skills/draft/' "$b" && err "$b 寫死 skills/draft/ — 目標專案裡沒有這個路徑（PR-TRUTH-29）"
 
 echo "[35] git-commit 是模型觸發的本機提交：不推送、訊息走 -F、在 main／master 先開分支；各技能用 Skill tool 載入它"

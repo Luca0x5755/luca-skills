@@ -75,7 +75,7 @@ Fill [`PAGE-BRIEF.md`](PAGE-BRIEF.md) and pass it as the subagent's prompt.
 ## Rules
 
 - **Pixels live in the design master.** `05`'s page sections carry briefs and the board roster. Never hand-write HTML/CSS as a stand-in for a mockup.
-- **Clean what you touch, in a cut-commit.** Before writing into a page section, delete its 文件快取資訊 (anything code, config or one lookup already answers), its restated promise text and any acceptance checklist, then commit that alone, under the same `/git-commit` rules as Finish, as a fact-neutral cut-commit: words removed, no fact changed. Only touched pages are cleaned; the rest stay as they are. There is no line budget.
+- **Clean what you touch, in a cut-commit.** Before writing into a page section, delete its 文件快取資訊 (anything code, config or one lookup already answers — save the routes table and style tokens this volume owns), its restated promise text and any acceptance checklist, then commit that alone, under the same `/git-commit` rules as Finish, as a fact-neutral cut-commit: words removed, no fact changed. Only touched pages are cleaned; the rest stay as they are. There is no line budget.
 - **Write the post-merge truth.** Routes and pages state what is true once this PR merges — no "we will", no history of what the page used to be.
 - **All four states, every page.** Silent failure is not a design. An Empty state nobody drew becomes an Error state nobody handled.
 - **Boards are updated in place.** A page that changes keeps its boards and their names; it is never redrawn beside the old ones.
