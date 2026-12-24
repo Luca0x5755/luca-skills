@@ -69,7 +69,7 @@ for bucket in core draft; do
     [ -f "$f" ] || continue
     desc=$(sed -n 's/^description:[[:space:]]*//p' "$f" | head -1 | tr -d '\r')
     # 沒有任何 CJK 字元的 description 就是英文寫的
-    echo "$desc" | grep -qP '[\x{4e00}-\x{9fff}]' || err "$f: description 不是中文 —「$desc」"
+    grep -qP '[\x{4e00}-\x{9fff}]' <<< "$desc" || err "$f: description 不是中文 —「$desc」"
   done
 done
 
@@ -77,7 +77,7 @@ echo "[9] 每個 core 與 draft 技能都出現在 flow.svg 或 toolbox.svg 其�
 # 先去掉標籤：折行的技能名被 <tspan> 切成兩段，連回來才比對得到
 diagram_text=$(cat assets/flow.svg assets/toolbox.svg 2>/dev/null | perl -pe 's/<[^>]+>//g')
 for n in $core $draft; do
-  printf '%s' "$diagram_text" | grep -qF -- "/$n" \
+  grep -qF -- "/$n" <<< "$diagram_text" \
     || err "技能 $n 不在任何一張圖上 — 補進 assets/flow.svg 或 assets/toolbox.svg"
 done
 
@@ -180,7 +180,7 @@ for f in skills/core/implement/SKILL.md skills/core/implement-spec/SKILL.md skil
   grep -qF 'consolidated spec section' "$f" && err "$f 仍有「consolidated spec section」退路 — 行為規則只寫進 capability 檔"
 done
 f=skills/core/implement/SKILL.md
-grep -F 'docs/capabilities/<name>.md' "$f" | grep -qF 'docs/agents/domain.md' \
+grep -qF 'docs/agents/domain.md' < <(grep -F 'docs/capabilities/<name>.md' "$f") \
   || err "$f 落地行為規則那一行沒有指向 docs/agents/domain.md 讀 capability 檔形狀"
 f=skills/core/to-spec/SKILL.md
 for part in 'keeps its number' 'test assertion would have to change' 'retired：由 <新 ID> 取代' 'never reissued'; do
@@ -206,7 +206,7 @@ else
   # 換行分隔的單一樣式即多個樣式；不設 LC_ALL=C，Git Bash 的 grep 搭 -iF 會 abort。
   hits=$(git ls-files -z | xargs -0 grep -liF -e "$terms" -- 2>/dev/null)
   [ -n "$hits" ] && err "這些檔案含私有名單詞 — 改寫成一般化的失效模式：$(printf '%s\n' "$hits" | tr '\n' ' ')"
-  git symbolic-ref --short -q HEAD | grep -qiF -e "$terms" && err "分支名含私有名單詞 — 換一個一般化的分支名"
+  grep -qiF -e "$terms" < <(git symbolic-ref --short -q HEAD) && err "分支名含私有名單詞 — 換一個一般化的分支名"
 fi
 
 echo "[20] 行為測試只住 tests/test-tooling.sh：CI 跑它、check.sh 不呼叫任何測試；PowerShell 測試只在 windows.yml 跑、且它只放 Windows job、不跑 bash"
@@ -220,7 +220,7 @@ grep -nE '^[[:space:]]*bash (scripts/test-|tests/)' scripts/check.sh | sed 's/^/
 while IFS= read -r tf; do
   n=$(basename "$tf" .sh)
   grep -qE "^[[:space:]]*run_test $n\$" tests/test-tooling.sh 2>/dev/null && continue
-  grep -vE "^[[:space:]]*#" tests/test-tooling.sh 2>/dev/null | grep -qF -- "$tf" && continue
+  grep -qF -- "$tf" < <(grep -vE "^[[:space:]]*#" tests/test-tooling.sh 2>/dev/null) && continue
   case $tf in tests/hooks/test-*) [ -f "hooks/${n#test-}.sh" ] && continue ;; esac
   err "tests/test-tooling.sh 沒有呼叫 $tf — 這個測試會沒人跑"
 done < <(find tests -name 'test-*.sh' -type f ! -path tests/test-tooling.sh | sort)
@@ -250,7 +250,7 @@ $(printf '%s\n' "$not_win" | sed 's/^/      /')"
     line ~ /run:[ \t]*bash([ \t]|$)/ { print }')
   [ -n "$bash_lines" ] && err "$wf 跑了 bash（行號:內容）— 測試與 CI 不跨系統，改用 pwsh：
 $(printf '%s\n' "$bash_lines" | sed 's/^/      /')"
-  printf '%s\n' "$win_lines" | grep -vE '^[0-9]+:[[:space:]]*#' | grep -qF 'pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1' \
+  grep -qF 'pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1' < <(grep -vE '^[0-9]+:[[:space:]]*#' <<< "$win_lines") \
     || err "$wf 沒有跑 tests/scripts/test-ops-script-skeleton.ps1 — PowerShell 骨架會沒人驗證"
 fi
 
@@ -262,7 +262,7 @@ anchors=$(perl -CSD -ne '
   $_ = lc; s/(?![- ])(?!\p{Alphabetic})[\p{No}\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Po}\p{Pd}\p{S}\p{Cc}\p{Co}\p{Cf}\p{Cn}\p{Z}]//g; s/ /-/g;
   $n = $seen{$_}++; print $n ? "$_-$n\n" : "$_\n";' README.md)
 check_anchor() {  # $1 = 出處，$2 = 錨點
-  printf '%s\n' "$anchors" | grep -qxF -- "$2" || err "$1 連到 README.md#$2，但 README 沒有這個標題 — 改了標題就同步改連結"
+  grep -qxF -- "$2" <<< "$anchors" || err "$1 連到 README.md#$2，但 README 沒有這個標題 — 改了標題就同步改連結"
 }
 while IFS= read -r a; do [ -n "$a" ] && check_anchor README.md "$a"; done \
   < <(grep -oP '\]\(#\K[^)]+' README.md)
@@ -290,7 +290,7 @@ for svg in assets/flow.svg assets/toolbox.svg; do
   # <desc> 只寫圖例：逐一點名技能的散文沒有檢查跟得上，一出現就擋
   desc=$(perl -0ne 'print $1 if m{<desc>(.*?)</desc>}s' "$svg")
   for n in $core $draft; do
-    printf '%s' "$desc" | grep -qwF -- "$n" && err "$svg 的 <desc> 點名了 $n — <desc> 只寫圖例，技能的分類看方框的 class"
+    grep -qwF -- "$n" <<< "$desc" && err "$svg 的 <desc> 點名了 $n — <desc> 只寫圖例，技能的分類看方框的 class"
   done
 done
 
@@ -459,7 +459,7 @@ for s in 'they share one side' 'stay on the same side' 'tickets go remote' 'Remo
     err "$f 還有「$s」— ADR 0007 已改成票一律本機、遠端規格切交付段"
   done
 done
-grep -E '^argument-hint:' skills/core/to-spec/SKILL.md | grep -F 'remote' | grep -qF 'acceptance' \
+grep -qF 'acceptance' < <(grep -E '^argument-hint:' skills/core/to-spec/SKILL.md | grep -F 'remote') \
   || err "skills/core/to-spec/SKILL.md 的 argument-hint 沒有宣告 remote 與 acceptance"
 
 echo "[38] setup-skills 的退役清單：retired.md 欄位齊、列名的來源已不在資料夾、SKILL.md 引用它、check.yml 以 base.sha 跑 check-retired.sh（[39] 是它的行為測試）"
@@ -511,6 +511,15 @@ for pair in \
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未成立的詞會只留在對話裡，或提早寫進 GLOSSARY"
 done
 grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
+
+echo "[43] 開了 pipefail 的腳本不把輸出管線接到 grep -q：grep 一找到就結束，上游收到 SIGPIPE，整條會隨機被當成沒找到"
+# 改用 here-string 或 grep -q … < <(指令)；換成 >/dev/null 沒用，GNU grep 照樣提早結束
+while IFS= read -r s; do
+  grep -qE '^[[:space:]]*set -[a-z]*o pipefail' "$s" || continue
+  hits=$(grep -nE '\|[[:space:]]*grep[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-[a-zA-Z]*q' "$s" | grep -vE '^[0-9]+:[[:space:]]*#')
+  [ -z "$hits" ] || err "$s 把管線接到 grep -q（行號:內容）：
+$(printf '%s\n' "$hits" | sed 's/^/      /')"
+done < <(git ls-files '*.sh')
 
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
