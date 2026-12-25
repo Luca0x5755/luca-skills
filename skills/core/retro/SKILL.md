@@ -22,9 +22,11 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **No-ops**: look for instructions in steering files that don't modify the agent's behavior. _Use when_ the steering files are large and unwieldy.
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
-4. Present these candidates to the user, in order of severity, with session evidence and the smallest useful intervention. Suggest improvements; implement only the candidates the user selects.
+4. Filter. Keep a candidate only when it will still hold in six months and would change what a future agent does. A candidate that proposes a new check carries proof: draft it, run it in a scratch copy, and show it goes red on the session's actual mistake. No proof → say so, and present it as an idea, not a check.
 
-**Done when:** every finding cites an observed session event or an inspected guardrail gap, and the ordered candidates have been presented to the user. A session with no supported finding reports none.
+5. Present these candidates to the user, in order of severity, with session evidence and the smallest useful intervention. Suggest improvements; implement only the candidates the user selects.
+
+**Done when:** every finding cites an observed session event or an inspected guardrail gap, every proposed check shows its red run, and the ordered candidates have been presented to the user. A session with no supported finding reports none.
 
 ## Reference
 

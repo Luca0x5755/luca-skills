@@ -191,21 +191,21 @@
     <text x="56" y="756" text-anchor="middle" class="rail-name">收尾</text>
 
     <rect x="124" y="716" width="224" height="48" rx="8" class="box model"/>
-    <text x="236" y="737" text-anchor="middle" class="skill">/code-review</text>
-    <text x="236" y="756" text-anchor="middle" class="sub">自動檢查這次的改動</text>
-    <path d="M 236 764 L 236 784" class="edge"/>
-
-    <rect x="124" y="788" width="224" height="48" rx="8" class="box model"/>
-    <text x="236" y="809" text-anchor="middle" class="skill">/git-commit</text>
-    <text x="236" y="828" text-anchor="middle" class="sub">測試通過就存到本機</text>
+    <text x="236" y="737" text-anchor="middle" class="skill">/git-commit</text>
+    <text x="236" y="756" text-anchor="middle" class="sub">測試通過就存到本機</text>
 
     <!-- ticket loop -->
-    <path d="M 124 812 L 106 812 L 106 658 L 120 658" class="edge"/>
-    <text x="100" y="796" text-anchor="end" class="edge-label">還有票：</text>
-    <text x="100" y="816" text-anchor="end" class="edge-label">/clear 再做</text>
+    <path d="M 124 740 L 106 740 L 106 658 L 120 658" class="edge"/>
+    <text x="100" y="690" text-anchor="end" class="edge-label">還有票：</text>
+    <text x="100" y="708" text-anchor="end" class="edge-label">/clear 再做</text>
 
-    <path d="M 236 836 L 236 860" class="edge"/>
-    <text x="246" y="854" class="edge-label">票都做完</text>
+    <path d="M 236 764 L 236 788" class="edge"/>
+    <text x="246" y="782" class="edge-label">票都做完</text>
+
+    <rect x="124" y="792" width="224" height="48" rx="8" class="box model"/>
+    <text x="236" y="813" text-anchor="middle" class="skill">/code-review</text>
+    <text x="236" y="832" text-anchor="middle" class="sub">整條分支審一次</text>
+    <path d="M 236 840 L 236 860" class="edge"/>
 
     <rect x="124" y="864" width="224" height="48" rx="8" class="box user"/>
     <text x="236" y="885" text-anchor="middle" class="skill">/branch-cleanup</text>

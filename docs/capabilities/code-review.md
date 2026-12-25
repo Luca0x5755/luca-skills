@@ -1,18 +1,8 @@
-# 審查移到開 PR 前，並加上 Bug 軸
+# 審查與收尾
 
-Blocked by: none
-
-## Why
-
-`/code-review` 每張票跑一次，每次三個子代理，太重，也看不到票與票之間的問題。同時沒有一條軸負責找一般的邏輯錯誤與安全問題。另外，子代理沒回報時沒有規則，`/retro` 的提案沒有門檻，`check.sh` 有檢查會放過錯誤。
-
-## Scope
-
-- 審查時機：`implement`、`run-queue`、`ask-luca`、`README.md`、`assets/flow.svg`
-- 審查內容：`code-review`
-- 子代理沒回報：`run-queue`、`implement-spec`
-- 提案門檻：`retro`
-- 檢查漏洞：`scripts/check.sh` 與 `tests/`
+所有票做完後、開 PR 前，`/code-review` 對整條分支審一次，沿 Standards、Spec、Reuse、Bug 四條軸平行進行。手動流程由使用者啟動，`/run-queue` 與 `/implement-spec` 自己跑。本檔也收子代理沒回報時的處理、`/retro` 的提案門檻，以及 `check.sh` 對發佈清單與路由器的比對。
+服務對象是維護這套技能的人，與用這些技能建置、審查分支的開發者。
+本檔保留已發佈規格的 promise ID；只改措辭沿用原 ID，意思改了就換新 ID。
 
 ## Promises
 
@@ -32,22 +22,8 @@ PR-REVIEW-13 — 技能名稱只以另一個較長名稱的前綴出現時（如
 PR-REVIEW-14 — `tests/test-tooling.sh` 有測試在副本裡植入 PR-REVIEW-12、13 的錯誤，並斷言 `check.sh` 報紅。
 PR-REVIEW-15 — `check.sh` 檢查 PR-REVIEW-01、03～11 在對應技能裡的標記句。
 
-## Out of scope
+## 驗證
 
-- `/run-queue` 的刪票規則：審查搬走後，票消失就等於做完，不必改。
-- `/implement-spec` 的審查時機：本來就是整合後審一次。
-- 子代理逾時：跑得久不代表卡住，誤殺更糟。
-- app 啟動紀錄：等內建的 `/run-skill-generator` 在真實專案試過再談。
-- `marketplace.json` 檢查、子代理共用守則、改動前後對照：沒有對應的實際問題。
-
-## Decisions
-
-- 手動流程由使用者啟動審查。否決放進 `/git-pr`：另外兩條流程也照它開 PR，會重複審。否決最後一張票自動審：所有票的修正會擠進那張票的 context。
-- 加 Bug 軸，不改用「只收能重現的發現」取代整個審查：風格與重複造輪子的發現本來就無法用執行證明。
-- 接受問題較晚發現；每張票仍跑 TDD、完整測試，並逐條核對 Done when。
-- 不寫 ADR：以上都容易改回來。
-
-## Open questions
-
-- `/run-queue` 做完所有票、還沒審查就中斷時，重新執行會因為沒有票而停下。此時沒有 PR，使用者看得出來，可自行跑 `/code-review`。是否要自動接續，等真的遇到再決定。不阻擋本規格。
-- Bug 軸能多抓多少問題沒有量過。可拿幾個已知 bug 的舊 commit 試跑。不阻擋本規格。
+- `bash tests/scripts/test-check.sh`（`tests/test-tooling.sh` [43]）：PR-REVIEW-12～14，以及 PR-REVIEW-15 的兩個紅燈案例。
+- `bash scripts/check.sh` [42]：PR-REVIEW-01、03～11 只擋標記句，語意靠 review。
+- PR-REVIEW-02 的圖文一致沒有機械檢查；代理照不照做也沒有。

@@ -12,13 +12,13 @@ Reference for `run-queue` parallel mode. The coordinator owns the integration br
 
 ## Candidate integration gate
 
-A worker reports its committed branch, ticket diff, test evidence, round count and review disclosures. Local green is a candidate, not queue completion.
+A worker reports its committed branch, ticket diff, test evidence and round count. Local green is a candidate, not queue completion.
 
 Only one integration gate runs at a time:
 
 1. Record the latest integration tip and create a temporary candidate-integration branch/worktree from it. Merge the worker branch there. The coordinator owns that candidate checkout while the worker is stopped; a repairer may own it only after explicit handover.
 2. Resolve straightforward mechanical merge conflicts there; an ambiguous behavior/contract choice stays unresolved and is reported under the existing bounded failure rules. Run every required suite, typecheck, lint and the ticket's literal Done when checks on the **combined** tree. Preserve spec files and truth-layer changes.
-3. A failing merge or combined check uses the ticket's remaining retry budget. Repair only in the candidate checkout, preserve observed outputs, and run focused regression plus required integration checks. Do not repeatedly launch broad review; the worker's ticket review has already run. A fresh independent review is warranted only by a new concern or user request.
+3. A failing merge or combined check uses the ticket's remaining retry budget. Repair only in the candidate checkout, preserve observed outputs, and run focused regression plus required integration checks. Broad review runs once, over the whole branch, in `SKILL.md` §4.
 4. Before promotion, compare integration HEAD to the recorded tip. If it moved, rebuild/revalidate the candidate against the new tip; stale green is not proof. The single coordinator should prevent this, but external updates must be detected.
 5. Green: coordinator fast-forwards integration to the validated candidate, records integrated commit IDs in session memory, releases the claim/reservations and recomputes readiness from its tree. Red: preserve candidate branch/evidence, write STALLED on integration, and park dependents. No failed candidate enters integration.
 

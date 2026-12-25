@@ -40,15 +40,15 @@ Dispatch a fresh implementer subagent. It reads `implement/SKILL.md` from the pa
 1. Seam confirmation becomes a **reviewer gate**. The worker writes proposed seams in the ticket's `## Notes`; a separate reviewer checks every Done when condition is observable through them. PASS permits tests; FAIL revises the proposal and uses a retry round. No testable seam: `STALLED (no-seam)`.
 2. The worker deletes only its own ticket in the candidate commit. **It preserves every spec**, even if its checkout has no remaining reference. The coordinator owns final spec cleanup.
 3. The worker commits locally: it loads the `/git-commit` skill via the Skill tool — mandatory; no PR. In parallel it operates only in its assigned worktree and never changes the integration branch.
-4. The worker omits `/implement` §6's next-step hop; the coordinator owns what runs next.
-
-Every rejected `/code-review` finding is a `Rejected review finding: <finding> — <why>` bullet: in the ticket's review-fix commit message when `/implement` §5 made one, otherwise in the worker's report, where the coordinator keeps it for §4. This is disclosed self-approval, not a hidden exception.
+4. The worker omits `/implement` §5's next-step hop; the coordinator owns what runs next.
 
 ### Bounded retries
 
 One round is one attempt plus verification: `/implement` §4's checks and every Done when condition. Seam revisions and candidate-integration repairs count against the **same per-ticket budget**; the counter does not reset when changing agents or moving to integration. Tickets are not rounds.
 
 Failure signature = failing check name plus first error line.
+
+A worker that ends with no report, or one missing its commit, check results or Done when results, has failed that round with signature `no-report`. The next round starts from what the checkout holds: work already committed gets verified, not rebuilt.
 
 - Rounds 1–3: same implementer, with observed failing output.
 - At round 4, or immediately when consecutive signatures repeat: a fresh implementer takes over with the ticket, assigned checkout and failing output. The previous worker has stopped before handover.
@@ -77,16 +77,22 @@ Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed
 
 All workers have stopped, and either no ready ticket remains or a systemic denial stopped dispatch. After denial, still-ready tickets are unrun, not completed. Classify every remaining ticket as STALLED, parked, unrun, or unresolved graph error; preserve its spec while it has any remaining reference.
 
+**Review the branch** — call the Skill tool with `code-review` — mandatory — once over the whole branch, fixed point `git merge-base HEAD <PR base>`, stalled tickets or not. Skip it only when the branch has no diff, or after a systemic denial, which goes under 未驗證 as "review not run".
+
+- Send the findings you accept to one repair subagent. It commits what it gets green through `/git-commit` and discards edits it cannot get green.
+- Every finding you turn down becomes a `Rejected review finding: <finding> — <why>` bullet for the PR body. This is disclosed self-approval, not a hidden exception.
+- Repairs get no second review. An accepted finding still open, or a check still red, makes the PR a draft and is named under 未驗證.
+
 Only now may the coordinator remove an unreferenced spec: verify on the integration branch that every frozen promise ID and retired line is in the truth layer and every `## Terms` entry already sits in `GLOSSARY.md`. Missing either: retain the spec and report incomplete. Commit final cleanup, then run required final integration checks. New failures get focused validation within the affected ticket's remaining budget; unresolved failures remain disclosed, not green.
 
 Tickets carrying a `Spec:` line: the PR body references that remote spec in the form the 交付段 section of `docs/agents/issue-tracker.md` prescribes.
 
-Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it needs the user to select items, and the queue runs unattended. Remaining tickets/specs or unresolved validation: draft PR; none: normal PR. A branch with no deliverable diff cannot open a PR; report that exception and the stalled queue instead of inventing a URL.
+Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it needs the user to select items, and the queue runs unattended. Remaining tickets/specs, unresolved findings or unresolved validation: draft PR; none: normal PR. A branch with no deliverable diff cannot open a PR; report that exception and the stalled queue instead of inventing a URL.
 
-Under 測試, disclose **自我核准痕跡**, per completed ticket, from all of its integrated commits:
+Under 測試, disclose **自我核准痕跡**:
 
-- Modified/deleted existing tests: `git show --name-status --diff-filter=MD <commit>`, restricted to test files.
-- `Rejected review finding:` bullets from its commit messages and its worker report.
+- Per completed ticket, and for the repair commits, modified/deleted existing tests: `git show --name-status --diff-filter=MD <commit>`, restricted to test files.
+- The `Rejected review finding:` bullets from the branch review.
 - Neither: explicitly `none`.
 
 Under 未驗證, include all unfinished tickets and their markers, integration failures, skipped required checks and retained candidate branch pointers.

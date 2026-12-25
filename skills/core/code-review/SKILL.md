@@ -1,17 +1,18 @@
 ---
 name: code-review
-description: 沿三條軸審查自某個定點以來的 diff — Standards（有沒有遵守這個 repo 的規範？）、Spec（有沒有做到票要求的事？）與 Reuse（倉庫裡有沒有現成的？）。當使用者要審查一個分支、一個 PR 或進行中的工作時使用，也對應 "code review"、"review this branch"、「審一下」、「有沒有現成的」、「重複造輪子」等說法。
+description: 沿四條軸審查自某個定點以來的 diff — Standards（有沒有遵守這個 repo 的規範？）、Spec（有沒有做到票要求的事？）、Reuse（倉庫裡有沒有現成的？）與 Bug（有沒有邏輯錯誤或安全問題？）。當使用者要審查一個分支、一個 PR 或進行中的工作時使用，也對應 "code review"、"review this branch"、「審一下」、「有沒有現成的」、「重複造輪子」、「有沒有 bug」等說法。
 ---
 
 # Code Review
 
-Three-axis review of the diff between `HEAD` and a fixed point.
+Four-axis review of the diff between `HEAD` and a fixed point.
 
-- **Standards** — does the code conform to this repo's conventions, and pass the waste and bug checks below?
+- **Standards** — does the code conform to this repo's conventions, and pass the smell and waste checks below?
 - **Spec** — does it faithfully implement the originating ticket or spec?
 - **Reuse** — does the repo already have what the diff wrote from scratch?
+- **Bug** — does the diff introduce wrong behaviour or a security hole?
 
-Run all three as **parallel sub-agents** so none pollutes another's context: issue the calls together, in the foreground, and report their returned results side by side. Sub-agents must not invoke `/code-review` themselves — one level of review, no recursion.
+Run all four as **parallel sub-agents** so none pollutes another's context: issue the calls together, in the foreground, and report their returned results side by side. Sub-agents must not invoke `/code-review` themselves — one level of review, no recursion.
 
 ## 1. Pin the fixed point
 
@@ -47,16 +48,18 @@ The smells below are always checked and always reported as **judgement calls, ne
 
 A documented repo standard overrides any of these. Consistency beats a rule from a book.
 
-**Must fix** — two bugs, outside the judgement-call rule and outside any repo override:
-
-- **TOCTOU** — a check and the act it guards separated by a window in which the world can change
-- **Leak** — memory or a resource (handle, listener, timer, subscription) acquired without a release path, or a reference held past its life
-
-A reviewer who sees a leak and stays quiet is broken.
-
 ## 3. Spec axis
 
-Read the originating ticket or spec. Check the diff against it:
+Read every originating ticket and spec. Local ones are deleted by the commit that finishes them, so recover the ones this range removed:
+
+```bash
+git log --diff-filter=D --name-only --format='commit %H' <point>..HEAD -- docs/issues
+git show <commit>^:<path>
+```
+
+`docs/issues` is the usual home; `docs/agents/issue-tracker.md` has the last word. A ticket you know existed and cannot recover is named in the report as unchecked.
+
+Check the diff against them:
 
 - Every *Done when* condition, literally — met, or not
 - **Scope creep** — shipped things the spec did not ask for
@@ -69,10 +72,25 @@ For each function or block the diff introduces, search the repo for something th
 
 Every finding puts both candidates on the table: the diff's location and the existing one's path, so the reader compares them in one glance. Always a judgement call — the existing one may be worse, or on its way out. Choosing is the reader's job; finding the pair is this axis's.
 
-## 5. Report
+## 5. Bug axis
 
-Three columns side by side, most severe first. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
+Hunt for behaviour the diff makes wrong: broken logic, unhandled inputs and states, callers the change breaks, and security — missing authorisation, injection, leaked secrets, untrusted input trusted. Report only what the diff introduces or exposes.
 
-Separate **must fix** from **judgement call**. A review where everything is urgent gets ignored wholesale.
+**Must fix** needs proof: a command or failing test, run in a scratch copy, with the output it printed. A finding you could not reproduce is **Suspected** — report it with the path you traced, below the must-fix list.
+
+Two bugs are must fix without a reproduction, because they rarely reproduce on demand. Give the lines and how it goes wrong; no repo standard overrides them:
+
+- **TOCTOU** — a check and the act it guards separated by a window in which the world can change
+- **Leak** — memory or a resource (handle, listener, timer, subscription) acquired without a release path, or a reference held past its life
+
+A reviewer who sees a leak and stays quiet is broken.
+
+## 6. Report
+
+Four columns side by side, most severe first. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
+
+Separate **must fix**, **suspected** and **judgement call**. A review where everything is urgent gets ignored wholesale.
 
 Say plainly when an axis found nothing. Manufactured findings to look thorough cost more than they are worth.
+
+Invoked directly by the user: close with the next hop, `/branch-cleanup` (must-fix findings settled). A calling skill owns its own next step.

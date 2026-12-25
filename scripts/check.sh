@@ -45,10 +45,12 @@ for n in $archive; do
 done
 
 echo "[4] plugin.json 的 skills 陣列 == core 集合"
-declared=$(sed -n 's|.*"\./skills/core/\([^"]*\)".*|\1|p' .claude-plugin/plugin.json | sort)
-if [ "$declared" != "$core" ]; then
+# 取整個陣列，不只 skills/core/ 開頭的：先濾掉再比，多列的 draft 就看不見
+declared=$(perl -0ne 'if (/"skills"\s*:\s*\[(.*?)\]/s) { print "$_\n" for $1 =~ /"([^"]*)"/g }' .claude-plugin/plugin.json | sort)
+expected=$(printf '%s\n' "$core" | sed 's|^|./skills/core/|' | sort)
+if [ "$declared" != "$expected" ]; then
   err "plugin.json 與 skills/core 不一致"
-  diff <(echo "$core") <(echo "$declared") | sed 's/^/      /'
+  diff <(echo "$expected") <(echo "$declared") | sed 's/^/      /'
 fi
 
 echo "[5] plugin.json 與 package.json 的 version 相等"
@@ -59,7 +61,8 @@ gv=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-p
 echo "[6] 路由器 ask-luca 提到每一個 core 技能"
 for n in $core; do
   [ "$n" = "ask-luca" ] && continue
-  grep -qF "/$n" skills/core/ask-luca/SKILL.md || err "ask-luca 沒有提到 /$n — 路由器在說謊"
+  # 後面不能再接名稱字元，否則 /implement-spec 會冒充 /implement
+  grep -qE "/$n([^a-z0-9-]|\$)" skills/core/ask-luca/SKILL.md || err "ask-luca 沒有提到 /$n — 路由器在說謊"
 done
 
 echo "[7] description 用繁體中文（core 與 draft；archive 不受約束）"
@@ -77,7 +80,7 @@ echo "[9] 每個 core 與 draft 技能都出現在 flow.svg 或 toolbox.svg 其�
 # 先去掉標籤：折行的技能名被 <tspan> 切成兩段，連回來才比對得到
 diagram_text=$(cat assets/flow.svg assets/toolbox.svg 2>/dev/null | perl -pe 's/<[^>]+>//g')
 for n in $core $draft; do
-  printf '%s' "$diagram_text" | grep -qF -- "/$n" \
+  printf '%s' "$diagram_text" | grep -qE -- "/$n([^a-z0-9-]|\$)" \
     || err "技能 $n 不在任何一張圖上 — 補進 assets/flow.svg 或 assets/toolbox.svg"
 done
 
@@ -456,6 +459,29 @@ for pair in \
   grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未成立的詞會只留在對話裡，或提早寫進 GLOSSARY"
 done
 grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
+
+echo "[42] 審查在開 PR 前跑一次：implement 不審查、只報下一步；run-queue 收尾審整條分支；code-review 有 Bug 軸；沒回報算失敗；retro 的兩道門檻"
+# 標記句只擋被刪或改掉，語意靠 review
+for pair in \
+  "implement:\`/code-review <branch start>\` (all tickets done)" \
+  "run-queue:once over the whole branch" \
+  "run-queue:one repair subagent" \
+  "run-queue:Rejected review finding:" \
+  "run-queue:signature \`no-report\`" \
+  "implement-spec:ends without a report" \
+  "code-review:--diff-filter=D" \
+  "code-review:## 5. Bug axis" \
+  "code-review:**Suspected**" \
+  "code-review:**TOCTOU**" \
+  "code-review:**Leak**" \
+  "retro:still hold in six months" \
+  "retro:goes red on the session's actual mistake"; do
+  f=$d/${pair%%:*}/SKILL.md s=${pair#*:}
+  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 審查時機、Bug 軸、沒回報與 retro 門檻的規則見 docs/capabilities/code-review.md"
+done
+grep -qE 'Skill tool with `code-review`|load the `/code-review`' "$d/implement/SKILL.md" \
+  && err "$d/implement/SKILL.md 又呼叫了 /code-review — 審查等所有票做完，由使用者啟動"
+grep -qF '[42]' CLAUDE.md || err "CLAUDE.md 沒有引用 [42] — 檢查細節的指路缺一號"
 
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
