@@ -57,7 +57,7 @@ git log --diff-filter=D --name-only --format='commit %H' <point>..HEAD -- docs/i
 git show <commit>^:<path>
 ```
 
-`docs/issues` is the usual home; `docs/agents/issue-tracker.md` has the last word. A ticket you know existed and cannot recover is named in the report as unchecked.
+`docs/issues` is the usual home; `docs/agents/issue-tracker.md` has the last word. A ticket or spec you know existed and cannot recover is named in the report as unchecked.
 
 Check the diff against them:
 
@@ -93,4 +93,4 @@ Separate **must fix**, **suspected** and **judgement call**. A review where ever
 
 Say plainly when an axis found nothing. Manufactured findings to look thorough cost more than they are worth.
 
-Invoked directly by the user: close with the next hop, `/branch-cleanup` (must-fix findings settled). A calling skill owns its own next step.
+Invoked directly by the user: the user picks what gets fixed. A fix that changes behaviour updates the truth layer too; once the checks are green, load the `/git-commit` skill via the Skill tool — mandatory. Close with the next hop, `/branch-cleanup` (must-fix findings settled). A calling skill owns its own fixes and next step.

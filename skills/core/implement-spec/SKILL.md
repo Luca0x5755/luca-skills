@@ -43,7 +43,7 @@ Each implementer:
 
 A local worker may delete only its own ticket in its candidate commit. The coordinator preserves the spec until all referencing tickets are integrated, its promises are in the truth layer, and every `## Terms` entry already sits in `GLOSSARY.md`. Remote closure remains the coordinator's closeout step.
 
-A worker that ends without a report, or whose report lacks its committed branch or observed checks, is a failure.
+An implementer, merger or repairer that ends without a report, or whose report lacks its committed branch or observed checks, is a failure.
 
 Failure or unresolved decision: preserve the candidate and evidence, report the blocker, and ask whether to repair, defer or stop. Independent work may continue if authorized and unaffected. This flow has no automatic five-round/STALLED policy; `/run-queue` supplies that contract.
 

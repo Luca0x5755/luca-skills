@@ -11,6 +11,14 @@ cd "$(dirname "$0")/.."
 fail=0
 err() { echo "  ✗ $*"; fail=1; }
 ok()  { echo "  ✓ $*"; }
+# check_markers <缺了會怎樣> <core 技能名:標記句>...：標記句只擋被刪或改掉，語意靠 review
+check_markers() {
+  local why=$1 pair f s; shift
+  for pair in "$@"; do
+    f=skills/core/${pair%%:*}/SKILL.md s=${pair#*:}
+    grep -qF -- "$s" "$f" || err "$f 缺少「$s」— $why"
+  done
+}
 
 list_dirs() { [ -d "$1" ] && find "$1" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort || true; }
 
@@ -442,9 +450,7 @@ if [ -n "$d" ]; then
   done
 fi
 echo "[41] 未成立的詞跟著實作落地：domain-modeling 只 inline 寫已成立的詞；grill-with-docs 分已成立／未成立、有暫存走 /to-spec、執行下一步即確認；to-spec 有 ## Terms；implement 寫入 GLOSSARY；刪規格前三處查詞條"
-# 標記句只擋被刪或改掉，語意靠 review
-d=skills/core
-for pair in \
+check_markers "未成立的詞會只留在對話裡，或提早寫進 GLOSSARY" \
   "grill-with-docs:already true in the current code" \
   "grill-with-docs:anything pending → \`/to-spec\`" \
   "grill-with-docs:running the next hop is the confirmation" \
@@ -454,20 +460,17 @@ for pair in \
   "implement:this ticket made true into \`GLOSSARY.md\`" \
   "implement:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \
   "implement-spec:\`## Terms\` entry already sits in \`GLOSSARY.md\`" \
-  "run-queue:\`## Terms\` entry already sits in \`GLOSSARY.md\`"; do
-  f=$d/${pair%%:*}/SKILL.md s=${pair#*:}
-  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 未成立的詞會只留在對話裡，或提早寫進 GLOSSARY"
-done
+  "run-queue:\`## Terms\` entry already sits in \`GLOSSARY.md\`"
 grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
 
 echo "[42] 審查在開 PR 前跑一次：implement 不審查、只報下一步；run-queue 收尾審整條分支；code-review 有 Bug 軸；沒回報算失敗；retro 的兩道門檻"
-# 標記句只擋被刪或改掉，語意靠 review
-for pair in \
+check_markers "審查時機、Bug 軸、沒回報與 retro 門檻的規則見 docs/capabilities/ 的 PR-REVIEW 承諾" \
   "implement:\`/code-review <branch start>\` (all tickets done)" \
   "run-queue:once over the whole branch" \
   "run-queue:one repair subagent" \
   "run-queue:Rejected review finding:" \
   "run-queue:signature \`no-report\`" \
+  "run-queue:A red round reported honestly keeps its own signature" \
   "implement-spec:ends without a report" \
   "code-review:--diff-filter=D" \
   "code-review:## 5. Bug axis" \
@@ -475,12 +478,9 @@ for pair in \
   "code-review:**TOCTOU**" \
   "code-review:**Leak**" \
   "retro:still hold in six months" \
-  "retro:goes red on the session's actual mistake"; do
-  f=$d/${pair%%:*}/SKILL.md s=${pair#*:}
-  grep -qF -- "$s" "$f" || err "$f 缺少「$s」— 審查時機、Bug 軸、沒回報與 retro 門檻的規則見 docs/capabilities/code-review.md"
-done
-grep -qE 'Skill tool with `code-review`|load the `/code-review`' "$d/implement/SKILL.md" \
-  && err "$d/implement/SKILL.md 又呼叫了 /code-review — 審查等所有票做完，由使用者啟動"
+  "retro:goes red on the session's actual mistake"
+grep -qE 'Skill tool with `code-review`|load the `/code-review`' skills/core/implement/SKILL.md \
+  && err "skills/core/implement/SKILL.md 又呼叫了 /code-review — 審查等所有票做完，由使用者啟動"
 grep -qF '[42]' CLAUDE.md || err "CLAUDE.md 沒有引用 [42] — 檢查細節的指路缺一號"
 
 echo

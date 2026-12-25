@@ -11,8 +11,9 @@ trap 'cd / && rm -rf "$tmp"' EXIT
 
 # 副本取工作樹的現況（含未提交的檔案），check.sh 有幾條讀 git 索引，所以要有自己的 git
 mkdir "$tmp/base"
-git ls-files -co --exclude-standard | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done \
-  | tar -cf - -T - | tar -C "$tmp/base" -xf -
+# -z：不然中文檔名會被 git 轉成跳脫字串，從副本裡無聲消失
+git ls-files -coz --exclude-standard | while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done \
+  | tar -cf - --null -T - | tar -C "$tmp/base" -xf -
 (cd "$tmp/base" && git init -q && git config core.autocrlf false && git add -A 2>/dev/null) || exit 9
 
 n=0

@@ -41,6 +41,7 @@ Dispatch a fresh implementer subagent. It reads `implement/SKILL.md` from the pa
 2. The worker deletes only its own ticket in the candidate commit. **It preserves every spec**, even if its checkout has no remaining reference. The coordinator owns final spec cleanup.
 3. The worker commits locally: it loads the `/git-commit` skill via the Skill tool — mandatory; no PR. In parallel it operates only in its assigned worktree and never changes the integration branch.
 4. The worker omits `/implement` §5's next-step hop; the coordinator owns what runs next.
+5. The worker ends every round, red or green, with a report: check results with any failing output, each Done when condition met or not, and the commit when green. A round stopped at the seam gate reports the gate's verdict instead.
 
 ### Bounded retries
 
@@ -48,7 +49,7 @@ One round is one attempt plus verification: `/implement` §4's checks and every 
 
 Failure signature = failing check name plus first error line.
 
-A worker that ends with no report, or one missing its commit, check results or Done when results, has failed that round with signature `no-report`. The next round starts from what the checkout holds: work already committed gets verified, not rebuilt.
+A worker or seam reviewer that ends with no report, or one missing what item 5 asks for, has failed that round with signature `no-report`. A red round reported honestly keeps its own signature. The next round starts from what the checkout holds: work already committed gets verified, not rebuilt, against the ticket read back with `git show <commit>^:<path>`. If such a ticket ends STALLED, restore its file from there before writing the marker.
 
 - Rounds 1–3: same implementer, with observed failing output.
 - At round 4, or immediately when consecutive signatures repeat: a fresh implementer takes over with the ticket, assigned checkout and failing output. The previous worker has stopped before handover.
@@ -77,9 +78,10 @@ Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed
 
 All workers have stopped, and either no ready ticket remains or a systemic denial stopped dispatch. After denial, still-ready tickets are unrun, not completed. Classify every remaining ticket as STALLED, parked, unrun, or unresolved graph error; preserve its spec while it has any remaining reference.
 
-**Review the branch** — call the Skill tool with `code-review` — mandatory — once over the whole branch, fixed point `git merge-base HEAD <PR base>`, stalled tickets or not. Skip it only when the branch has no diff, or after a systemic denial, which goes under 未驗證 as "review not run".
+**Review the branch** — call the Skill tool with `code-review` — mandatory — once over the whole branch, fixed point `git merge-base HEAD <PR base>`, stalled tickets or not; a branch with no diff has nothing to review. After a systemic denial the review still runs, read-only, and its findings go under 未驗證 unrepaired.
 
-- Send the findings you accept to one repair subagent. It commits what it gets green through `/git-commit` and discards edits it cannot get green.
+- Send the findings you accept to one repair subagent. A fix that changes behaviour updates the truth layer too. It commits each fix once the checks are green: load the `/git-commit` skill via the Skill tool — mandatory. A fix it cannot get green, it reverts by restoring the paths it edited.
+- When it ends, check `git status`: edits it left behind are restored the same way, and with no report every finding it has no commit for counts as open.
 - Every finding you turn down becomes a `Rejected review finding: <finding> — <why>` bullet for the PR body. This is disclosed self-approval, not a hidden exception.
 - Repairs get no second review. An accepted finding still open, or a check still red, makes the PR a draft and is named under 未驗證.
 
