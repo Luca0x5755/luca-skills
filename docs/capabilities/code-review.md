@@ -2,7 +2,6 @@
 
 所有票做完後、開 PR 前，`/code-review` 對整條分支審一次，沿 Standards、Spec、Reuse、Bug 四條軸平行進行。手動流程由使用者啟動，`/run-queue` 與 `/implement-spec` 自己跑，並各自處理沒回報的子代理。
 服務對象是用這些技能建置、審查分支的開發者。
-本檔保留已發佈規格的 promise ID；只改措辭沿用原 ID，意思改了就換新 ID。
 
 ## Promises
 

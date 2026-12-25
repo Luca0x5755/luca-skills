@@ -12,7 +12,7 @@ Reference for `run-queue` parallel mode. The coordinator owns the integration br
 
 ## Candidate integration gate
 
-A worker reports its committed branch, ticket diff, test evidence and round count. Local green is a candidate, not queue completion.
+A worker reports what item 5 of `SKILL.md` §2 asks for, plus its branch, ticket diff and round count. Local green is a candidate, not queue completion.
 
 Only one integration gate runs at a time:
 
