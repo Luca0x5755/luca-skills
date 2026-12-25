@@ -181,7 +181,7 @@
     <text x="711" y="684" text-anchor="middle" class="sub">你可以中途插手</text>
   </g>
 
-  <!-- lane A: /implement 的逐票收尾 -->
+  <!-- lane A: /implement 的收尾 -->
   <g id="lane-implement">
     <path d="M 236 692 L 236 712" class="edge"/>
 
