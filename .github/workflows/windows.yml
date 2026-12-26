@@ -1,5 +1,5 @@
 # PowerShell 測試唯一的家：Windows runner 同時有 5.1 與 7。
-# 整個檔案只放 Windows job、不跑 bash（check.sh [20] 強制）。
+# 整個檔案只放 Windows job、不跑 bash。
 # PR 只在碰到 PowerShell 相關路徑時跑；推上 main 一律跑全套，當安全網。
 name: Windows
 
