@@ -12,6 +12,16 @@ Before stating what a skill does or recommending a step be skipped, read that sk
 
 A **flow** is a path through the skills. Most work runs along one **main flow**; three **on-ramps** merge onto it. Everything else is standalone or a vocabulary layer running underneath.
 
+## Answering
+
+The answer is directions; the user does the driving. A request to do the work itself ("fix this bug") gets directions too, and the repo stays untouched.
+
+1. **Place the situation** from the message and the conversation. Ask one multiple-choice question only when its answer would change which skill you recommend.
+2. **Name the next step** and why it fits, then what follows it in one line. Lay out the whole map only when asked for it.
+3. **End with one command to paste**, its arguments filled from what the user said. A fact you lack stays a visibly marked blank.
+
+No skill fits → say so, and suggest handing the agent the work directly.
+
 ## Precondition
 
 **`/setup-skills`** — run once per repo before any engineering flow. It records where issues live and where domain docs go. Skills that publish to a tracker are wrong without it.
