@@ -34,7 +34,7 @@ PR-DOCS-26 — 照 PR-DOCS-25 建立 `.scratch/` 後，`git status` 不列出其
 PR-DOCS-27 — 這四個技能回報時，給出文件路徑與只刪該次產出的清除指令，不自動刪除、不提議刪掉整個 `.scratch/`；並提醒移除 worktree 會一併刪掉其中的文件。
 PR-DOCS-28 — `/git-commit` 不提交被 git 忽略的檔案，也不用 `git add -f` 加入。
 PR-DOCS-29 — `/research` 寫明下載資料與分析腳本的 scratch 目錄在 repo 之外，與 `.scratch/` 不是同一處。
-PR-DOCS-30 — `check.sh` [42] 檢查下列各項，任一不成立即報紅：四個技能都寫到 `.scratch/`、都有 PR-DOCS-25 的步驟、舊的寫入路徑不殘留、`setup-skills/SKILL.md` 不提 `.scratch`。
+PR-DOCS-30 — `check.sh` [42] 檢查下列各項，任一不成立即報紅：四個技能都寫到 `.scratch/`、都有 PR-DOCS-25 的步驟、沒有 `.scratch/` 以外的一次性文件路徑、`setup-skills/SKILL.md` 不提 `.scratch`。
 
 ## 驗證
 

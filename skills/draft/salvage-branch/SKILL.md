@@ -94,6 +94,6 @@ Done when every approved feature has its seed, every reason in 為什麼 rests o
 The report holds only the directory path, the seeds in the suggested order with their 狀態, and — when any exist — one line counting `理由未記` per seed. Then say:
 
 - Keep the abandoned branch until the restart has landed; the seeds cite its commits. Deleting, renaming or tagging it is the user's call.
-- Clearing is `rm -r .scratch/AI_SALVAGE-<branch-slug>/`; in a linked worktree, removing the worktree deletes the seeds too.
+- Clearing is `rm -r .scratch/AI_SALVAGE-<branch-slug>/` from the root; in a linked worktree, removing the worktree deletes the seeds too.
 
 Next step, one hop: `/grill-with-docs` on a new branch from `main`, one seed per session, in the suggested order, after the user's own edit.

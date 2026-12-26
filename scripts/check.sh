@@ -457,16 +457,18 @@ for pair in \
 done
 grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
 
-echo "[42] 一次性文件：四個技能寫進 .scratch/ 並讓它忽略自己、舊路徑不殘留；git-commit 不加被忽略的檔案；.scratch/ 不是議題慣例"
+echo "[42] 一次性文件：四個技能寫進 .scratch/ 並讓它忽略自己、沒有 .scratch/ 以外的路徑；git-commit 不加被忽略的檔案；.scratch/ 不是議題慣例"
 d=skills/core/setup-skills
 grep -qF '.scratch' "$d/SKILL.md" && err "$d/SKILL.md 提到 .scratch — 本機議題只認 docs/issues/，.scratch/ 放一次性文件"
 grep -qE '^/?\.scratch/?[[:space:]]*$' .gitignore && err ".gitignore 列了 .scratch — 資料夾自帶內容為 * 的 .gitignore，自己忽略自己"
-for n in research to-questionnaire study-repo salvage-branch; do
+for pair in research:AI_RESEARCH- to-questionnaire:to-questionnaire- study-repo:AI_README salvage-branch:AI_SALVAGE-; do
+  n=${pair%%:*} s=.scratch/${pair#*:}
   d=$(ls -d skills/*/"$n" 2>/dev/null | head -1)
   [ -n "$d" ] || { err "找不到技能 $n — [42] 的名單要跟著改"; continue; }
   grep -qF 'make sure `.scratch/.gitignore` exists and holds `*`' "$d/SKILL.md" \
     || err "$d/SKILL.md 缺少「make sure \`.scratch/.gitignore\` exists and holds \`*\`」— 沒有它，一次性文件會被 git 看到"
-  # 先拿掉合法寫法（.scratch/ 開頭、報告內的相對圖片），剩下的就是舊路徑
+  grep -qF -- "$s" "$d/SKILL.md" || err "$d/SKILL.md 沒有寫到 $s — 一次性文件要放 .scratch/"
+  # 先拿掉合法寫法（.scratch/ 開頭、報告內的相對圖片），剩下的就是寫在外面的路徑
   for f in "$d"/*.md; do
     sed -E 's#\.scratch/(AI_|to-questionnaire-)##g; s#\]\(\./AI_##g' "$f" | grep -qE 'AI_(RESEARCH|README|SALVAGE)|to-questionnaire-<' \
       && err "$f 有不在 .scratch/ 下的一次性文件路徑 — 寫在 repo 根目錄會被提交"

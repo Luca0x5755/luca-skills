@@ -98,4 +98,4 @@ Two rules bind the whole document:
 
 ## 7. Hand over
 
-Report the paths written, and that clearing them is `rm -rf .scratch/AI_README.md .scratch/AI_README-flow.svg .scratch/AI_README-shots/`, and, in a linked worktree, that removing the worktree deletes them too. The user reads, walks the path once, and deletes; nothing here is maintained.
+Report the paths written, and that clearing them is `rm -rf .scratch/AI_README.md .scratch/AI_README-flow.svg .scratch/AI_README-shots/` from the root, and, in a linked worktree, that removing the worktree deletes them too. The user reads, walks the path once, and deletes; nothing here is maintained.
