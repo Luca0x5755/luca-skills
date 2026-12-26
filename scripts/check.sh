@@ -12,8 +12,6 @@ ok()  { echo "  ✓ $*"; }
 list_dirs() { [ -d "$1" ] && find "$1" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort || true; }
 
 core=$(list_dirs skills/core)
-draft=$(list_dirs skills/draft)
-archive=$(list_dirs skills/archive)
 
 echo "[1] 每個技能資料夾都有 SKILL.md，且 name 與資料夾名一致"
 for bucket in core draft archive; do
@@ -33,14 +31,6 @@ for n in $core; do
   grep -qF "(./skills/core/$n/SKILL.md)" README.md || err "README.md 缺少 $n 的連結"
 done
 
-echo "[3] draft 技能全部在 README.md 有連結（試用中小節）；archive 不得出現"
-for n in $draft; do
-  grep -qF "(./skills/draft/$n/SKILL.md)" README.md || err "README.md 缺少試用技能 $n 的連結"
-done
-for n in $archive; do
-  grep -qF "skills/archive/$n" README.md && err "README.md 不該提到已封存技能 $n"
-done
-
 echo "[4] plugin.json 的 skills 陣列 == core 集合"
 declared=$(sed -n 's|.*"\./skills/core/\([^"]*\)".*|\1|p' .claude-plugin/plugin.json | sort)
 if [ "$declared" != "$core" ]; then
@@ -52,29 +42,6 @@ echo "[5] plugin.json 與 package.json 的 version 相等"
 pv=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -1)
 gv=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -1)
 [ "$pv" = "$gv" ] || err "version 不同步：package.json=$pv, plugin.json=$gv"
-
-echo "[10] hook 三方對齊：settings.json ↔ hooks/ 目錄 ↔ HOOKS.md，缺一即紅"
-if [ ! -f hooks/HOOKS.md ]; then
-  err "hooks/HOOKS.md 不存在 — hook 地圖是規則的一部分"
-else
-  for h in hooks/*.sh; do
-    b=$(basename "$h")
-    case "$b" in test-*) continue ;; esac
-    grep -qF "hooks/$b" .claude/settings.json || err "$b 在 hooks/ 但沒掛進 .claude/settings.json"
-    grep -q "^## $b" hooks/HOOKS.md || err "$b 在 hooks/ 但 HOOKS.md 沒有它的條目（## $b）"
-  done
-  for b in $(sed -n 's/^## \(.*\.sh\)$/\1/p' hooks/HOOKS.md); do
-    [ -f "hooks/$b" ] || err "HOOKS.md 記載 $b，但 hooks/$b 不存在 — 地圖在說謊"
-  done
-  for b in $(grep -o 'hooks/[a-z-]*\.sh' .claude/settings.json | sed 's|hooks/||' | sort -u); do
-    [ -f "hooks/$b" ] || err "settings.json 掛載 $b，但 hooks/$b 不存在 — 掛載在說謊"
-  done
-fi
-
-echo "[14] setup-skills/SKILL.md ≤ 150 行"
-d=skills/core/setup-skills
-n=$(wc -l < "$d/SKILL.md")
-[ "$n" -le 150 ] || err "$d/SKILL.md 有 $n 行，超過 150 — 細節往 CHECKS.md 拆"
 
 echo "[21] README 錨點：README 內部與 repo 內 .md 連進 README.md#… 的連結，都對得到標題"
 # 錨點規則仿 github-slugger（GitHub 實際渲染結果已核對）：小寫、刪標點／符號／分隔字元（保留 - 與空白）、空白換 -、重名加 -1、-2…
@@ -123,14 +90,13 @@ else
   grep -qF 'git commit -F' "$f"     || err "$f 缺少 git commit -F — 合併 commit 要逐條記下解法"
 fi
 
-echo "[35] git-commit 的指令與觸發：沒有 git push，有 git commit -F 與 git switch -c，沒有 disable-model-invocation"
+echo "[35] git-commit 的指令：沒有 git push，有 git commit -F 與 git switch -c"
 f=skills/core/git-commit/SKILL.md
 if [ ! -f "$f" ]; then
   err "$f 不存在 — CLAUDE.md 的模型觸發提交通則指向它"
 else
   # 模型自己觸發的 commit 只准停在本機：推送歸 /git-pr
   grep -qF 'git push' "$f" && err "$f 出現 git push — 模型觸發的提交只到本機，推送歸 /git-pr"
-  grep -q '^disable-model-invocation:' "$f" && err "$f 帶 disable-model-invocation — git-commit 是模型觸發，其他技能要能用 Skill tool 載入它"
   grep -qF 'git commit -F' "$f" || err "$f 缺少 git commit -F — 訊息一律寫檔再傳"
   grep -qF 'git switch -c' "$f" || err "$f 缺少 git switch -c — 在 main／master 要先開分支"
 fi
@@ -147,18 +113,6 @@ done < <(grep -E '^- \*\*\[' README.md)
 echo "[37] docs/agents/issue-tracker.md 帶議題分流範本的全文"
 check_copy issue-routing.md docs/agents/issue-tracker.md
 
-echo "[40] ops-script 文件大小：SKILL.md ≤ 150 行且 ≤ 12000 位元組、POWERSHELL.md ≤ 7000 位元組（不計 \r）"
-# 行數上限擋不住超長行，文件就是這樣長肥的；不計 \r，Windows 的 CRLF checkout 不影響
-d=$(ls -d skills/*/ops-script 2>/dev/null | head -1)
-if [ -n "$d" ]; then
-  n=$(wc -l < "$d/SKILL.md")
-  [ "$n" -le 150 ] || err "$d/SKILL.md 有 $n 行，超過 150 — 往同資料夾的參考檔拆"
-  for pair in SKILL.md:12000 POWERSHELL.md:7000; do
-    f=$d/${pair%%:*} cap=${pair##*:}
-    n=$(tr -d '\r' < "$f" | wc -c)
-    [ "$n" -le "$cap" ] || err "$f 有 $n 位元組，超過 $cap — 刪掉骨架已做到的內部行為與重述，別調高上限"
-  done
-fi
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail

@@ -437,6 +437,8 @@ t '3\n2\n\n'
 check eq "$rc" 1 '沒裝的代理 status 應結束碼 1'
 
 echo 'ops-lib is copied verbatim from the skeleton'
+# 先確認抓得到區段：標記不見時兩邊都是空字串，會誤判相同
+check grep -q '^# ---- BEGIN ops-lib' "$script" 'manage.sh 找不到 ops-lib 標記'
 diff <(sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$script") \
   <(sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$repo/skills/draft/ops-script/skeleton.sh") >/dev/null ||
   { echo '✗ manage.sh 的 ops-lib 區段與骨架不一致' >&2; exit 1; }

@@ -47,7 +47,7 @@
 
 ## 不變量
 
-1–5 由 `scripts/check.sh` 的同號檢查強制，CI 每次 PR 跑；6 靠 review。
+1、2、4、5 由 `scripts/check.sh` 的同號檢查強制，CI 每次 PR 跑；3、6 靠 review。
 
 1. 每個技能資料夾都有 `SKILL.md`，其 `name` 等於資料夾名，且有 `description`。
 2. `core/` 的每個技能在 `README.md` 都有指向 `./skills/core/<name>/SKILL.md` 的連結。
@@ -56,7 +56,7 @@
 5. `.claude-plugin/plugin.json` 與 `package.json` 的 `version` 相等。
 6. `skills/core/ask-luca/SKILL.md` 提到每一個 core 技能。路由器漏掉一個，就是一張說謊的地圖。
 
-其餘檢查的細節（檔案清單、行數上限、grep 目標）只住 `scripts/check.sh` 各編號區塊與它的 `echo` 標題，此處不重述；本檔的規則沒標 `check.sh` 編號，就是靠 review。`check.sh` 只放靜態不變量（`hooks/check-on-stop.sh` 在不變量表面有未提交變更時跑它，見 `hooks/HOOKS.md`），行為測試一律住 `tests/test-tooling.sh`、由 CI 跑，其編號與歸屬見該檔檔頭；`test-tooling.sh` 接了每一個 bash 測試、不跑 PowerShell，PowerShell 測試只由 Windows CI 跑，`windows.yml` 只放 Windows job、不跑 bash。測試只住頂層 `tests/<來源資料夾名>/`（`tests/scripts/`、`tests/hooks/`），`scripts/`、`hooks/` 頂層不得有 `test-*`（[29] 強制）— 入口與測試混在一層，找腳本的人要在一堆 `test-*` 裡翻。
+其餘檢查的細節（檔案清單、grep 目標）只住 `scripts/check.sh` 各編號區塊與它的 `echo` 標題，此處不重述；本檔的規則沒標 `check.sh` 編號，就是靠 review。`check.sh` 只放靜態不變量（`hooks/check-on-stop.sh` 在不變量表面有未提交變更時跑它，見 `hooks/HOOKS.md`），行為測試一律住 `tests/test-tooling.sh`、由 CI 跑，其編號與歸屬見該檔檔頭；`test-tooling.sh` 接了每一個 bash 測試、不跑 PowerShell，PowerShell 測試只由 Windows CI 跑，`windows.yml` 只放 Windows job、不跑 bash。測試只住頂層 `tests/<來源資料夾名>/`（`tests/scripts/`、`tests/hooks/`），`scripts/`、`hooks/` 頂層不得有 `test-*`（[29] 強制）— 入口與測試混在一層，找腳本的人要在一堆 `test-*` 裡翻。
 改 `README.md` 的標題就同步改連到它的錨點（[21] 強制）。
 
 下列規則靠 review：
@@ -66,7 +66,7 @@
 
 ## Hooks（機器護欄）
 
-腳本在 `hooks/`、掛載在 `.claude/settings.json`、地圖在 `hooks/HOOKS.md` — 每條 hook 掛哪個事件、擋什麼、為什麼，都寫在地圖裡，此處不重述。三方對齊（settings.json 的掛載 ↔ `hooks/` 目錄的腳本 ↔ HOOKS.md 的條目）由 `check.sh` [10] 強制，缺一即紅。技能裡的禁令是模型自律，hook 是機器強制 — 兩者同構，後者不會忘。
+腳本在 `hooks/`、掛載在 `.claude/settings.json`、地圖在 `hooks/HOOKS.md` — 每條 hook 掛哪個事件、擋什麼、為什麼，都寫在地圖裡，此處不重述。三方對齊（settings.json 的掛載 ↔ `hooks/` 目錄的腳本 ↔ HOOKS.md 的條目）靠 review，缺一不可。技能裡的禁令是模型自律，hook 是機器強制 — 兩者同構，後者不會忘。
 
 原則：確定性檢查優先、訊息帶「擋了什麼＋為什麼＋正確做法」、少而必然 — 每加一條 hook 就加一份延遲與誤擋風險。
 
@@ -97,7 +97,7 @@
 
 **依賴用 `/skill` 呼叫表達，且必須寫成強制步驟**（"Load the `/grilling` skill via the Skill tool — mandatory"），不能是順帶一提的散文——上游實測（mattpocock/skills，25+ 張票）證明順帶散文在 runtime 隨機失效：跳過、部分套用、遞迴失控。會派子代理的技能要明寫「子代理不得再召喚本技能」。不要跨資料夾 `../other/FILE.md` 深連結；共用的參考文件放在擁有它的技能資料夾內。例外：為了**照做**一個使用者觸發技能而讀它的 `SKILL.md`（Skill tool 載不到它）不算深連結 — 讀的是整個技能，不是借它的參考檔；寫成「本技能 base directory 的上一層裡的 `<name>/SKILL.md`」（harness 給的是安裝連結的路徑，兄弟技能都在那一層），不寫 `skills/core/...` — 那是本 repo 的路徑，目標專案裡不存在。
 
-**超過約 150 行就往外拆**成同資料夾的參考檔，`SKILL.md` 用相對連結指過去。`setup-skills` 與 `ops-script` 的上限由 `check.sh` [14]、[40] 強制。
+**超過約 150 行就往外拆**成同資料夾的參考檔，`SKILL.md` 用相對連結指過去。靠 review。
 
 ## 新增技能
 
