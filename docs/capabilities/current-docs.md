@@ -28,7 +28,7 @@ PR-DOCS-20 — `/grill-with-docs` 在訪談結束時一次做完三件事：總�
 PR-DOCS-21 — `check.sh` [41] 用 grep 檢查 PR-DOCS-15～20、22 的標記句在對應技能裡；`CLAUDE.md` 的 check 編號清單引用 [41]。
 PR-DOCS-22 — `/domain-modeling` 只把現在的程式已經讓定義成立的詞 inline 寫進 `GLOSSARY.md`；未成立的詞放在規格的 `## Terms`，跟著讓它成立的改動寫入。
 PR-DOCS-23 — `/setup-skills` 只認 `docs/issues/` 為本機議題慣例，`SKILL.md` 不提 `.scratch`；本 repo 根目錄的 `.gitignore` 沒有 `.scratch` 這一行。
-PR-DOCS-24 — `/research`、`/to-questionnaire`、`/study-repo`、`/salvage-branch` 把一次性文件寫在目前 repo 或 worktree 根目錄的 `.scratch/` 下，檔名與資料夾名不變；`/study-repo` 的流程圖與截圖和報告放在一起。
+PR-DOCS-24 — `/research`、`/to-questionnaire`、`/study-repo`、`/salvage-branch` 把一次性文件寫在目前 repo 或 worktree 根目錄的 `.scratch/` 下；`/study-repo` 的流程圖與截圖和報告放在一起。
 PR-DOCS-25 — 這四個技能寫入前，確保 `.scratch/.gitignore` 存在且內容為 `*`；不修改目標專案根目錄的 `.gitignore`。
 PR-DOCS-26 — 照 PR-DOCS-25 建立 `.scratch/` 後，`git status` 不列出其中任何檔案，不帶 `-f` 的 `git add <路徑>` 被 git 拒絕。
 PR-DOCS-27 — 這四個技能回報時，給出文件路徑與只刪該次產出的清除指令，不自動刪除、不提議刪掉整個 `.scratch/`；並提醒移除 worktree 會一併刪掉其中的文件。

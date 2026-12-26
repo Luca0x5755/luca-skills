@@ -71,7 +71,7 @@
 
 名單放 repo 外（路徑見 `check.sh` [19]），機器護欄是 `check.sh` [19] 與 `hooks/HOOKS.md` 的 `guard-private-terms.sh`；沒列進名單的泛稱只靠本段。
 
-技能產出的**一次性文件**（定義見 `GLOSSARY.md`）一律寫進 `.scratch/`（`/audit-truth` 的問卷例外，寫在 scratchpad），資料夾裡放一個內容為 `*` 的 `.gitignore`，讓它忽略自己；技能在別的專案執行，不能指望那裡的 `.gitignore`。新增會產出一次性文件的技能，就加進 `check.sh` [42] 的名單。
+技能產出的**一次性文件**（定義見 `GLOSSARY.md`）一律寫進 `.scratch/`，資料夾裡放一個內容為 `*` 的 `.gitignore`，讓它忽略自己；技能在別的專案執行，不能指望那裡的 `.gitignore`。新增會產出一次性文件的技能，就加進 `check.sh` [42] 的名單。
 
 ## 寫技能
 
