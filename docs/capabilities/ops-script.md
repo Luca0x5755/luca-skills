@@ -114,12 +114,13 @@ PR-OPS-106 — ops-script 的 `SKILL.md` 不超過 150 行；兩種語言共用�
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、24、32、35、38、44、57、58、61、66～68、70、72、73、75、76、81～85、87～94、96、101；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、24、32、35、38、57、58、61、66～68、70、72、73、75、76、81～85、87～94、96、101；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
 - `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49）：PowerShell 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、32、35、38、57、58、66～68、70、72、73、75、77、81、85、87～94、96、101；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-INSTALL-08（`uninstall` 不確認）、PR-OPS-40、57（`manage.*` 的選單），PR-OPS-61 在 `manage.sh` 的拒絕，以及 PR-OPS-44 的 `manage.*` 逐字同步。
 - 靠 review，沒有自動斷言（PR-OPS-104）：
   - 版面與顏色：PR-OPS-23、97～99，以及 PR-OPS-57、70 的欄寬與對齊、PR-OPS-101 的 `? ` 前綴。
-  - 骨架原始碼的寫法：PR-OPS-10、36。
+  - 骨架原始碼的寫法：PR-OPS-10；PR-OPS-36 只有 PowerShell「不以 `Start-Process` 重新啟動」有斷言，其餘靠 review。
+  - 身分的預設判定：測試一律覆寫 `_is_root`／`Test-OpsAdmin`，所以 PR-OPS-61、76、77、82～84 有斷言的是判定之後的行為，預設實作讀 `EUID`／Windows 系統管理員身分沒有斷言。
   - 技能文件的內容：PR-OPS-14、86、95、100、102、106。
   - `windows.yml` 的內容與路徑過濾：PR-OPS-54。
 - PR-OPS-49 的版本選擇與 PR-OPS-50、51 靠 `SKELETON_TEST_SHELL` 與測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。

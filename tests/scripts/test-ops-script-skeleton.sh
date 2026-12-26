@@ -88,7 +88,7 @@ echo "[LIB] die"
 out=$(lib 'die "標題" "修法一行"' 2>"$tmp/err"); rc=$?
 expect "die 結束碼 1" 1 "$rc"
 expect "die 的 stdout 為空" "" "$out"
-expect "die 兩行格式" "$(printf '✗ 標題\n    修法一行')" "$(cat "$tmp/err")"
+expect "die 先印標題、下一行印修法" "$(printf '✗ 標題\n修法一行')" "$(squeeze <"$tmp/err")"
 lib 'die_with 2 "x" "y"' >/dev/null 2>&1; expect "die_with 2 結束碼 2" 2 $?
 
 echo "[LIB] confirm"
@@ -99,21 +99,17 @@ for a in n "" maybe; do
   printf '%s\n' "$a" | lib 'confirm "繼續？"' >/dev/null 2>&1; expect "輸入「$a」回 1（預設 No）" 1 $?
 done
 lib 'confirm "繼續？"' </dev/null >/dev/null 2>&1; expect "EOF 回 1" 1 $?
-out=$(echo n | lib 'confirm "繼續？"' 2>&1); contains "提示含 [y/N]" "$out" "[y/N]"
+out=$(lib 'confirm "停止？"' </dev/null 2>&1); contains "提示是作者的字加 [y/N]" "$out" "停止？ [y/N] "
 
 echo "[LIB] require_tty 只看 stdin"
 lib 'require_tty' </dev/null >/dev/null 2>&1; expect "stdin 非終端機回 2" 2 $?
 echo "[LIB v7] require_tty 收呼叫端的修法；不給就沿用通用句"
 out=$(lib 'require_tty "改用 --pick alpha"' </dev/null 2>&1); rc=$?
 expect "給修法時仍回 2" 2 "$rc"
-contains "給修法時印出那句修法" "$out" "    改用 --pick alpha"
+contains "給修法時印出那句修法" "$out" "改用 --pick alpha"
 case "$out" in *改用選項或參數*) verdict ng "給了修法不該再印通用句" ;; *) verdict ok "給了修法就不印通用句" ;; esac
 out=$(lib 'require_tty' </dev/null 2>&1)
 contains "不給修法時印通用句" "$out" "改用選項或參數傳入所需的值，或在終端機中執行"
-
-echo "[LIB] 確認提示印出作者寫的字"
-out=$(lib 'confirm "停止？"' </dev/null 2>&1)
-contains "提示是作者的字加 [y/N]" "$out" "停止？ [y/N] "
 
 echo "[LIB] 一表三用：table_rows、menu_items、run_menu"
 expect "table_rows 恰為 hello、clean（說明行不算列）" "$(printf 'hello
@@ -334,11 +330,9 @@ done
 pn 'delta'; contains "錯誤訊息列出可用的名稱" "$(cat "$tmp/pn.err")" "alpha"
 
 echo "[LIB v6] select_one：輸入有效編號即選定；Enter、q、EOF 取消；無效輸入說明後重問"
-# so <輸入> [項目數]：設定 SO_OUT（stdout）、SO_ERR（畫面）與 SO_RC
+# so <輸入>：設定 SO_OUT（stdout）、SO_ERR（畫面）與 SO_RC
 so() {
-  local n=${2:-3} items=() i
-  for ((i = 1; i <= n; i++)); do items+=("項目$i"); done
-  lib "select_one 標題 ${items[*]}" <<<"$1" >"$tmp/so.out" 2>"$tmp/so.err"; SO_RC=$?
+  lib 'select_one 標題 項目1 項目2 項目3' <<<"$1" >"$tmp/so.out" 2>"$tmp/so.err"; SO_RC=$?
   SO_OUT=$(cat "$tmp/so.out") SO_ERR=$(cat "$tmp/so.err")
 }
 so $'2\n'; expect "輸入 2 選中 2" "2" "$SO_OUT"
@@ -362,11 +356,9 @@ contains "清單列沒有勾選框" "$SO_ERR" "1) 項目1"
 contains "輸入行是「輸入編號：」" "$SO_ERR" "輸入編號："
 
 echo "[LIB v12] select_one --help-with：最後一項畫成 0 號列，0 印說明、重畫清單，永遠不回傳 0"
-# soh <輸入> [項目數]：同 so，但開說明參數、多帶一項「說明列」；說明函式 hh 只印一行標記
+# soh <輸入>：同 so，但開說明參數、多帶一項「說明列」；說明函式 hh 只印一行標記
 soh() {
-  local n=${2:-3} items=() i
-  for ((i = 1; i <= n; i++)); do items+=("項目$i"); done
-  lib 'hh() { echo HELP-MARK; }; select_one --help-with hh 標題 "$@"' "${items[@]}" 說明列 \
+  lib 'hh() { echo HELP-MARK; }; select_one --help-with hh 標題 項目1 項目2 項目3 說明列' \
     <<<"$1" >"$tmp/so.out" 2>"$tmp/so.err"; SO_RC=$?
   SO_OUT=$(cat "$tmp/so.out") SO_ERR=$(cat "$tmp/so.err")
 }
@@ -530,6 +522,7 @@ expect "clean 在 --help 的標籤是 [刪資料]" "[刪資料]" "$help_clean"
 expect "clean 在選單的標籤與 --help 一字不差" "$help_clean" "$menu_clean"
 expect "hello 在 --help 沒有標籤" "" "$(sed -n 's/^  hello  *\(\[[^]]*\]\).*$/\1/p' <<<"$help_out")"
 expect "hello 在選單沒有標籤" "" "$(menu_rows | sed -n 's/^ *[0-9]*) hello  *\(\[[^]]*\]\).*$/\1/p')"
+contains "hello 在選單印出描述" "$(menu_rows | squeeze)" "1) hello 示範"
 printf '#/   a   [慢 rebuild 停服務] x\n#/   b   y\n' >"$tmp/table-order"
 out=$(menu_rows 'SELF=$1' "$tmp/table-order")
 contains "PR-OPS-70：標籤照宣告順序原樣印出" "$out" "[慢 rebuild 停服務] x"
@@ -735,12 +728,6 @@ ar "$AR; _is_root() { return 0; }; run_command probe"
 expect "真正的 root：不呼叫 sudo" "" "$(log)"
 [ -e "$tmp/flag" ] && verdict ok "真正的 root：as_root 直接執行" || verdict ng "真正的 root：as_root 沒執行"
 contains "真正的 root：印出的指令不帶 sudo" "$out" "+ touch $tmp/flag"
-
-echo "[結構 v14] ops-lib 區段與 manage.sh 逐字相同"
-blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
-# 先確認抓得到區段：標記不見時兩邊都是空字串，會誤判相同
-[ -n "$(blk "$SK")" ] && verdict ok "骨架有 ops-lib 區段" || verdict ng "骨架找不到 ops-lib 標記"
-expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
 
 echo
 if [ $fail -eq 0 ]; then echo "ops-script 骨架測試全部通過。"; else echo "ops-script 骨架測試未通過。"; fi

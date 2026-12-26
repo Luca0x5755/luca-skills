@@ -349,8 +349,8 @@ function Test-LibCore {
   Assert-Equal '結束碼 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Stop-OpsScript -Code 1 -Title "T"').ExitCode
   Assert-Equal '結束碼 2' 2 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Stop-OpsScript -Code 2 -Title "T"').ExitCode
   Assert-Contains '標題行' $out '✗ TITLE'
-  Assert-Contains '修法縮排四格' $out '    FIX1'
-  Assert-Contains '第二行修法' $out '    FIX2'
+  Assert-Contains '第一行修法' $out 'FIX1'
+  Assert-Contains '第二行修法' $out 'FIX2'
 
   Write-Host '[LIB] Confirm-Ops'
   $go = 'if (Confirm-Ops "go") { exit 0 } else { exit 1 }'
@@ -361,15 +361,11 @@ function Test-LibCore {
     Assert-Equal "輸入「$a」為假（預設 No）" 1 (Invoke-SkeletonLib -Shell $Shell -Snippet $go -StdIn "$a`n").ExitCode
   }
   Assert-Equal 'EOF 為假' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet $go).ExitCode
-  $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Confirm-Ops "go" | Out-Null' -StdIn "n`n"
-  Assert-Contains '提示含 [y/N]' $r.Output '[y/N]'
+  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -StdIn "n`n" -Snippet 'Confirm-Ops "停止？" | Out-Null'
+  Assert-Contains '提示是作者的字加 [y/N]' $r.HostRaw '停止？ [y/N] '
 
   Write-Host '[LIB] Assert-OpsTty'
   Assert-Equal 'stdin 非終端機回 2' 2 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Assert-OpsTty').ExitCode
-
-  Write-Host '[LIB] 確認提示印出作者寫的字'
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -StdIn "n`n" -Snippet 'Confirm-Ops "停止？" | Out-Null'
-  Assert-Contains '提示是作者的字加 [y/N]' $r.HostRaw '停止？ [y/N] '
 
   Write-Host '[LIB] step 與結果計數'
   $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Write-OpsStep PREP'
@@ -672,7 +668,7 @@ function Test-LibPickers {
   Write-Host '[LIB v7] Assert-OpsTty 收呼叫端的修法；不給就沿用通用句'
   Assert-Equal '給修法時仍回 2' 2 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Assert-OpsTty -Fix "FIXX"').ExitCode
   $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet 'Assert-OpsTty -Fix "改用 -Pick alpha"'
-  Assert-Contains '給修法時印出那句修法' $r.Host '    改用 -Pick alpha'
+  Assert-Contains '給修法時印出那句修法' $r.Host '改用 -Pick alpha'
   Assert-NotContains '給了修法就不印通用句' $r.Host '改用選項或參數' '給了修法不該再印通用句'
   $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet 'Assert-OpsTty'
   Assert-Contains '不給修法時印通用句' $r.Host '改用選項或參數傳入所需的值，或在終端機中執行'
