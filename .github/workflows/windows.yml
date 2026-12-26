@@ -14,8 +14,8 @@ on:
       - '.github/workflows/**'
 
 jobs:
-  # 兩個測試 × 兩個版本拆成平行 job：牆鐘時間取最慢的一格，不是四段相加
-  manage:
+  # 一個版本一個 job，兩支測試依序跑
+  powershell:
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -26,16 +26,8 @@ jobs:
       - run: pwsh -NoProfile -File tests/scripts/test-manage.ps1
         env:
           MANAGE_TEST_SHELL: ${{ matrix.shell }}
-
-  # [28] PowerShell 骨架測試只在這裡跑
-  skeleton:
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [pwsh, powershell.exe]
-    steps:
-      - uses: actions/checkout@v4
-      - run: pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
+      # [28] PowerShell 骨架測試只在這裡跑；前一支紅了也照跑
+      - if: ${{ !cancelled() }}
+        run: pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
         env:
           SKELETON_TEST_SHELL: ${{ matrix.shell }}

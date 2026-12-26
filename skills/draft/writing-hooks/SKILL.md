@@ -63,7 +63,7 @@ Address every hook from the project-root variable, never relatively:
 
 `$CLAUDE_PROJECT_DIR` is guaranteed in hook environments and stays pinned to the original root when the session enters a worktree while `cwd` follows — so the addressing survives that move too.
 
-Neither check covers this. Invariant [8]'s test invokes the script directly and never exercises the settings.json wiring; invariant [10] checks that the script is mounted, not how it is addressed.
+No check covers this. Invariant [8]'s test invokes the script directly and never exercises the settings.json wiring, so review both that the script is mounted and how it is addressed.
 
 ## Cross-platform: this repo runs on Git Bash
 

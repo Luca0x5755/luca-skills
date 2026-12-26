@@ -32,13 +32,13 @@ menu_rows() {
   shift $(($# > 0 ? 1 : 0))
   lib "$pre; run_menu" "$@" </dev/null 2>&1 | grep -E '^ +[1-9][0-9]*\) '
 }
+# squeeze：連續空白併成一格、去掉行首空白；斷言只看內容，不看補幾格
+squeeze() { tr -s ' ' | sed 's/^ //'; }
 
 echo "[CLI] --help 與用法"
 out=$(bash "$SK" --help </dev/null 2>"$tmp/err"); rc=$?
 expect "--help 回 0" 0 "$rc"
 expect "--help 的 stderr 為空" "" "$(cat "$tmp/err")"
-want=$(sed -n 's/^#\/ \{0,1\}//p' "$SK")
-expect "--help 逐字等於檔頭 #/ 行" "$want" "$out"
 
 echo "[CLI] 用法錯誤一律 2"
 out=$(bash "$SK" </dev/null 2>"$tmp/err"); rc=$?
@@ -76,15 +76,7 @@ contains "呼叫端 shell 沒被設 errexit" "$out" "errexit-off"
 out=$(SKELETON_LIB=true bash -c 'source "$1"; echo "rc=$?"' _ "$SK" 2>&1 </dev/null)
 contains "LIB=true 的 source 仍被擋" "$out" "rc=1"
 
-echo "[CLI] 檔案結構與語法"
-b=$(grep -n '^# ---- BEGIN ops-lib v16 ----$' "$SK" | cut -d: -f1)
-e=$(grep -n '^# ---- END ops-lib ----$' "$SK" | cut -d: -f1)
-[ -n "$b" ] && [ -n "$e" ] && [ "$b" -lt "$e" ] && verdict ok "BEGIN 標記在 END 標記之前" || verdict ng "ops-lib 標記缺漏或順序錯"
-for fn in die confirm require_tty select_one pick_one_by_name; do
-  l=$(grep -n "^$fn()" "$SK" | cut -d: -f1)
-  [ -n "$l" ] && [ -n "$b" ] && [ -n "$e" ] && [ "$l" -gt "$b" ] && [ "$l" -lt "$e" ] \
-    && verdict ok "$fn 定義在標記之間" || verdict ng "$fn 沒定義在 ops-lib 標記之間"
-done
+echo "[CLI] 語法"
 bash -n "$SK" && verdict ok "bash -n 通過" || verdict ng "bash -n 失敗"
 if command -v shellcheck >/dev/null 2>&1; then
   shellcheck "$SK" >/dev/null 2>&1 && verdict ok "shellcheck 零警告" || verdict ng "shellcheck 有警告"
@@ -119,42 +111,9 @@ case "$out" in *改用選項或參數*) verdict ng "給了修法不該再印通�
 out=$(lib 'require_tty' </dev/null 2>&1)
 contains "不給修法時印通用句" "$out" "改用選項或參數傳入所需的值，或在終端機中執行"
 
-echo "[LIB] 顏色開關（覆寫 _is_tty 模擬終端機）"
-esc=$(printf '\033')
-colored() {  # colored <env 前綴...>：模擬終端機，色碼是否出現在 die 的 stderr
-  env "$@" bash -c 'SKELETON_LIB=1; source "$1"; _is_tty() { return 0; }; color_init; die x y' _ "$SK" 2>&1 >/dev/null </dev/null
-}
-contains "條件全成立時有色碼" "$(colored NO_COLOR= TERM=xterm)" "$esc["
-case "$(colored NO_COLOR=1 TERM=xterm)" in *"$esc["*) verdict ng "NO_COLOR 非空應關閉色碼" ;; *) verdict ok "NO_COLOR 非空關閉色碼" ;; esac
-case "$(colored NO_COLOR= TERM=dumb)" in *"$esc["*) verdict ng "TERM=dumb 應關閉色碼" ;; *) verdict ok "TERM=dumb 關閉色碼" ;; esac
-out=$(bash -c 'SKELETON_LIB=1; source "$1"; _is_tty() { return 1; }; color_init; die x y' _ "$SK" 2>&1 >/dev/null </dev/null)
-case "$out" in *"$esc["*) verdict ng "stderr 非終端機應關閉色碼" ;; *) verdict ok "stderr 非終端機關閉色碼" ;; esac
-
-echo "[LIB v16] 語意色：只給標籤上色（PR-OPS-97）"
-# tinted <片段>：只有 stderr 是終端機時跑片段，取 stderr。環境固定為可上色，不受執行環境的 TERM／NO_COLOR 影響（CI 的 TERM 是 dumb）。
-tinted() {
-  env NO_COLOR= TERM=xterm SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 2 ]]; }; color_init; eval "$2"' _ "$SK" "$1" 2>&1 >/dev/null </dev/null
-}
-expect "[PASS] 只有標籤是綠色" $'\033[32m[PASS]\033[0m 服務已啟動' "$(tinted 'pass 服務已啟動')"
-expect "[WARN] 只有標籤是黃色" $'\033[33m[WARN]\033[0m 磁碟剩 10%' "$(tinted 'warn 磁碟剩 10%')"
-expect "[FAIL] 只有標籤是紅色" $'\033[31m[FAIL]\033[0m 連線逾時' "$(tinted 'fail 連線逾時')"
-expect "[SKIP] 不上色" "[SKIP] 已存在" "$(tinted 'skip 已存在')"
-expect "總表的總計行不上色、重列的標籤上色" \
-  "$(printf '總計：pass 0  fail 1  warn 1  skip 0\n  \033[33m[WARN]\033[0m w\n  \033[31m[FAIL]\033[0m f')" \
-  "$(tinted 'ISSUES=("[WARN] w" "[FAIL] f"); N_FAIL=1; N_WARN=1; print_summary')"
-out=$(env NO_COLOR= TERM=xterm SKELETON_LIB=1 bash -c 'source "$1"; _is_tty() { [[ $1 == 1 ]]; }; color_init; fail x' _ "$SK" 2>&1 >/dev/null </dev/null)
-expect "只有 stdout 是終端機時不上色（2> log 不寫進色碼）" "[FAIL] x" "$out"
-
-echo "[LIB v16] 等待記號：每個讀輸入的行以 ? 開頭（PR-OPS-98）"
-q=$'\033[36m?\033[0m '
-expect "confirm 以青色 ? 開頭" "${q}停止 web 服務？ [y/N] " "$(tinted 'confirm "停止 web 服務？"' 2>&1)"
-contains "ask_value 以青色 ? 開頭" "$(tinted '_is_tty() { return 0; }; color_init; ask_value --flag --dir 要建在哪？ <<<"x"')" "${q}要建在哪？ "
-contains "multiselect 的問句行以青色 ? 開頭" "$(tinted 'multiselect 挑哪些？ a b <<<"q"')" "${q}挑哪些？（例："
-contains "select_one 的問句行以青色 ? 開頭" "$(tinted 'select_one 挑一個？ a b <<<"q"')" "${q}挑一個？（q 取消）"
-contains "逐步模式的停點以青色 ? 開頭" "$(tinted 'STEP_ON=1; step 建立目錄 <<<""')" "${q}[Enter 執行"
-case "$(tinted 'multiselect 挑哪些？ a b <<<"q"')" in *"$q輸入編號"*) verdict ng "輸入編號行不該加 ?" ;; *) verdict ok "輸入編號行不加 ?" ;; esac
+echo "[LIB] 確認提示印出作者寫的字"
 out=$(lib 'confirm "停止？"' </dev/null 2>&1)
-expect "無色時 ? 照樣印" "? 停止？ [y/N] " "$out"
+contains "提示是作者的字加 [y/N]" "$out" "停止？ [y/N] "
 
 echo "[LIB] 一表三用：table_rows、menu_items、run_menu"
 expect "table_rows 恰為 hello、clean（說明行不算列）" "$(printf 'hello
@@ -179,11 +138,9 @@ for a in q ""; do
 done
 lib 'run_menu' </dev/null >/dev/null 2>&1; expect "選單 EOF 取消回 1" 1 $?
 
-echo "[LIB v12] 子命令選單的 0 號列與子命令列同一套欄位，選它印 --help 再回選單"
+echo "[LIB v12] 子命令選單的 0 號列：選它印 --help 再回選單"
 out=$(lib 'run_menu' </dev/null 2>&1)
-# help 補到名稱欄寬、標籤欄留空白，描述與 hello 列對齊
-expect "選單最後一列是 0) help 顯示說明" "  0) help                顯示說明" "$(grep -E '^ +[0-9]+\) ' <<<"$out" | tail -n 1)"
-contains "hello 列的描述在同一欄" "$out" "  1) hello               示範"
+expect "選單最後一列是 0) help" "0) help 顯示說明" "$(grep -E '^ +[0-9]+\) ' <<<"$out" | tail -n 1 | squeeze)"
 out=$(printf '0
 q
 ' | HELLO_DIR="$tmp/menu-zero" lib '_is_tty() { return 0; }; run_menu' 2>&1); rc=$?
@@ -234,8 +191,8 @@ echo "[LIB v13] multiselect --checked：預設勾選只是初始畫面，Enter �
 out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'\n' 2>/dev/null | paste -sd, -)
 expect "預設勾選 1 3 直接 Enter 回 1,3" "1,3" "$out"
 out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'\n' 2>&1 >/dev/null)
-contains "預設勾選的列畫成 [x]" "$out" "  3) [x] c"
-contains "沒預設的列畫成 [ ]" "$out" "  2) [ ] b"
+contains "預設勾選的列畫成 [x]" "$out" "3) [x] c"
+contains "沒預設的列畫成 [ ]" "$out" "2) [ ] b"
 out=$(lib 'multiselect --checked "1 3" 標題 a b c' <<<$'3\n\n' 2>/dev/null | paste -sd, -)
 expect "預設勾選可以切掉" "1" "$out"
 out=$(lib 'multiselect --checked "$1" 標題 a b c' $'2\n3' <<<$'\n' 2>/dev/null | paste -sd, -)
@@ -253,59 +210,16 @@ out=$(lib 'multiselect --checked "1 4" 標題 a b c' <<<$'\n' 2>&1 >/dev/null)
 case "$out" in *"[ ]"*) verdict ng "預設編號越界時不該畫清單" ;; *) verdict ok "預設編號越界時不畫清單" ;; esac
 contains "提示列出 q 取消" "$(lib 'multiselect 標題 a' <<<$'\n' 2>&1 >/dev/null)" "q 取消"
 
-echo "[LIB v4] 清單格式：編號在前、標記在後、編號依項目數補齊寬度"
+echo "[LIB v4] 清單標出每一列有沒有選"
 out=$(lib 'multiselect 標題 a b' <<<$'1\n\n' 2>&1 >/dev/null)
-contains "未選的列是「  1) [ ] a」" "$out" "  1) [ ] a"
-contains "選中的列是「  1) [x] a」" "$out" "  1) [x] a"
-items10=(); for ((i = 1; i <= 10; i++)); do items10+=("項目$i"); done
-out=$(lib "multiselect 標題 ${items10[*]}" <<<$'\n' 2>&1 >/dev/null)
-contains "10 項時 9 號補一格空白" "$out" "   9) [ ] 項目9"
-contains "10 項時 10 號不補" "$out" "  10) [ ] 項目10"
-out=$(lib "multiselect 標題 a b c" <<<$'\n' 2>&1 >/dev/null)
-contains "少於 10 項時編號不補空白" "$out" "  1) [ ] a"
-out=$(menu_rows 'table_rows() { printf "n%s\n" 1 2 3 4 5 6 7 8 9 10; }')
-contains "選單 10 列時 9 號補一格空白" "$out" "   9) n9"
-contains "選單 10 列時 10 號不補" "$out" "  10) n10"
-out=$(menu_rows)
-contains "選單 1 列時編號不補空白" "$out" "  1) hello"
+contains "未選的列標 [ ]" "$out" "1) [ ] a"
+contains "輸入編號後標 [x]" "$out" "1) [x] a"
 
-echo "[LIB] 選單行只答「做什麼、要不要確認」：無旗標、80 欄內；旗標細節留在 --help"
-# disp_width <字串>：顯示寬度近似值 — 多位元組字元算 2 欄（CJK 與全形標點皆為 3 位元組）
-disp_width() {
-  local c b
-  c=$(LC_ALL=C.UTF-8 bash -c 'printf %s "${#1}"' _ "$1")
-  b=$(LC_ALL=C bash -c 'printf %s "${#1}"' _ "$1")
-  echo $((c + (b - c) / 2))
-}
-# check_menu_lines <選單輸出>：每行不含旗標、不超過 80 欄；空輸出算失敗
-check_menu_lines() {
-  # 全形字不放進方括號：C locale 按位元組比對，（ 與 ： 共用前兩個位元組，會互相誤中
-  local line flagged="" wide="" bracket="" starts="" prefix desc re='(^|[[:space:]]|（|\(|、|，|；|：|「|/)--?[A-Za-z]'
-  # 選單行＝「  N) 名稱<空白>」＋標籤欄（[標籤] 或同寬空白）＋描述
-  local row='^( *[0-9]+\) [a-z0-9-]+ +)(\[[^]]*\] )?(.*)$' br='（|\(|\['
-  [ -n "$1" ] || { verdict ng "抓不到選單輸出"; return; }
-  while IFS= read -r line; do
-    [[ "$line" =~ $re ]] && flagged+="[$line]"
-    (($(disp_width "$line") > 80)) && wide+="[$line]"
-    [[ "$line" =~ $row ]] || { bracket+="[無法解析：$line]"; continue; }
-    prefix="${BASH_REMATCH[1]}${BASH_REMATCH[2]}" desc="${BASH_REMATCH[3]}"
-    [[ "$desc" =~ $br ]] && bracket+="[$line]"
-    starts+="$(disp_width "$prefix")"$'\n'
-  done <<<"$1"
-  expect "選單行不含旗標" "" "$flagged"
-  expect "選單行不超過 80 欄" "" "$wide"
-  expect "描述欄不含括號" "" "$bracket"
-  expect "各列描述起始欄位相同" 1 "$(printf '%s' "$starts" | sort -u | awk 'END { print NR }')"
-}
-check_menu_lines "$(menu_rows)"
-# 標籤欄：有任一列有標籤時，其餘列補同寬空白；全表都沒有就不留欄（SELF 指向測試用的表）
+echo "[LIB] 選單印出子命令的標籤；旗標細節留在 --help"
+# SELF 指向測試用的表
 printf '#/   alpha   甲\n#/   beta    [停機 提權] 乙\n' >"$tmp/table-mark"
-printf '#/   alpha   甲\n' >"$tmp/table-plain"
-out=$(menu_rows 'SELF=$1' "$tmp/table-mark")
-contains "有標籤的列印出標籤" "$out" "  2) beta       [停機 提權] 乙"
-contains "其餘列補同寬空白" "$out" "  1) alpha                  甲"
-check_menu_lines "$out"
-expect "全表沒有標籤時不留欄" "  1) alpha      甲" "$(menu_rows 'SELF=$1' "$tmp/table-plain")"
+out=$(menu_rows 'SELF=$1' "$tmp/table-mark" | squeeze)
+contains "有標籤的列印出標籤" "$out" "2) beta [停機 提權] 乙"
 case "$(menu_rows)" in *"[需確認]"*) verdict ng "骨架不該再出現 [需確認]" ;; *) verdict ok "骨架選單沒有 [需確認]" ;; esac
 out=$(bash "$SK" --help </dev/null 2>/dev/null)
 contains "--help 仍說明 --pick" "$out" "--pick"
@@ -444,9 +358,8 @@ so $'1 2\n\n'; expect "一次給兩個編號不算選定" "" "$SO_OUT"
 contains "一次給兩個編號時說明" "$SO_ERR" "無效的選項：1 2"
 so $'x\n\n'; contains "看不懂的輸入說明" "$SO_ERR" "無效的選項：x"
 so $'\n'; contains "標題行帶取消說明" "$SO_ERR" "標題（q 取消）"
-contains "清單列沒有勾選框" "$SO_ERR" "  1) 項目1"
+contains "清單列沒有勾選框" "$SO_ERR" "1) 項目1"
 contains "輸入行是「輸入編號：」" "$SO_ERR" "輸入編號："
-so $'\n' 10; contains "10 項時 9 號補一格空白" "$SO_ERR" "   9) 項目9"
 
 echo "[LIB v12] select_one --help-with：最後一項畫成 0 號列，0 印說明、重畫清單，永遠不回傳 0"
 # soh <輸入> [項目數]：同 so，但開說明參數、多帶一項「說明列」；說明函式 hh 只印一行標記
@@ -460,10 +373,9 @@ soh() {
 soh $'0\n2\n'; expect "輸入 0 之後再選 2，stdout 只有 2" "2" "$SO_OUT"
 contains "輸入 0 印出說明" "$SO_ERR" "HELP-MARK"
 expect "印完說明重畫標題" 2 "$(grep -c '標題（q 取消）' <<<"$SO_ERR" | tr -d ' ')"
-soh $'\n'; contains "最後一項畫成 0 號列" "$(tail -n 2 <<<"$SO_ERR" | head -n 1)" "  0) 說明列"
+soh $'\n'; contains "最後一項畫成 0 號列" "$(tail -n 2 <<<"$SO_ERR" | head -n 1)" "0) 說明列"
 expect "說明列只畫一次、不佔編號" "1:0" "$(grep -c '說明列' <<<"$SO_ERR"):$(grep -c '4)' <<<"$SO_ERR")"
 soh $'4\n\n'; contains "說明列不佔編號，4 是無效的選項" "$SO_ERR" "無效的選項：4"
-soh $'\n' 10; contains "10 項時 0 號補一格空白" "$SO_ERR" "   0) 說明列"
 for a in 00 " 0 "; do
   soh "$a"$'\n\n'; contains "輸入「$a」也算 0" "$SO_ERR" "HELP-MARK"
 done
@@ -485,10 +397,6 @@ po alpha,gamma; contains "兩個名稱時說明只能選一個" "$PO_ERR" "--tar
 po delta; expect "不認得的名稱回 2" 2 "$PO_RC"
 po delta; contains "不認得的名稱列出可用的名稱" "$PO_ERR" "alpha,beta,gamma"
 po ''; expect "空值回 2" 2 "$PO_RC"
-
-echo "[結構 v6] ops-lib 以外不自己讀編號"
-outside=$(awk '/^# ---- BEGIN ops-lib/{f=1} !f{print} /^# ---- END ops-lib ----$/{f=0}' "$SK")
-expect "ops-lib 區段外沒有自製的編號提示" "" "$(grep -nE 'printf .*編號|^[[:space:]]*(IFS=[^ ]* )?read ' <<<"$outside")"
 
 echo "[LIB v8] 逐步模式：step 在停點前印標題與說明，讀 stdin、寫 stderr"
 tty0='_is_tty() { return 0; }'
@@ -622,18 +530,9 @@ expect "clean 在 --help 的標籤是 [刪資料]" "[刪資料]" "$help_clean"
 expect "clean 在選單的標籤與 --help 一字不差" "$help_clean" "$menu_clean"
 expect "hello 在 --help 沒有標籤" "" "$(sed -n 's/^  hello  *\(\[[^]]*\]\).*$/\1/p' <<<"$help_out")"
 expect "hello 在選單沒有標籤" "" "$(menu_rows | sed -n 's/^ *[0-9]*) hello  *\(\[[^]]*\]\).*$/\1/p')"
-# 描述起始欄位：--help 的兩列也要對齊
-hw=$(disp_width "$(sed -nE 's/^(  hello +).*$/\1/p' <<<"$help_out")")
-cw=$(disp_width "$(sed -nE 's/^(  clean +(\[[^]]*\] )?).*$/\1/p' <<<"$help_out")")
-expect "--help 兩列描述起始欄位相同" "$cw" "$hw"
 printf '#/   a   [慢 rebuild 停服務] x\n#/   b   y\n' >"$tmp/table-order"
 out=$(menu_rows 'SELF=$1' "$tmp/table-order")
 contains "PR-OPS-70：標籤照宣告順序原樣印出" "$out" "[慢 rebuild 停服務] x"
-check_menu_lines "$out"
-printf '#/   alpha   甲\n#/   beta    [db 停機] 乙\n' >"$tmp/table-ascii"
-out=$(menu_rows 'SELF=$1' "$tmp/table-ascii")
-contains "中英混排的標籤欄：其餘列補到同寬" "$out" "  1) alpha$(printf '%16s' '')甲"
-check_menu_lines "$out"
 
 echo "[LIB] PR-OPS-81：任何詞都是合法標籤"
 printf '#/   a   [危險 實驗性] x\n' >"$tmp/table-free"
@@ -814,7 +713,6 @@ out=$(PATH="$tmp/bin:$PATH" SUDO_USER='' SUDO_RC=1 lib "SELF=\$1; f=\$2; cmd_bot
 case "$out" in *"[y/N]"*) verdict ng "提權失敗時不該先問確認" ;; *) verdict ok "提權先於確認，不提問" ;; esac
 HELLO_DIR="$tmp/el-hello" SUDO_USER='' lib '_is_root() { return 1; }; run_command hello --pick alpha --dry-run' >/dev/null 2>&1 </dev/null
 expect "非 root：hello --dry-run 照舊 0" 0 $?
-expect "預設 _is_root 讀 EUID" "1" "$(grep -c '^_is_root() { ((EUID == 0)); }$' "$SK")"
 
 echo "[LIB v14] PR-OPS-84：as_root 只把那一行交給 sudo"
 printf '#/   probe   [覆寫 提權] x\n' >"$tmp/table-ar"
@@ -838,62 +736,11 @@ expect "真正的 root：不呼叫 sudo" "" "$(log)"
 [ -e "$tmp/flag" ] && verdict ok "真正的 root：as_root 直接執行" || verdict ng "真正的 root：as_root 沒執行"
 contains "真正的 root：印出的指令不帶 sudo" "$out" "+ touch $tmp/flag"
 
-echo "[結構 v14] ops-lib 區段與 manage.sh 逐字相同；標籤不再驅動行為"
+echo "[結構 v14] ops-lib 區段與 manage.sh 逐字相同"
 blk() { sed -n '/^# ---- BEGIN ops-lib/,/^# ---- END ops-lib/p' "$1"; }
+# 先確認抓得到區段：標記不見時兩邊都是空字串，會誤判相同
+[ -n "$(blk "$SK")" ] && verdict ok "骨架有 ops-lib 區段" || verdict ng "骨架找不到 ops-lib 標記"
 expect "manage.sh 區段等於骨架" "$(blk "$SK")" "$(blk "$PWD/scripts/manage.sh")"
-for f in "$SK" "$PWD/scripts/manage.sh"; do
-  expect "${f##*/} 沒有詞彙表與標籤閘" "" "$(grep -nE 'confirm_tags|TAG_VOCAB|TAG_CONSEQ|TAGS_CONFIRMED|has_tag' "$f")"
-done
-
-echo "[文件] 版號與維運說明"
-! grep -q 'nameref\|local -n\|declare -n' "$SK" && verdict ok "骨架未用 nameref（bash 4.3 說明為條件式）" || verdict ng "骨架用了 nameref，需確認 bash 4.3 說明"
-SM="$(dirname "$SK")/SKILL.md"
-contains "SKILL.md 標明 v16" "$(cat "$SM")" "ops-lib v16"
-# 共用規則只在 SKILL.md 寫一次（PR-OPS-14）：斷言只查 SKILL.md，寫到別的檔不算數
-sm=$(cat "$SM")
-psm=$(cat "$(dirname "$SK")/POWERSHELL.md")
-# 同步副本要連區段外的分派器一起換（PR-OPS-102）；只換區段，腳本會呼叫到舊形或不存在的函式
-contains "SKILL.md：同步副本連分派器一起換" "$sm" "Syncing a copy"
-contains "SKILL.md：bash 分派器到 as_root 為止" "$sm" 'through `as_root`'
-contains "SKILL.md：PowerShell 分派器到 Invoke-OpsMenu 為止" "$sm" 'through `Invoke-OpsMenu`'
-expect "技能文件不寫逐版遷移紀錄（PR-OPS-102）" "" "$(grep -l 'Syncing to v' "$(dirname "$SK")"/*.md 2>/dev/null || true)"
-contains "SKILL.md：每個步驟都必須可重跑" "$sm" "Every step must be rerunnable"
-contains "SKILL.md：提問先講原因再問" "$sm" "Reason first, then the ask"
-contains "SKILL.md：提問範例表" "$sm" "以上 3 個目錄是上次匯出的暫存，刪了無法復原。刪除？[y/N]"
-contains "SKILL.md：在用到答案的步驟裡問" "$sm" "Put the prompt inside the step that consumes it"
-contains "SKILL.md：自由值走 ask_value" "$sm" "every free value through \`ask_value\`"
-contains "SKILL.md：ask_value 不可問機密" "$sm" "a secret never goes through \`ask_value\`"
-contains "SKILL.md：顏色只有三種意思（PR-OPS-100）" "$sm" "Colour carries three meanings and nothing else"
-contains "SKILL.md：用一般色不用亮色" "$sm" "Use the normal colours, never the bright ones"
-contains "SKILL.md：顏色看 stderr" "$sm" "Colour turns off when stderr is not a terminal"
-contains "SKILL.md：每行最多兩個標籤（PR-OPS-47）" "$sm" "at most two per row"
-contains "SKILL.md：拆不開時提權最先讓位（PR-OPS-47）" "$sm" "\`提權\` yields first"
-contains "POWERSHELL.md：亮色是刻意與 bash 不同" "$psm" 'Do not "fix" one side to match the other'
-contains "SKILL.md：耗時步驟先查狀態再 skip" "$sm" "calls \`skip\` when the work is already done"
-contains "SKILL.md：說明 1–3 行" "$sm" "1–3 lines"
-contains "SKILL.md：說明回答改什麼" "$sm" "what it changes"
-contains "SKILL.md：說明回答重跑會怎樣" "$sm" "what a rerun does"
-contains "SKILL.md：說明回答停在這裡的狀態" "$sm" "what state the system is in"
-contains "SKILL.md：resume_arg 用法" "$sm" "resume_arg --pick alpha,gamma"
-contains "SKILL.md：不自動加 -y" "$sm" "never with \`-y\` added"
-contains "維護規則：兩個版號即有一支沒同步" "$sm" "two different version numbers"
-contains "陷阱：read 讀到輸入結尾" "$sm" "read -r x ||"
-contains "SKILL.md：提權逐行經 as_root" "$sm" 'goes through `as_root "$dry" <command>...`'
-contains "SKILL.md：以 sudo 跑整支一律拒絕" "$sm" 'root with `SUDO_USER` set) exits `2` for every subcommand'
-contains "SKILL.md：預設勾選只是起始畫面" "$sm" 'Checked rows are only the starting screen'
-contains "SKILL.md：提權由子命令第一行呼叫" "$sm" 'calls `require_elevation` as its first line'
-contains "POWERSHELL.md：--checked 對應 -Checked" "$psm" '`Select-OpsMulti`, `-Checked`'
-contains "POWERSHELL.md：整個行程為管理員是刻意的" "$psm" 'This whole-process check is deliberate where bash elevates per command'
-contains "陷阱：grep -q 與 pipefail" "$sm" "SIGPIPE"
-contains "陷阱：-u 下的空陣列" "$sm" '${arr[@]}'
-contains "陷阱：local x=\$(cmd)" "$sm" 'local x=$(cmd)'
-contains "bash 4.3 條目" "$sm" "bash 4.3"
-contains "陷阱：空白拼接的成員檢查" "$sm" 'case " $list " in *" $x "*'
-contains "挑選旗標收名稱、走 pick_by_name" "$sm" "pick_by_name"
-contains "單選走 select_one" "$sm" "select_one"
-contains "單選的無人值守走 pick_one_by_name" "$sm" "pick_one_by_name"
-contains "ops-lib 放法：離不開 repo 才可 source 共用檔" "$sm" "scripts/lib/ops-lib.sh"
-contains "驗證：shellcheck 未安裝時的 uvx 備援" "$sm" "uvx --from shellcheck-py shellcheck"
 
 echo
 if [ $fail -eq 0 ]; then echo "ops-script 骨架測試全部通過。"; else echo "ops-script 骨架測試未通過。"; fi

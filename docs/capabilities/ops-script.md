@@ -20,7 +20,7 @@ PR-OPS-13 — 正常做完（沒有 fail，也沒有按 q）時，不印繼續�
 PR-OPS-14 — `SKILL.md` 寫明以下規則一次，bash 與 PowerShell 共用（`POWERSHELL.md` 指向它，函式對照表列出 `skip` 對應 `Write-OpsSkip`、`resume_arg` 對應 `Add-OpsResumeArg`）：每個步驟都必須可重跑；耗時或不可重做的步驟要先查系統狀態，已完成就呼叫 `skip`；步驟說明選填，寫 1–3 行，內容回答「改什麼、重跑會怎樣、停在這裡系統是什麼狀態」。
 PR-OPS-15 — 骨架的 `hello` 示範至少有一個步驟帶說明行，並能以 `--step` 跑完。
 PR-OPS-16 — retired：由 PR-OPS-44 取代
-PR-OPS-17 — PR-OPS-01～13、18～20 在 `tests/` 下的骨架測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-17 — retired：由 PR-OPS-104、PR-OPS-105 取代
 PR-OPS-18 — 從選單進入逐步模式（唯一參數是 `--step`／`-Step`）並選定子命令時，開跑前印的等價指令帶 `--step`（PowerShell `-Step`）。
 PR-OPS-19 — 繼續指令與選單等價指令同一種寫法：bash `→ <腳本名> <子命令> <參數...>`，PowerShell `-> <腳本名> <子命令> <參數...>`，腳本名與等價指令相同。
 PR-OPS-20 — `hello` 互動挑選目錄後，以 `resume_arg`／`Add-OpsResumeArg` 補登 `--pick <名稱,...>`（PowerShell `-Pick <名稱,...>`），所以它的繼續指令重跑時不再進多選器。
@@ -48,14 +48,14 @@ PR-OPS-41 — retired：由 PR-OPS-79 取代
 PR-OPS-42 — retired：由 PR-OPS-102 取代
 PR-OPS-43 — 骨架、`manage.*` 與 `GLOSSARY.md` 不再出現 `[需確認]` 標記與〈需確認〉詞條；〈逐步模式〉不取代子命令改動系統前的確認。
 PR-OPS-44 — 骨架、`scripts/manage.sh`、`scripts/manage.ps1` 的 ops-lib 區段版號一致（`grep -rn "BEGIN ops-lib"` 列出的版號都相同），且與骨架逐字相同。
-PR-OPS-45 — PR-OPS-21、23、24、32、35、36、38、40、44、47、57、58、61、66～68、70、72、73、75～77、81～85、87～94、96～99、101 在 `tests/` 下的骨架測試或 `manage.*` 測試有對應斷言，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 補跑；`bash scripts/check.sh` 通過。
+PR-OPS-45 — retired：由 PR-OPS-104、PR-OPS-105 取代
 PR-OPS-46 — retired：由 PR-OPS-81 取代
 PR-OPS-47 — `SKILL.md` 寫明每行最多兩個標籤，超過就拆子命令；拆不開時留誤選代價最高的兩個，`提權` 最先讓位；程式不檢查標籤數。
 PR-OPS-48 — PowerShell 骨架測試是 `tests/scripts/test-ops-script-skeleton.ps1`，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行。
 PR-OPS-49 — 沒設 `SKELETON_TEST_SHELL` 時一次執行驗證兩個版本：受測的 `skeleton.ps1` 分別在 `powershell.exe`（5.1）與 `pwsh`（7）的子行程中跑過每一組 CLI 與 LIB 斷言，輸出點名正在驗證哪個版本。`SKELETON_TEST_SHELL` 設為 `powershell.exe` 或 `pwsh` 時只驗那一個版本；設為其他值時不跑任何斷言，點名該值並以結束碼 1 結束。
 PR-OPS-50 — 找不到要驗的版本（`powershell.exe` 或 `pwsh`）時，輸出點名沒驗證的版本，並以結束碼 1 結束。
 PR-OPS-51 — 在非 Windows 系統上執行時，不跑任何斷言，以結束碼 2 結束，訊息說明這支測試只在 Windows 跑。
-PR-OPS-52 — PowerShell 骨架測試涵蓋 PR-OPS-01～13、15、18～21、23、32、35、36、38、44、57、58、66～68、70、72、73、75、77、81、85、87～94、96～99、101，以及 PR-OPS-14、95 在 `SKILL.md`／`POWERSHELL.md` 的措辭、STATIC 與 DOC 兩組檢查。
+PR-OPS-52 — retired：由 PR-OPS-104、PR-OPS-105 取代
 PR-OPS-53 — 拿掉 `skeleton.ps1` 的提權檢查後，PowerShell 骨架測試在兩個版本都失敗；放回後全部通過（紅燈確認）。
 PR-OPS-54 — `.github/workflows/windows.yml` 只放 Windows job，以 `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1` 執行 PowerShell 骨架測試，兩個版本各自跑（job 拆分見該檔的 matrix）；整個檔不出現 `shell: bash`，也沒有以 `bash` 開頭的 `run:`（單行或 `run: |` 區塊的第一行）。推上 `main` 一律跑；PR 只在改到該檔 `on.pull_request.paths` 列出的路徑時跑。
 PR-OPS-55 — retired：`windows.yml` 的內容不再由機器檢查。
@@ -107,14 +107,21 @@ PR-OPS-99 — bash 依 stderr 決定上色：stderr 不是終端機、`NO_COLOR`
 PR-OPS-100 — `SKILL.md` 寫明顏色只表達三種意思（結果的紅黃綠、等待輸入的 `?`、段落的粗體），其餘輸出不上色、用一般色不用亮色、上色看 stderr；`POWERSHELL.md` 寫明 PowerShell 用亮色是刻意與 bash 不同與理由。
 PR-OPS-101 — `confirm_change`／`Confirm-OpsChange` 在終端機上只印 `? `、作者給的提示與 `[y/N]`，不從標籤組字；預設 No，只有 y／yes（不分大小寫）通過，讀到輸入結束視同 No。
 PR-OPS-102 — `SKILL.md` 寫明同步副本時連區段外的分派器一起換：從 `END ops-lib` 到 `as_root`（PowerShell 到 `Invoke-OpsMenu`），保留該副本自己的子命令表，換完跑該腳本的測試。技能文件不寫逐版遷移紀錄（不出現 `Syncing to v`）。
-PR-OPS-103 — `SKILL.md` 不超過 150 行；不計 `\r`，`SKILL.md` 不超過 12000 位元組、`POWERSHELL.md` 不超過 7000 位元組；兩種語言共用的規則只在 `SKILL.md` 寫一次，`POWERSHELL.md` 只寫 PowerShell 不同之處與函式對照表。
+PR-OPS-103 — retired：由 PR-OPS-106 取代
+PR-OPS-104 — 骨架測試不斷言三類內容：技能文件的字句、骨架原始碼的字串、版面與顏色。例外是 BOM、語法檢查、ops-lib 逐字相同，以及每個子命令的標籤集合。
+PR-OPS-105 — 骨架的結束碼、副作用、回傳值與訊息片段，凡現有斷言都保留，bash 由 `tests/test-tooling.sh` 接上，PowerShell 由 Windows CI 跑。只靠 PR-OPS-104 所列內容驗證的承諾改靠 review，並列在能力文件的〈驗證〉。
+PR-OPS-106 — ops-script 的 `SKILL.md` 不超過 150 行；兩種語言共用的規則只在 `SKILL.md` 寫一次，`POWERSHELL.md` 只寫 PowerShell 不同之處與函式對照表。靠 review，沒有位元組上限。
 
 ## 驗證
 
-- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、23、24、32、35、38、44、57、58、61、66～68、70、72、73、75、76、81～85、87～94、96～99、101，以及 PR-OPS-14、86、95、100、102 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
-- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49、52）：PowerShell 的 PR-OPS-01～13、15、18～20，PR-OPS-21、23、32、35、36、38、44、57、58、66～68、70、72、73、75、77、81、85、87～94、96～99、101，以及 PR-OPS-14、95 在 `SKILL.md`／`POWERSHELL.md` 的措辭；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
+- `bash tests/scripts/test-ops-script-skeleton.sh`（CI 由 `tests/test-tooling.sh` [27] 跑）：bash 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、24、32、35、38、44、57、58、61、66～68、70、72、73、75、76、81～85、87～94、96、101；終端機分支靠 LIB 接縫覆寫 `_is_tty` 模擬，沒有真的 pty，身分分支覆寫 `_is_root` 並設定 `SUDO_USER`，`sudo` 由放在 PATH 前面的假程式記下參數。真實的 sudo（密碼快取、PAM）與檔案所有權沒有自動斷言。PR-OPS-24、61、76、82～84 只在 bash。
+- `pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1`（只由 Windows CI 跑，5.1 與 7 各一個平行 job；PR-OPS-48、49）：PowerShell 的 PR-OPS-01～09、11～13、15、18～20，PR-OPS-21、32、35、38、57、58、66～68、70、72、73、75、77、81、85、87～94、96、101；終端機分支靠覆寫 `Test-OpsTty` 模擬，身分分支覆寫 `Test-OpsAdmin`。PR-OPS-77 只在 PowerShell。
 - `tests/scripts/test-manage.sh`、`test-manage.ps1`：PR-INSTALL-08（`uninstall` 不確認）、PR-OPS-40、57（`manage.*` 的選單），PR-OPS-61 在 `manage.sh` 的拒絕，以及 PR-OPS-44 的 `manage.*` 逐字同步。
-- `bash scripts/check.sh`：PR-OPS-17 的整體不變量；[40] 守 PR-OPS-103（文件行數與位元組上限）；PR-OPS-54（`windows.yml` 的內容與路徑過濾）沒有自動斷言。
+- 靠 review，沒有自動斷言（PR-OPS-104）：
+  - 版面與顏色：PR-OPS-23、97～99，以及 PR-OPS-57、70 的欄寬與對齊、PR-OPS-101 的 `? ` 前綴。
+  - 骨架原始碼的寫法：PR-OPS-10、36。
+  - 技能文件的內容：PR-OPS-14、86、95、100、102、106。
+  - `windows.yml` 的內容與路徑過濾：PR-OPS-54。
 - PR-OPS-49 的版本選擇與 PR-OPS-50、51 靠 `SKELETON_TEST_SHELL` 與測試專用環境變數 `SKELETON_TEST_HIDE`、`SKELETON_TEST_FAKE_OS` 手動走過對應分支；PR-OPS-53 是紅燈確認（暫時拿掉提權檢查跑一次）。三者都沒有自動斷言。
 - PR-OPS-43、47、56、59、71、79 是文件規則，靠審查與 grep 驗證，沒有自動斷言；PR-OPS-43 另有骨架測試與 `manage.*` 測試的反向斷言（不該再出現 `[需確認]`）。
 - PR-OPS-07、08 由 `tests/scripts/test-ops-script-skeleton.sh`、`.ps1` 驗證，骨架本身帶 `-y`（PowerShell `-Yes`）：`--step` 與 `--dry-run` 並用，bash 在 CLI 層跑過（`[CLI v8]` 區塊），PowerShell 的 `-Step` 與 `-WhatIf` 並用以 LIB 片段驗證（`[LIB v8] 停點與確認、-WhatIf 互相獨立`）；Enter 停點和確認互相獨立，兩個版本都以 LIB 片段驗證（bash 的 `[LIB v8] 兩道閘門分開`、PowerShell 同一個 `[LIB v8]` 區塊），其中帶 `-y` 時 Enter 停點仍會停只有 bash 有斷言。

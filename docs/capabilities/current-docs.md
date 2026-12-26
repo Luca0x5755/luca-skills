@@ -18,7 +18,7 @@ PR-DOCS-10 — retired：由 PR-DOCS-14 取代。
 PR-DOCS-11 — retired：分類不由 CI 檢查強制。
 PR-DOCS-12 — retired：本 repo 不安裝現行文件的 CI 檢查。
 PR-DOCS-13 — `bash scripts/check.sh` 通過。
-PR-DOCS-14 — retired：由 PR-DOCS-31、PR-CHECK-03 取代。
+PR-DOCS-14 — retired：由 PR-DOCS-31 取代；行數上限不再由機器檢查。
 PR-DOCS-15 — `/grill-with-docs` 在訪談結束時，只把「現在的程式已經讓定義成立」的詞寫進 `GLOSSARY.md`。定義要等實作才成立的詞，包括新詞，以及已經存在但要改意思的詞，都不寫進 GLOSSARY，改由規格的 `## Terms` 承接。
 PR-DOCS-16 — `/grill-with-docs` 結束時，如果還有未成立的詞，或沒過 ADR 門檻的決定，下一步一律報 `/to-spec`，不報 `/implement`。
 PR-DOCS-17 — `/to-spec` 的規格格式有一個可省略的 `## Terms` 小節，每條寫成 GLOSSARY 詞條的格式（詞、定義、`_Avoid_`）。沒有未成立的詞時省略。

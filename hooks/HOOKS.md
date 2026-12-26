@@ -2,7 +2,7 @@
 
 本 repo 掛載的每一條 hook：它掛在哪個事件、擋什麼、為什麼。
 
-三方對齊由 `scripts/check.sh` [10] 強制。每支腳本另在 `tests/hooks/` 有同名 `test-*.sh` 測試，由 `tests/test-tooling.sh` [8] 在 CI 跑；改了 hook 就手動跑一次。
+三方對齊（見 `CLAUDE.md` §Hooks）靠 review。每支腳本另在 `tests/hooks/` 有同名 `test-*.sh` 測試，由 `tests/test-tooling.sh` [8] 在 CI 跑；改了 hook 就手動跑一次。
 
 ## guard-git.sh
 

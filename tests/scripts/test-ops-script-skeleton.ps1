@@ -1,6 +1,6 @@
 ﻿# ops-script PowerShell 骨架的回歸規格（只在 Windows 跑）。
 # 執行：pwsh -NoProfile -File tests/scripts/test-ops-script-skeleton.ps1
-# 三個接縫：STATIC（檔案本身的 byte／標記／解析／metadata）、CLI（skeleton.ps1 的結束碼／輸出／副作用）、
+# 三個接縫：STATIC（BOM、語法解析、載入後的參數與說明）、CLI（skeleton.ps1 的結束碼／輸出／副作用）、
 # LIB（SKELETON_LIB=1 dot-source 後呼叫共用函式）。
 # Windows PowerShell 5.1（powershell.exe）與 PowerShell 7（pwsh）各以子行程跑一遍（SKELETON_TEST_SHELL 可只選一個）；缺要驗的版本就點名並以結束碼 1 結束。
 # 結束碼：0 全過、1 有斷言失敗或缺版本、2 不是 Windows（不跑任何斷言）。
@@ -120,8 +120,8 @@ function Invoke-SkeletonCommand {
 }
 
 # 覆寫 Write-Host：畫面以 UTF-8 追加進 $env:HF，中文不經管線
-# 有 -ForegroundColor 時把那段記成 <色名>文字</>，測試才看得到哪段拿到哪個顏色。
-$script:HostOverride = 'function Write-Host { param($Object, [switch]$NoNewline, $ForegroundColor) $o = if ($ForegroundColor) { "<$ForegroundColor>$Object</>" } else { "$Object" }; $t = if ($NoNewline) { $o } else { "$o`n" }; [IO.File]::AppendAllText($env:HF, $t, [Text.UTF8Encoding]::new($false)) }; '
+# 收 -ForegroundColor 但不記錄：斷言不看顏色
+$script:HostOverride = 'function Write-Host { param($Object, [switch]$NoNewline, $ForegroundColor) $t = if ($NoNewline) { "$Object" } else { "$Object`n" }; [IO.File]::AppendAllText($env:HF, $t, [Text.UTF8Encoding]::new($false)) }; '
 
 function Invoke-SkeletonLib {
   param([string]$Shell, [string]$Snippet, [string]$StdIn = '', [hashtable]$Env = @{}, [switch]$HostFile, [string]$Cwd = '')
@@ -171,13 +171,6 @@ function Find-Shell {
 }
 
 # ---------- 小工具 ----------
-# 回傳第一個符合行的行號（1 起算），沒有就 0
-function Find-LineNumber {
-  param([string[]]$Lines, [string]$Pattern)
-  for ($i = 0; $i -lt $Lines.Count; $i++) { if ($Lines[$i] -match $Pattern) { return $i + 1 } }
-  0
-}
-
 function New-TestPath {
   param([string]$Name)
   Join-Path $script:Tmp $Name
@@ -193,70 +186,7 @@ function Test-StaticFile {
   Write-Verdict -Ok $true -Name 'skeleton.ps1 存在'
   $bytes = [IO.File]::ReadAllBytes($script:Sk)
   Assert-Equal '前 3 byte 為 EF BB BF' 'efbbbf' (($bytes[0..2] | ForEach-Object { $_.ToString('x2') }) -join '')
-  $sk = [IO.File]::ReadAllText($script:Sk, [System.Text.Encoding]::UTF8)
-  $lines = [IO.File]::ReadAllLines($script:Sk, [System.Text.Encoding]::UTF8)
-  $b = Find-LineNumber $lines '^# ---- BEGIN ops-lib v16 ----'
-  $e = Find-LineNumber $lines '^# ---- END ops-lib ----'
-  Write-Verdict -Ok ($b -gt 0 -and $e -gt 0 -and $b -lt $e) -Name 'BEGIN v16 在 END 之前' -FailName 'ops-lib 標記缺漏或順序錯'
-  $fns = 'Test-OpsTty Test-OpsColor Stop-OpsScript Confirm-Ops Confirm-OpsChange Assert-OpsTty Write-OpsStep',
-    'Write-OpsPass Write-OpsFail Write-OpsWarn Write-OpsSkip Write-OpsSummary Complete-OpsRun',
-    'Select-OpsMulti Resolve-OpsPick Select-OpsOne Resolve-OpsPickOne Invoke-OpsRun',
-    'Set-OpsRunCommand Add-OpsResumeArg Write-OpsResume' -join ' ' -split ' '
-  foreach ($fn in $fns) {
-    $l = Find-LineNumber $lines ('^function ' + [regex]::Escape($fn) + ' ')
-    Write-Verdict -Ok ($l -gt 0 -and $b -gt 0 -and $e -gt 0 -and $l -gt $b -and $l -lt $e) `
-      -Name "$fn 定義在標記之間" -FailName "$fn 沒定義在 ops-lib 標記之間"
-  }
-  $libtxt = if ($b -gt 0 -and $e -ge $b) { $lines[($b - 1)..($e - 1)] -join "`n" } else { '' }
-  # 逐步模式的停點由 ops-lib 自寫：區段內不得出現 Set-PSDebug、Read-Host、-Confirm（Invoke-OpsRun 的 ShouldProcess 屬 -WhatIf）
-  foreach ($w in 'Set-PSDebug', 'Read-Host', '-Confirm') {
-    Assert-NotContains "ops-lib 區段沒有 $w" $libtxt $w "ops-lib 區段不得出現 $w"
-  }
-  # 標籤屬各腳本自己的子命令表：逐字複製的區段內不得出現任何常見標籤詞
-  foreach ($w in '停機', '重啟', '覆寫', '刪資料', '斷線', '計費', '對外', '提權', '連網', '跨機') {
-    Assert-NotContains "ops-lib 區段沒有標籤詞 $w" $libtxt $w "ops-lib 區段不得出現標籤詞 $w"
-  }
-  Assert-Contains 'ErrorActionPreference 設為 Stop' $sk '$ErrorActionPreference = ''Stop'''
-  Assert-Contains '外部程式檢查 LASTEXITCODE' $sk 'LASTEXITCODE'
-  Assert-Contains 'CmdletBinding 帶 SupportsShouldProcess' $sk '[CmdletBinding(SupportsShouldProcess)]'
-  Assert-Contains '用 IsInputRedirected 偵測無終端機' $sk '[Console]::IsInputRedirected'
-  Assert-NotContains '未用 Read-Host' $sk 'Read-Host' '不得用 Read-Host'
   $true
-}
-
-function Test-Doc {
-  Write-Host '[DOC] 規則寫進文件'
-  $skillMd = [IO.File]::ReadAllText((Join-Path $script:Dir 'SKILL.md'), [System.Text.Encoding]::UTF8)
-  $doc = (Get-ChildItem -LiteralPath $script:Dir -Filter '*.md' | ForEach-Object {
-      [IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
-    }) -join "`n"
-  Assert-Contains 'BOM 必要' $doc 'BOM'
-  Assert-Contains '同時支援 5.1 與 7' $doc '5.1'
-  Assert-Contains '確認自寫、預設 No' $doc '[y/N]'
-  Assert-Contains '-WhatIf 走 SupportsShouldProcess' $doc 'SupportsShouldProcess'
-  Assert-Contains 'Write-Host 允許與抑制理由' $doc 'SuppressMessage'
-  Assert-Contains 'PSScriptAnalyzer' $doc 'PSAvoidUsingWriteHost'
-  Assert-Contains 'LASTEXITCODE 檢查' $doc 'LASTEXITCODE'
-  Assert-Contains 'IsInputRedirected' $doc 'IsInputRedirected'
-  Assert-Contains '預設 No 的理由' $doc 'default No'
-  Assert-Contains '內建確認按 Enter 即執行' $doc 'Enter'
-  Assert-Contains '同時支援 PowerShell 7' $doc 'PowerShell 7'
-  Assert-Contains 'SKILL.md 指向 POWERSHELL.md' $skillMd '(POWERSHELL.md)'
-  Assert-Contains '單選走 Select-OpsOne' $doc 'Select-OpsOne'
-  Assert-Contains '單選的無人值守走 Resolve-OpsPickOne' $doc 'Resolve-OpsPickOne'
-  # 繼續指令與提問（PR-OPS-14、95）：共用規則只在 SKILL.md 寫一次，POWERSHELL.md 指過去並以函式對照表翻譯
-  $psdocPath = Join-Path $script:Dir 'POWERSHELL.md'
-  $psdoc = [IO.File]::ReadAllText($psdocPath, [System.Text.Encoding]::UTF8)
-  Assert-Contains 'POWERSHELL.md 指向 SKILL.md' $psdoc '(SKILL.md)'
-  Assert-Contains 'SKILL.md：每個步驟都必須可重跑' $skillMd 'Every step must be rerunnable'
-  Assert-Contains 'SKILL.md：步驟說明 1–3 行' $skillMd '1–3 lines'
-  Assert-Contains 'SKILL.md：已完成就 skip' $skillMd 'calls `skip` when the work is already done'
-  Assert-Contains 'SKILL.md：提問先講原因' $skillMd 'Reason first, then the ask'
-  Assert-Contains 'POWERSHELL.md：寫明 Add-OpsResumeArg' $psdoc 'Add-OpsResumeArg'
-  Assert-Contains 'POWERSHELL.md：對照表 skip 對應 Write-OpsSkip' $psdoc '`Write-OpsSkip`'
-  Assert-Contains 'POWERSHELL.md：自由值走 Read-OpsValue' $psdoc 'Read-OpsValue'
-  Assert-Contains 'POWERSHELL.md：檢查區塊收 $args[0]' $psdoc '`$args[0]`'
-  # 行數與位元組上限是靜態不變量，住 scripts/check.sh [40]
 }
 
 # ---------- 每個版本各跑一遍的組 ----------
@@ -434,45 +364,12 @@ function Test-LibCore {
   $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Confirm-Ops "go" | Out-Null' -StdIn "n`n"
   Assert-Contains '提示含 [y/N]' $r.Output '[y/N]'
 
-  Write-Host '[LIB] Assert-OpsTty 與 Test-OpsColor'
+  Write-Host '[LIB] Assert-OpsTty'
   Assert-Equal 'stdin 非終端機回 2' 2 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Assert-OpsTty').ExitCode
-  $col = {
-    param($NoColor, $Term, $Tty)
-    $sn = 'function Test-OpsTty { @TTY@ }; "color=$(Test-OpsColor)"'.Replace('@TTY@', $Tty)
-    (Invoke-SkeletonLib -Shell $Shell -Snippet $sn -Env @{ NO_COLOR = $NoColor; TERM = $Term }).Output
-  }
-  Assert-Equal '條件全成立時開色' 'color=True' (& $col '' 'xterm' '$true')
-  Assert-Equal 'NO_COLOR 非空關閉' 'color=False' (& $col '1' 'xterm' '$true')
-  Assert-Equal 'TERM=dumb 關閉' 'color=False' (& $col '' 'dumb' '$true')
-  Assert-Equal 'stdout 非終端機關閉' 'color=False' (& $col '' 'xterm' '$false')
 
-  Write-Host '[LIB v16] 語意色：只給標籤上色（PR-OPS-97）'
-  $tint = @{ NO_COLOR = ''; TERM = 'xterm' }
-  $on = 'function Test-OpsTty { param($Stream) $true }; '
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -Snippet ($on + 'Write-OpsPass 服務已啟動; Write-OpsWarn 磁碟剩一成; Write-OpsFail 連線逾時; Write-OpsSkip 已存在')
-  Assert-Contains '[PASS] 只有標籤是綠色' $r.Host '<Green>[PASS]</> 服務已啟動'
-  Assert-Contains '[WARN] 只有標籤是黃色' $r.Host '<Yellow>[WARN]</> 磁碟剩一成'
-  Assert-Contains '[FAIL] 只有標籤是紅色' $r.Host '<Red>[FAIL]</> 連線逾時'
-  Assert-Contains '[SKIP] 不上色' $r.Host "`n[SKIP] 已存在"
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -Snippet ($on + 'Write-OpsWarn w; Write-OpsFail f; Write-OpsSummary')
-  Assert-Contains '總計行不上色' $r.Host "`n總計：pass 0  fail 1  warn 1  skip 0`n"
-  Assert-Contains '總表重列的標籤上色' $r.Host "  <Yellow>[WARN]</> w`n  <Red>[FAIL]</> f"
-
-  Write-Host '[LIB v16] 等待記號：每個讀輸入的行以 ? 開頭（PR-OPS-98）'
-  $q = '<Cyan>?</> '
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "n`n" -Snippet ($on + 'Confirm-Ops "停止 web 服務？" | Out-Null')
-  Assert-Equal 'Confirm-Ops 以青色 ? 開頭' "$($q)停止 web 服務？ [y/N] " $r.HostRaw
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "x`n" -Snippet ($on + 'Read-OpsValue -Flag -Dir -Prompt 要建在哪？ | Out-Null')
-  Assert-Contains 'Read-OpsValue 以青色 ? 開頭' $r.HostRaw "$($q)要建在哪？ "
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "q`n" -Snippet ($on + 'Select-OpsMulti -Title 挑哪些？ -Items a,b | Out-Null')
-  Assert-Contains 'Select-OpsMulti 的問句行以青色 ? 開頭' $r.HostRaw "$($q)挑哪些？（例："
-  Assert-NotContains '輸入編號行不加 ?' $r.HostRaw "$($q)輸入編號"
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "q`n" -Snippet ($on + 'Select-OpsOne -Title 挑一個？ -Items a,b | Out-Null')
-  Assert-Contains 'Select-OpsOne 的問句行以青色 ? 開頭' $r.HostRaw "$($q)挑一個？（q 取消）"
-  $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Env $tint -StdIn "`n" -Snippet ($on + '$script:StepMode = $true; Write-OpsStep 建立目錄')
-  Assert-Contains '逐步模式的停點以青色 ? 開頭' $r.HostRaw "$($q)Enter 執行這一步"
+  Write-Host '[LIB] 確認提示印出作者寫的字'
   $r = Invoke-SkeletonLib -Shell $Shell -HostFile -StdIn "n`n" -Snippet 'Confirm-Ops "停止？" | Out-Null'
-  Assert-Equal '無色時 ? 照樣印' '? 停止？ [y/N] ' $r.HostRaw
+  Assert-Contains '提示是作者的字加 [y/N]' $r.HostRaw '停止？ [y/N] '
 
   Write-Host '[LIB] step 與結果計數'
   $r = Invoke-SkeletonLib -Shell $Shell -Snippet 'Write-OpsStep PREP'
@@ -492,13 +389,6 @@ function Test-LibCore {
   Assert-Equal 'warn／skip 不影響 Complete 回 0' 0 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Write-OpsPass a; Write-OpsWarn b; Write-OpsSkip c; Complete-OpsRun').ExitCode
   Assert-Equal '有 fail 時 Complete 回 1' 1 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Write-OpsFail b; Complete-OpsRun').ExitCode
   Assert-Equal '零筆結果 Complete 回 0' 0 (Invoke-SkeletonLib -Shell $Shell -Snippet 'Complete-OpsRun').ExitCode
-
-  Write-Host '[STATIC] 停點不走 ShouldProcess／Confirm（AST 取 Write-OpsStep 本體）'
-  $r = Invoke-SkeletonCommand -Shell $Shell -Env @{ SKP = $script:Sk } -Command '$t=$null;$e=$null;$a=[System.Management.Automation.Language.Parser]::ParseFile($env:SKP,[ref]$t,[ref]$e);$f=$a.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq "Write-OpsStep"},$true); if ($f) { "found"; $x=$f.Extent.Text; foreach ($w in "ShouldProcess","Confirm","Read-Host") { "$w=$($x.Contains($w))" } }'
-  Assert-Contains '找到 Write-OpsStep' $r.Output 'found'
-  foreach ($w in 'ShouldProcess', 'Confirm', 'Read-Host') {
-    Assert-Contains "Write-OpsStep 本體不含 $w" $r.Output "$w=False"
-  }
 
   Write-Host '[LIB v8] 逐步模式：Write-OpsStep 的停點'
   $r = Invoke-StepLib -Shell $Shell -StdIn "`n" -Snippet 'Write-OpsStep FIRST "note one" "note two"'
@@ -696,18 +586,10 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "1`n`n" -HostFile -Snippet '$r = @(Select-OpsMulti -Title TITLEX -Items "a","b"); "COUNT=" + $r.Count'
   Assert-Equal '標題不污染回傳值：選一項時 Count 為 1' '1' ([regex]::Match($r.Output, 'COUNT=(\d+)').Groups[1].Value)
 
-  Write-Host '[LIB v4] 清單格式：編號在前、標記在後、編號依項目數補齊寬度'
+  Write-Host '[LIB v4] 清單標出每一列有沒有選'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "1`n`n" -HostFile -Snippet '$r = @(Select-OpsMulti -Title T -Items "a","b")'
-  Assert-Contains '未選的列是「  1) [ ] a」' $r.Host '  1) [ ] a'
-  Assert-Contains '選中的列是「  1) [x] a」' $r.Host '  1) [x] a'
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsMulti -Title T -Items (1..10 | ForEach-Object { "item$_" }))'
-  Assert-Contains '10 項時 9 號補一格空白' $r.Host '   9) [ ] item9'
-  Assert-Contains '10 項時 10 號不補' $r.Host '  10) [ ] item10'
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet '$Script:SubCommands = [ordered]@{}; 1..10 | ForEach-Object { $Script:SubCommands["n$_"] = @{ Desc = "d"; Fn = "x" } }; Invoke-OpsMenu'
-  Assert-Contains '選單 10 列時 9 號補一格空白' $r.Host '   9) n9'
-  Assert-Contains '選單 10 列時 10 號不補' $r.Host '  10) n10'
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet 'Invoke-OpsMenu'
-  Assert-Contains '選單 1 列時編號不補空白' $r.Host '  1) hello'
+  Assert-Contains '未選的列標 [ ]' $r.Host '1) [ ] a'
+  Assert-Contains '輸入編號後標 [x]' $r.Host '1) [x] a'
 
   Write-Host '[LIB v13] Select-OpsMulti -Checked：預設勾選只是初始畫面，Enter 照目前勾選確定'
   $mc = { param($In, $Checked = '1,3', $Items = '"a","b","c"')
@@ -715,8 +597,8 @@ function Test-LibPickers {
       -Snippet ('"RESULT=" + ((@(Select-OpsMulti -Checked ' + $Checked + ' -Title T -Items ' + $Items + ')) -join ",")') }
   $r = & $mc "`n"
   Assert-Equal '預設勾選 1 3 直接 Enter 回 1,3' '1,3' (Get-PickResult $r)
-  Assert-Contains '預設勾選的列畫成 [x]' $r.Host '  3) [x] c'
-  Assert-Contains '沒預設的列畫成 [ ]' $r.Host '  2) [ ] b'
+  Assert-Contains '預設勾選的列畫成 [x]' $r.Host '3) [x] c'
+  Assert-Contains '沒預設的列畫成 [ ]' $r.Host '2) [ ] b'
   Assert-Equal '預設勾選可以切掉' '1' (Get-PickResult (& $mc "3`n`n"))
   $r = & $mc "2`nq`n`n"
   Assert-Equal '有預設時 q 取消：無輸出' '' (Get-PickResult $r)
@@ -746,13 +628,11 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`nx`n`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title "標題" -Items "a","b")'
   $out = $r.Host
   Assert-Contains '標題行帶取消說明' $out '標題（q 取消）'
-  Assert-Contains '清單列沒有勾選框' $out '  1) a'
+  Assert-Contains '清單列沒有勾選框' $out '1) a'
   Assert-Contains '輸入行是「輸入編號：」' $out '輸入編號：'
   Assert-Contains '越界時說明' $out '無效的選項：0'
   Assert-Contains '看不懂的輸入說明' $out '無效的選項：x'
   Assert-Equal '重問時重畫標題' 3 (Get-Count $out '標題（q 取消）')
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items (1..10 | ForEach-Object { "item$_" }))'
-  Assert-Contains '10 項時 9 號補一格空白' $r.Host '   9) item9'
 
   Write-Host '[LIB v12] Select-OpsOne -Help：最後一項畫成 0 號列，0 印說明、重畫清單，永遠不輸出 0'
   $soh = '$r = @(Select-OpsOne -Title "標題" -Items "a","b","c","說明列" -Help { Write-Host HELP-MARK }); "RESULT=" + ($r -join ",")'
@@ -761,7 +641,7 @@ function Test-LibPickers {
   Assert-Contains '輸入 0 印出說明' $r.Host 'HELP-MARK'
   Assert-Equal '印完說明重畫標題' 2 (Get-Count $r.Host '標題（q 取消）')
   $last = @($r.Host -split "`n" | Where-Object { $_ -match '^ +[0-9]+\) ' })[-1]
-  Assert-Equal '最後一項畫成 0 號列' '  0) 說明列' $last
+  Assert-Equal '最後一項畫成 0 號列' '0) 說明列' $last.Trim()
   Assert-Equal '說明列只畫在 0 號列（兩輪畫面各一次）' 2 (Get-Count $r.Host '說明列')
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "4`n`n" -HostFile -Snippet $soh
   Assert-Contains '說明列不佔編號，4 是無效的選項' $r.Host '無效的選項：4'
@@ -775,8 +655,6 @@ function Test-LibPickers {
     -Snippet '$r = @(Select-OpsOne -Title T -Items "a","b","說明列" -Help { "PIPE-HELP" }); "COUNT=" + $r.Count'
   Assert-Equal '說明區塊寫進管線也不污染回傳值：Count 為 1' '1' ([regex]::Match($r.Output, 'COUNT=(\d+)').Groups[1].Value)
   Assert-Contains '說明區塊寫進管線的內容改印到畫面' $r.Host 'PIPE-HELP'
-  $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items (@(1..10 | ForEach-Object { "item$_" }) + "說明列") -Help { })'
-  Assert-Contains '10 項時 0 號補一格空白' $r.Host '   0) 說明列'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "`n" -HostFile -Snippet '$r = @(Select-OpsOne -Title T -Items "a","b")'
   Assert-NotContains '沒給 -Help 不畫 0 號列' $r.Host '0) ' '沒給 -Help 不該畫 0 號列'
 
@@ -800,14 +678,12 @@ function Test-LibPickers {
   Assert-Contains '不給修法時印通用句' $r.Host '改用選項或參數傳入所需的值，或在終端機中執行'
   $r = Invoke-SkeletonLib -Shell $Shell -HostFile -Snippet 'Write-Usage'
   Assert-Contains '-Help 寫出結束碼' $r.Host '結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤'
-  # 排版自己做：Get-Help 原樣輸出的樣板段落、成串空行、行尾空白都不該出現（5.1 的段名還會本地化）
+  # 說明自己印：不該混進 Get-Help 原樣輸出的樣板段落（5.1 的段名還會本地化）
   $helpLines = @($r.Host -split '\r?\n')
   Write-Verdict ($helpLines[0] -like '用法：skeleton.ps1 *') '-Help 第一行是用法' "-Help 第一行不是用法：$($helpLines[0])"
   foreach ($word in 'CommonParameters', 'REMARKS', 'EXAMPLE', 'Get-Help', '-Confirm') {
     Assert-NotContains "-Help 不帶 Get-Help 樣板 $word" $r.Host $word "-Help 仍帶 Get-Help 的 $word"
   }
-  Write-Verdict (@($helpLines | Where-Object { $_ -match '\s$' }).Count -eq 0) '-Help 沒有行尾空白' '-Help 有行尾空白'
-  Write-Verdict ($r.Host -notmatch '\n\s*\n\s*\n') '-Help 沒有連續空行' '-Help 有連續兩行以上的空行'
 
   Write-Host '[LIB v6] 子命令選單就是一次 Select-OpsOne'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet 'Invoke-OpsMenu'
@@ -817,13 +693,11 @@ function Test-LibPickers {
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "9`nq`n" -HostFile -Snippet 'Invoke-OpsMenu'
   Assert-Contains '選單輸入越界編號說明後重問' $r.Host '無效的選項：9'
 
-  Write-Host '[LIB v12] 子命令選單的 0 號列與子命令列同一套欄位，選它印 -Help 再回選單'
+  Write-Host '[LIB v12] 子命令選單的 0 號列：選它印 -Help 再回選單'
   $zd = Join-Path $script:Tmp 'menu-zero'
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "0`nq`n" -Env @{ HELLO_DIR = $zd } -HostFile -Snippet 'Invoke-OpsMenu'
   $last = @($r.Host -split "`n" | Where-Object { $_ -match '^ +[0-9]+\) ' })[-1]
-  # help 補到名稱欄寬、標籤欄留空白，描述與 hello 列對齊
-  Assert-Equal '選單最後一列是 0) help 顯示說明' '  0) help                顯示說明' $last
-  Assert-Contains 'hello 列的描述在同一欄' $r.Host '  1) hello               示範'
+  Assert-Equal '選單最後一列是 0) help' '0) help 顯示說明' ($last.Trim() -replace ' +', ' ')
   Assert-Contains '選 0 印出 -Help 全文' $r.Host '結束碼：0 完成、1 失敗或操作者取消、2 用法錯誤'
   Assert-Equal '選 0 之後重畫選單' 2 (Get-Count $r.Host '要做什麼？（q 取消）')
   Assert-Equal '選 0 再 q 結束碼 1' 1 $r.ExitCode
@@ -832,76 +706,24 @@ function Test-LibPickers {
 }
 
 # ---------- 選單、子命令標籤、提權檢查與 clean ----------
-# 顯示寬度：中日韓與全形字元算 2 欄，其餘算 1 欄（與舊測試以位元組數推算的結果一致）
-function Get-DispWidth {
-  param([string]$Text)
-  $w = 0
-  $i = 0
-  while ($i -lt $Text.Length) {
-    $cp = [char]::ConvertToUtf32($Text, $i)
-    $i += if ([char]::IsHighSurrogate($Text[$i])) { 2 } else { 1 }
-    $wide = ($cp -ge 0x1100 -and $cp -le 0x115F) -or ($cp -ge 0x2E80 -and $cp -le 0xA4CF) -or
-      ($cp -ge 0xAC00 -and $cp -le 0xD7A3) -or ($cp -ge 0xF900 -and $cp -le 0xFAFF) -or
-      ($cp -ge 0xFE30 -and $cp -le 0xFE6F) -or ($cp -ge 0xFF00 -and $cp -le 0xFF60) -or
-      ($cp -ge 0xFFE0 -and $cp -le 0xFFE6) -or ($cp -ge 0x20000 -and $cp -le 0x3FFFD)
-    $w += if ($wide) { 2 } else { 1 }
-  }
-  $w
-}
-
-# 每行不含旗標、不超過 80 欄；空輸出算失敗（對應舊 check_menu_lines）
-function Test-MenuLines {
-  param([string]$Text)
-  if (-not $Text) { Write-Verdict -Ok $false -Name '抓不到選單輸出'; return }
-  $flagRe = '(^|\s|（|\(|、|，|；|：|「|/)--?[A-Za-z]'
-  $rowRe = '^( *[0-9]+\) [a-z0-9-]+ +)(\[[^\]]*\] *)?(.*)$'
-  $brRe = '（|\(|\['
-  $flagged = ''; $wide = ''; $bracket = ''
-  $starts = @()
-  foreach ($line in ($Text -split "`n")) {
-    if ($line -match $flagRe) { $flagged += "[$line]" }
-    if ((Get-DispWidth $line) -gt 80) { $wide += "[$line]" }
-    $m = [regex]::Match($line, $rowRe)
-    if (-not $m.Success) { $bracket += "[無法解析：$line]"; continue }
-    $prefix = $m.Groups[1].Value + $m.Groups[2].Value
-    if ($m.Groups[3].Value -match $brRe) { $bracket += "[$line]" }
-    $starts += Get-DispWidth $prefix
-  }
-  Assert-Equal '選單行不含旗標' '' $flagged
-  Assert-Equal '選單行不超過 80 欄' '' $wide
-  Assert-Equal '描述欄不含括號' '' $bracket
-  Assert-Equal '各列描述起始欄位相同' 1 (@($starts | Select-Object -Unique).Count)
-}
-
-# 跑選單（q 取消），回傳抓到的子命令列（編號從 1 起，0 號說明列不算）；前置片段可替換子命令表
+# 跑選單（q 取消），回傳抓到的子命令列（編號從 1 起，0 號說明列不算）；連續空白併成一格，斷言不看補幾格；前置片段可替換子命令表
 function Get-MenuLines {
   param([string]$Shell, [string]$Pre = '')
   $sn = if ($Pre) { "$Pre; Invoke-OpsMenu" } else { 'Invoke-OpsMenu' }
   $r = Invoke-SkeletonLib -Shell $Shell -StdIn "q`n" -HostFile -Snippet $sn
-  (@($r.Host -split "`n" | Where-Object { $_ -match '^ +[1-9][0-9]*\) ' })) -join "`n"
+  (@($r.Host -split "`n" | Where-Object { $_ -match '^ +[1-9][0-9]*\) ' })) -join "`n" -replace ' +', ' '
 }
 
 function Test-LibMenu {
   param([string]$Shell, [string]$Ver)
-  Write-Host '[LIB] 選單行只答「做什麼、要不要確認」：無旗標、80 欄內；旗標細節留在 -Help'
-  # 顯示寬度自證：預期值由舊演算法（字元數 + (位元組數 - 字元數) / 2）手算
-  Assert-Equal '顯示寬度：ASCII 每字 1 欄' 3 (Get-DispWidth 'abc')
-  Assert-Equal '顯示寬度：中文每字 2 欄' 6 (Get-DispWidth '刪資料')
-  Assert-Equal '顯示寬度：全形括號與中文混排' 10 (Get-DispWidth '（q 取消）')
-  Assert-Equal '顯示寬度：全形冒號' 6 (Get-DispWidth '示範：')
-  Test-MenuLines (Get-MenuLines -Shell $Shell)
-  # 標籤欄（PR-OPS-21、23、70）：標籤在名稱之後、描述之前；任一列有標籤時其餘列補空白，全表都沒有就不留欄
+  Write-Host '[LIB] 選單印出子命令的標籤；旗標細節留在 -Help'
   $out = Get-MenuLines -Shell $Shell
-  Assert-Contains 'hello 無標籤、補空白對齊（PR-OPS-38）' $out ('  1) hello      ' + (' ' * 9) + '示範：挑選並建立目錄')
-  Assert-Contains 'clean 印出 [刪資料]' $out '  2) clean      [刪資料] 示範：刪除 hello 建立的目錄'
-  $out = Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f"; Tags = @("慢", "rebuild") }; beta = @{ Desc = "y"; Fn = "f"; Tags = @("停機") }; gamma = @{ Desc = "z"; Fn = "f" } }'
-  Assert-Contains '標籤照宣告順序原樣印出、半形空白分隔（PR-OPS-70）' $out '  1) alpha      [慢 rebuild] x'
-  Assert-Contains '較短的標籤補空白到最寬的標籤欄（中英混排）' $out ('  2) beta       [停機]' + (' ' * 7) + 'y')
-  Assert-Contains '沒標籤的列補空白' $out ('  3) gamma      ' + (' ' * 13) + 'z')
-  Test-MenuLines $out
-  Assert-Equal '全表沒有標籤時不留欄' '  1) alpha      x' (Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f" } }')
+  Assert-Contains 'hello 沒有標籤（PR-OPS-38）' $out '1) hello 示範'
+  Assert-Contains 'clean 的標籤是 [刪資料]（PR-OPS-38）' $out '2) clean [刪資料] 示範'
+  $out = Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ alpha = @{ Desc = "x"; Fn = "f"; Tags = @("慢", "rebuild") } }'
+  Assert-Contains '標籤照宣告順序原樣印出、半形空白分隔（PR-OPS-70）' $out '1) alpha [慢 rebuild] x'
   # 任何詞都是合法標籤（PR-OPS-81）：選單照常畫出
-  Assert-Contains '任意詞照常畫進選單' (Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "f"; Tags = @("危險") } }') '  1) zap        [危險] x'
+  Assert-Contains '任意詞照常畫進選單' (Get-MenuLines -Shell $Shell -Pre '$Script:SubCommands = [ordered]@{ zap = @{ Desc = "x"; Fn = "f"; Tags = @("危險") } }') '1) zap [危險] x'
   # 比對手寫的說明（ASCII 片段）：Get-Help 語法段會自動產生 [-Pick] [-WhatIf]，只找旗標名會恆真
   $h = Invoke-SkeletonCli -Shell $Shell -Arguments '-Help'
   Assert-Contains '-Help 仍說明 -Pick 的用法' $h.Output '-Pick alpha,gamma'
@@ -1037,11 +859,6 @@ function Test-LibTags {
   # 真實（未覆寫）的身分函式：可呼叫、回 bool
   $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$r = Test-OpsAdmin; "T=" + $r.GetType().Name'
   Assert-Contains 'Test-OpsAdmin 未覆寫時回 bool' $r.Output 'T=Boolean'
-  # 靜態：預設實作讀 WindowsPrincipal；骨架沒有任何重新啟動或提權啟動的呼叫（AST）
-  $r = Invoke-SkeletonLib -Shell $Shell -Snippet '$b = (Get-Command Test-OpsAdmin).ScriptBlock.ToString(); "W=" + ($b -match "WindowsPrincipal" -and $b -match "IsInRole")'
-  Assert-Contains '預設 Test-OpsAdmin 用 WindowsPrincipal／IsInRole' $r.Output 'W=True'
-  $r = Invoke-SkeletonCommand -Shell $Shell -Env @{ SKP = $script:Sk } -Command '$t=$null;$e=$null;$ast=[System.Management.Automation.Language.Parser]::ParseFile($env:SKP,[ref]$t,[ref]$e); $bad=@("start-process","saps","start","invoke-command","icm"); $n=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] -and $bad -contains $x.GetCommandName().ToLower() },$true)).Count; $v=@($ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandParameterAst] -and $x.ParameterName -eq "Verb" },$true)).Count; "relaunch=$n verb=$v"'
-  Assert-Equal '骨架沒有重新啟動或 -Verb（PR-OPS-36）' 'relaunch=0 verb=0' $r.Output
   # CLI：不論身分，內建子命令照舊
   $helloEnv = @{ HELLO_DIR = (New-TestPath "el-hello-$Ver") }
   $r = Invoke-SkeletonCli -Shell $Shell -Arguments 'hello', '-Pick', 'alpha', '-WhatIf' -Env $helloEnv
@@ -1177,7 +994,6 @@ function Invoke-Main {
   New-Item -ItemType Directory -Path $script:Tmp | Out-Null
   try {
     if (Test-StaticFile) {
-      Test-Doc
       foreach ($name in $shells.Keys) {
         $shell = $shells[$name]
         Write-Host ''
