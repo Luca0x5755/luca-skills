@@ -2,7 +2,6 @@
 # PreToolUse hook (matcher: Bash). 擋住帶有私有名單詞的 commit 訊息、PR／議題標題與內文。
 # 名單在 repo 外（預設 ~/.claude/private-terms.txt），一行一詞、# 開頭為註解、不分大小寫；
 # 沒有名單就放行。只掛在本 repo，不外發 — 外發會讓其他專案連自己的名字都寫不進去。
-# 名單的讀法與 scripts/check.sh [19] 相同，改一邊就改另一邊。
 # Contract: exit 2 = block the tool call; stderr goes back to the model as the reason.
 
 list=${PRIVATE_TERMS_FILE:-$HOME/.claude/private-terms.txt}

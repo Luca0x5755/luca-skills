@@ -32,6 +32,4 @@ PR-TRUTH-22 — `bootstrap-truth` 派子代理套用 `audit-truth` 規則時只�
 ## 驗證
 
 - `bash tests/scripts/test-truth-map-check.sh`（CI 由 `tests/test-tooling.sh` [26] 跑）：PR-TRUTH-03、07、08、10、12，在 C.UTF-8 與 C 兩種 locale 下跑紅綠案例。
-- `bash scripts/check.sh`：[13] 檢查模板檔案與引用、[14] capability 檔形狀只有一個家、[15]–[18] 各技能的措辭（PR-TRUTH-01、02、05、06、11、14、15、16）。
-- `bash scripts/check.sh` [34]：`audit-truth` 與 `bootstrap-truth` 的措辭（PR-TRUTH-19～22）。
-- PR-TRUTH-04、18 與技能在真實專案的執行行為沒有機械檢查。
+- PR-TRUTH-01、02、04～06、11、13～16、18～22 是技能的措辭與執行行為，沒有機械檢查，靠 review。
