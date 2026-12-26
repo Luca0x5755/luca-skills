@@ -57,7 +57,7 @@
 6. `skills/core/ask-luca/SKILL.md` 提到每一個 core 技能。路由器漏掉一個，就是一張說謊的地圖。
 
 上列編號即 `check.sh` 的 [1]–[6]；[7] 以後每一條的檢查細節（檔案清單、項目數、行數上限、grep 目標）只住 `scripts/check.sh` 各編號區塊與它的 `echo` 標題，此處不重述。`check.sh` 只放靜態不變量（`hooks/check-on-stop.sh` 在不變量表面有未提交變更時跑它，見 `hooks/HOOKS.md`），行為測試一律住 `tests/test-tooling.sh`、由 CI 跑，其編號與歸屬見該檔檔頭；`test-tooling.sh` 接了每一個 bash 測試、不跑 PowerShell，PowerShell 測試只由 Windows CI 跑（[20] 強制）。測試只住頂層 `tests/<來源資料夾名>/`（`tests/scripts/`、`tests/hooks/`），`scripts/`、`hooks/` 頂層不得有 `test-*`（[29] 強制）— 入口與測試混在一層，找腳本的人要在一堆 `test-*` 裡翻。
-`check.sh` [21]、[22]、[33]、[35]、[36]、[37]、[41] 的檢查細節見各編號區塊與其 `echo` 標題。[21] 改標題就同步改連結；[33]：〈寫技能〉模型觸發提交通則裡 git-merge 多出的那幾條靠它守住。
+`check.sh` [21]、[22]、[33]、[35]、[36]、[37]、[41]、[42] 的檢查細節見各編號區塊與其 `echo` 標題。[21] 改標題就同步改連結；[33]：〈寫技能〉模型觸發提交通則裡 git-merge 多出的那幾條靠它守住。
 
 ## Hooks（機器護欄）
 
@@ -70,6 +70,8 @@
 被追蹤的檔案、commit 訊息、PR 標題與內文、議題、分支名裡，外部對象只出現兩種：`README.md`〈參考來源〉列名的，以及使用者明確指名要研究或借鏡的。〈參考來源〉要加一條，前提是使用者指名了它。對話裡的案例、使用者其他專案的名稱與實測細節，一律寫成一般化的失效模式與決策本身的理由。research 的一次性報告不在此限，照常保留出處 — 它讀完就刪，不進 repo。
 
 名單放 repo 外（路徑見 `check.sh` [19]），機器護欄是 `check.sh` [19] 與 `hooks/HOOKS.md` 的 `guard-private-terms.sh`；沒列進名單的泛稱只靠本段。
+
+技能產出的**一次性文件**（定義見 `GLOSSARY.md`）一律寫進 `.scratch/`，資料夾裡放一個內容為 `*` 的 `.gitignore`，讓它忽略自己；技能在別的專案執行，不能指望那裡的 `.gitignore`。新增會產出一次性文件的技能，就加進 `check.sh` [42] 的名單。
 
 ## 寫技能
 

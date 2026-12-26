@@ -35,6 +35,7 @@ The commit holds **what is already staged plus every file this conversation wrot
 - Content the user staged earlier rides along; staging was their say-so.
 - Files a subagent or worktree wrote are that agent's to commit.
 - Paths `docs/agents/domain.md` records as excluded (private collaboration mode) are personal: leave them unstaged.
+- A file git ignores stays out, even one this conversation wrote: ignoring it was the decision not to commit it. When `git add` refuses a path as ignored, leave it — `-f` overrides that decision.
 
 Nothing staged after this → nothing changed; stop.
 

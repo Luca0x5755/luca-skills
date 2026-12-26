@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Salvage Branch
 
-Recover the design of an **abandoned branch** — a feature branch that will not merge — so the user can restart from `main`. The output is one **seed** per feature, under `AI_SALVAGE-<branch-slug>/` at the repo root, untracked. A seed is the conclusion, never the journey: its reader has given up on the branch and wants the final design and the reasons for it.
+Recover the design of an **abandoned branch** — a feature branch that will not merge — so the user can restart from `main`. The output is one **seed** per feature, under `.scratch/AI_SALVAGE-<branch-slug>/` at the root of the current repo or worktree, untracked. A seed is the conclusion, never the journey: its reader has given up on the branch and wants the final design and the reasons for it.
 
 The branch is evidence. Read it with `git show` / `git log` / `git diff` only — no checkout, no commit, no delete, rename or tag. Its commit hashes are the seeds' citations.
 
@@ -56,7 +56,9 @@ Done when the split is approved (or single), every story, rule and surviving dec
 
 ## 5. Write the seeds
 
-Write `AI_SALVAGE-<branch-slug>/<feature-slug>.md` for each approved feature, headings in the session's language:
+Before writing, make sure `.scratch/.gitignore` exists and holds `*` — the folder then ignores itself, and the project's own `.gitignore` stays as it is.
+
+Write `.scratch/AI_SALVAGE-<branch-slug>/<feature-slug>.md` for each approved feature, headings in the session's language:
 
 ```markdown
 # <feature, in the user's words>
@@ -92,6 +94,6 @@ Done when every approved feature has its seed, every reason in 為什麼 rests o
 The report holds only the directory path, the seeds in the suggested order with their 狀態, and — when any exist — one line counting `理由未記` per seed. Then say:
 
 - Keep the abandoned branch until the restart has landed; the seeds cite its commits. Deleting, renaming or tagging it is the user's call.
-- Clearing is `rm -r AI_SALVAGE-<branch-slug>/`.
+- Clearing is `rm -r .scratch/AI_SALVAGE-<branch-slug>/` from the root; in a linked worktree, removing the worktree deletes the seeds too.
 
 Next step, one hop: `/grill-with-docs` on a new branch from `main`, one seed per session, in the suggested order, after the user's own edit.
