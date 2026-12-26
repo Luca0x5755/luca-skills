@@ -1,12 +1,12 @@
 ---
 name: study-repo
-description: 讀懂一個下載回來的第三方 repo — 先跑起來，追一條核心路徑，再親手走一遍主要功能，產出拋棄式的 AI_README.md 學習報告，看完自己刪。
+description: 讀懂一個下載回來的第三方 repo — 先跑起來，追一條核心路徑，再親手走一遍主要功能，產出拋棄式的學習報告 .scratch/AI_README.md，看完自己刪。
 disable-model-invocation: true
 ---
 
 # Study Repo
 
-Learn a codebase someone else wrote. The output is **throwaway**: `AI_README.md`, `AI_README-flow.svg`, and `AI_README-shots/` at the repo root. The user reads them and deletes them — scaffolding for one head, not documentation the project will keep.
+Learn a codebase someone else wrote. The output is **throwaway**: `.scratch/AI_README.md`, `.scratch/AI_README-flow.svg`, and `.scratch/AI_README-shots/` at the root of the studied repo. Before writing the first of them, make sure `.scratch/.gitignore` exists and holds `*` — the folder then ignores itself, and the project's own `.gitignore` stays as it is. The user reads them and deletes them — scaffolding for one head, not documentation the project will keep.
 
 Comprehension research says the fast route is: run it, find the entry point, follow **one** critical path out — then trigger that path once with your own hands. Walking module by module feels productive and teaches little. This skill runs the fast route.
 
@@ -71,13 +71,13 @@ The form follows the project:
 - **CLI** — run the one command that best states the core purpose.
 - **Library** — write a scratch script (~10 lines) calling the core API. It goes into the report as a fenced block the user copies and runs; verify it from the scratchpad, then delete it.
 
-Then perform the walkthrough yourself, once. For a web UI, write a throwaway Playwright script in the scratchpad — headed browser, one screenshot per step — and discard the script after the run. The script is this skill's own, start to finish: `/browser-evidence` and its exhibit pipeline stay out — its output is permanent evidence for others, this output is throwaway scaffolding for one head. Screenshots land in `AI_README-shots/` at the repo root; CLI and library steps capture their actual terminal output instead. A **No** in step 2 skips the performance — the section is still written, every step `⚠️ 未驗證`.
+Then perform the walkthrough yourself, once. For a web UI, write a throwaway Playwright script in the scratchpad — headed browser, one screenshot per step — and discard the script after the run. The script is this skill's own, start to finish: `/browser-evidence` and its exhibit pipeline stay out — its output is permanent evidence for others, this output is throwaway scaffolding for one head. Screenshots land in `.scratch/AI_README-shots/`; CLI and library steps capture their actual terminal output instead. A **No** in step 2 skips the performance — the section is still written, every step `⚠️ 未驗證`.
 
-Shut the dev server down when done. The run leaves no background process and no scratch files outside `AI_README-shots/`.
+Shut the dev server down when done. The run leaves no background process and no scratch files outside `.scratch/AI_README-shots/`.
 
 ## 5. Draw the path
 
-One diagram: the step-3 path, written to `AI_README-flow.svg` beside the report and referenced as `![核心路徑](./AI_README-flow.svg)`.
+One diagram: the step-3 path, written to `.scratch/AI_README-flow.svg` beside the report and referenced as `![核心路徑](./AI_README-flow.svg)`.
 
 When module boundaries stayed unclear, write `資訊缺失：模組邊界不明確` and ship no diagram — one honest sentence beats an invented picture.
 
@@ -98,4 +98,4 @@ Two rules bind the whole document:
 
 ## 7. Hand over
 
-Report the paths written, and that clearing them is `rm -rf AI_README.md AI_README-flow.svg AI_README-shots/`. The user reads, walks the path once, and deletes; nothing here is maintained.
+Report the paths written, and that clearing them is `rm -rf .scratch/AI_README.md .scratch/AI_README-flow.svg .scratch/AI_README-shots/`, and, in a linked worktree, that removing the worktree deletes them too. The user reads, walks the path once, and deletes; nothing here is maintained.

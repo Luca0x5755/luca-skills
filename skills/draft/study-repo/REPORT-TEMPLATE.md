@@ -1,6 +1,6 @@
 # Report template
 
-The output contract for `AI_README.md`. Ten sections in this order — the order is the reading order: run it, locate the entry, follow one path, walk it by hand.
+The output contract for `.scratch/AI_README.md`. Ten sections in this order — the order is the reading order: run it, locate the entry, follow one path, walk it by hand.
 
 The headings below are the skeleton to copy. The prose under each heading is instruction, and does not survive into the report.
 
@@ -50,7 +50,7 @@ runtime 版本、env vars、系統依賴。內容來自 step 2 的執行前簡�
 
 親手觸發主要功能一次的操作步驟，與第 5 節的圖逐站對應。安裝流程不在此節。
 
-每步四件事：人的自然操作（「打開 `http://localhost:3000`，輸入 X，按送出」）、預期看到什麼、此時走到哪段程式碼（`path:line`）、驗證標記。網頁型每步下方嵌入 `AI_README-shots/` 的對應截圖；CLI／library 型改嵌實際終端輸出的 fenced block。library 型把 scratch script 全文貼在本節開頭供複製執行。
+每步四件事：人的自然操作（「打開 `http://localhost:3000`，輸入 X，按送出」）、預期看到什麼、此時走到哪段程式碼（`path:line`）、驗證標記。網頁型每步下方嵌入 `.scratch/AI_README-shots/` 的對應截圖（連結寫成 `](./AI_README-shots/…)`，相對於報告）；CLI／library 型改嵌實際終端輸出的 fenced block。library 型把 scratch script 全文貼在本節開頭供複製執行。
 
 實跑過的步驟掛 `✅ 已驗證`，截圖或輸出就是證據；使用者未授權執行則整節照寫、全掛 `⚠️ 未驗證`。
 
@@ -79,4 +79,4 @@ runtime 版本、env vars、系統依賴。內容來自 step 2 的執行前簡�
 
 ---
 
-> 拋棄式文件，看完、親手走過一遍後請刪：`rm -rf AI_README.md AI_README-flow.svg AI_README-shots/`
+> 拋棄式文件，看完、親手走過一遍後請刪：在 repo 根目錄執行 `rm -rf .scratch/AI_README.md .scratch/AI_README-flow.svg .scratch/AI_README-shots/`

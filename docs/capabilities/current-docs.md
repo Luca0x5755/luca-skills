@@ -1,6 +1,6 @@
 # 現行文件
 
-持久文件分成現行文件與歷史文件兩類；`/setup-skills` 把分類範本寫進目標專案的 `docs/agents/domain.md`，寫現行文件的技能從那裡讀。範本是指引，不由 CI 強制，也不強迫既有文件遷移。服務對象是維護這套技能的人，與使用這些技能的專案維護者。
+持久文件分成現行文件與歷史文件兩類；`/setup-skills` 把分類範本寫進目標專案的 `docs/agents/domain.md`，寫現行文件的技能從那裡讀。範本是指引，不由 CI 強制，也不強迫既有文件遷移。兩類之外的一次性文件（報告、問卷）集中放在不進 git 的 `.scratch/`。服務對象是維護這套技能的人，與使用這些技能的專案維護者。
 本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
@@ -27,10 +27,20 @@ PR-DOCS-19 — `/implement`、`/implement-spec`、`/run-queue` 刪除規格前�
 PR-DOCS-20 — `/grill-with-docs` 在訪談結束時一次做完三件事：總結、寫入已成立的內容並 commit、報下一步。不另外等使用者確認。總結最後註明「直接執行下一步就等於確認，有異議直接回覆」。這是只在 `/grill-with-docs` 內生效的覆寫，`/grilling` 的「確認前不動手」不變。
 PR-DOCS-21 — `check.sh` [41] 用 grep 檢查 PR-DOCS-15～20、22 的標記句在對應技能裡；`CLAUDE.md` 的 check 編號清單引用 [41]。
 PR-DOCS-22 — `/domain-modeling` 只把現在的程式已經讓定義成立的詞 inline 寫進 `GLOSSARY.md`；未成立的詞放在規格的 `## Terms`，跟著讓它成立的改動寫入。
+PR-DOCS-23 — `/setup-skills` 只認 `docs/issues/` 為本機議題慣例，`SKILL.md` 不提 `.scratch`；本 repo 根目錄的 `.gitignore` 沒有 `.scratch` 這一行。
+PR-DOCS-24 — `/research`、`/to-questionnaire`、`/study-repo`、`/salvage-branch` 把一次性文件寫在目前 repo 或 worktree 根目錄的 `.scratch/` 下，檔名與資料夾名不變；`/study-repo` 的流程圖與截圖和報告放在一起。
+PR-DOCS-25 — 這四個技能寫入前，確保 `.scratch/.gitignore` 存在且內容為 `*`；不修改目標專案根目錄的 `.gitignore`。
+PR-DOCS-26 — 照 PR-DOCS-25 建立 `.scratch/` 後，`git status` 不列出其中任何檔案，不帶 `-f` 的 `git add <路徑>` 被 git 拒絕。
+PR-DOCS-27 — 這四個技能回報時，給出文件路徑與只刪該次產出的清除指令，不自動刪除、不提議刪掉整個 `.scratch/`；並提醒移除 worktree 會一併刪掉其中的文件。
+PR-DOCS-28 — `/git-commit` 不提交被 git 忽略的檔案，也不用 `git add -f` 加入。
+PR-DOCS-29 — `/research` 寫明下載資料與分析腳本的 scratch 目錄在 repo 之外，與 `.scratch/` 不是同一處。
+PR-DOCS-30 — `check.sh` [42] 檢查下列各項，任一不成立即報紅：四個技能都寫到 `.scratch/`、都有 PR-DOCS-25 的步驟、舊的寫入路徑不殘留、`setup-skills/SKILL.md` 不提 `.scratch`。
 
 ## 驗證
 
 - `bash scripts/check.sh` [30]：PR-DOCS-04、14；PR-DOCS-01、02 只擋關鍵字與標記句，語意靠 review。`SKILL.md` 的 150 行上限由 [14] 擋。
 - `bash scripts/check.sh` [41]：PR-DOCS-21；PR-DOCS-15～20、22 只擋標記句，語意靠 review。
+- `bash scripts/check.sh` [42]：PR-DOCS-23、30；PR-DOCS-24、25、28 只擋路徑與標記句，語意靠 review。
 - `bash scripts/check.sh` 整體通過：PR-DOCS-13。
-- PR-DOCS-03 是技能執行期行為，沒有機械檢查。
+- PR-DOCS-03、27、29 是技能執行期行為，沒有機械檢查。
+- PR-DOCS-26 是 git 本身的行為，沒有常駐測試。
