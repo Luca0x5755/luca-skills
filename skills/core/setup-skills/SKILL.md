@@ -27,7 +27,7 @@ Read what exists. Assume nothing.
 - `CLAUDE.md` / `AGENTS.md` at root — does either exist? Does either already have an `## Agent skills` section?
 - `GLOSSARY.md`, `docs/adr/` — is a domain layer already here?
 - `docs/agents/` — has this skill already run? Does `domain.md` carry the `## Capability 檔形狀` section, and does it still match `capability-shape.md` beside this `SKILL.md`? Does it carry the `## 現行文件與歷史文件` section, and does that still match `docs-classification.md`?
-- `docs/issues/` or `.scratch/` — sign of a local-markdown issue convention; either counts, and an existing convention is recorded as found, never migrated
+- `docs/issues/` — sign of a local-markdown issue convention
 - `.claude/settings.json` and `.claude/hooks/` — hooks already registered? Which events and matchers? Are the guard copies present, and do they still match their source (Section E)?
 - `.github/workflows/issues-check.yml` and `.github/scripts/check-issues.sh` — present, and do they still match their source (Section F)?
 - `docs/capabilities/` — present? Then `.github/workflows/truth-map-check.yml` and `.github/scripts/check-truth-map.sh` — present, and do they still match their source (Section G)?
@@ -42,7 +42,7 @@ Summarise what is present and what is missing. Take the sections in order — on
 
 Ask, leading with the proposal from what exploration found:
 
-- **本機**: local markdown, one file per issue: `docs/issues/ISSUE-NNN-<slug>.md`, `NNN` three digits, current highest + 1, `<slug>` English kebab-case. An existing `.scratch/` convention is recorded as found.
+- **本機**: local markdown, one file per issue: `docs/issues/ISSUE-NNN-<slug>.md`, `NNN` three digits, current highest + 1, `<slug>` English kebab-case.
 - **遠端**: GitHub remote → GitHub Issues (`gh` CLI). GitLab remote → GitLab Issues (`glab` CLI). Anything else → ask for one paragraph of description and record it as prose. No remote → the 遠端 section says 「不存在」 and every skill falls back to 本機 only.
 
 The routing criteria come from `issue-routing.md` in this skill folder, written by step 4; this skill never restates them.
@@ -73,7 +73,7 @@ A third, `guard-penpot.sh`, is a PreToolUse hook on the Penpot MCP tools: it blo
 
 Sections F and G are the CI checks; their details are in [CHECKS.md](CHECKS.md) — read it before asking either one.
 
-- **F — Issues check.** Only when Section A settled on local markdown at `docs/issues/`; every other tracker skips it unasked, and a `.scratch/` tracker needs none (it is gitignored).
+- **F — Issues check.** Only when Section A settled on local markdown at `docs/issues/`; every other tracker skips it unasked.
 - **G — Truth map check.** Only when the project has `docs/capabilities/`; otherwise skip it unasked.
 
 **Section H — Retired.** Each `retired.md` row whose target the project still holds: name the target, the version that retired it, and its 處理 column, one nod per row. Never remove one unasked — the project may have changed or reused it. A no to a row leaves it, and the report says it stays.

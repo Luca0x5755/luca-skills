@@ -457,6 +457,11 @@ for pair in \
 done
 grep -qF '[41]' CLAUDE.md || err "CLAUDE.md 沒有引用 [41] — 檢查細節的指路缺一號"
 
+echo "[42] 一次性文件：.scratch/ 不再是議題慣例"
+d=skills/core/setup-skills
+grep -qF '.scratch' "$d/SKILL.md" && err "$d/SKILL.md 提到 .scratch — 本機議題只認 docs/issues/，.scratch/ 放一次性文件"
+grep -qE '^/?\.scratch/?[[:space:]]*$' .gitignore && err ".gitignore 列了 .scratch — 資料夾自帶內容為 * 的 .gitignore，自己忽略自己"
+
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
 exit $fail
