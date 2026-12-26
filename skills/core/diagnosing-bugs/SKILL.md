@@ -49,13 +49,15 @@ Write the hypothesis down as a falsifiable statement: "the token is compared bef
 
 Prove or kill the hypothesis with evidence — a log, a breakpoint, an assertion. Not by reading the code harder. Reading finds what you expect to find; a printed value does not.
 
-Killed hypothesis → back to 4, with what you learned. Do not smuggle a dead theory into the next one.
+Killed hypothesis, or a fix that leaves the loop red → revert every change the evidence did not vindicate, then back to 4 with what you learned. Do not smuggle a dead theory into the next one.
 
 **Redact before you paste.** Probe output lands in the conversation, and the conversation is not a safe place for live credentials. Replace tokens, keys, passwords, and connection strings with `<REDACTED>` before quoting any captured output — the shape of a value proves a hypothesis just as well as the value itself.
 
 ## 6. Fix
 
 Fix the **cause**, not the symptom. A `try/catch` around a crash, a retry around a race, a null guard on a value that should never be null — those hide the bug and hand the next person a harder one.
+
+Ship the smallest change the evidence justifies. A line that only "might help" is a hypothesis, not a fix.
 
 If the real cause is out of scope to fix, say that explicitly and mitigate deliberately, in writing.
 
