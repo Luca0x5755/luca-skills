@@ -470,7 +470,8 @@ for pair in research:AI_RESEARCH- to-questionnaire:to-questionnaire- study-repo:
   grep -qF -- "$s" "$d/SKILL.md" || err "$d/SKILL.md 沒有寫到 $s — 一次性文件要放 .scratch/"
   # 先拿掉合法寫法（.scratch/ 開頭、報告內的相對圖片），剩下的就是寫在外面的路徑
   for f in "$d"/*.md; do
-    sed -E 's#\.scratch/(AI_|to-questionnaire-)##g; s#\]\(\./AI_##g' "$f" | grep -qE 'AI_(RESEARCH|README|SALVAGE)|to-questionnaire-<' \
+    # 不用管線：grep -q 命中就走，sed 會吃 SIGPIPE，pipefail 下變成偶爾漏報
+    grep -qE 'AI_(RESEARCH|README|SALVAGE)|to-questionnaire-<' <<<"$(sed -E 's#\.scratch/(AI_|to-questionnaire-)##g; s#\]\(\./AI_##g' "$f")" \
       && err "$f 有不在 .scratch/ 下的一次性文件路徑 — 寫在 repo 根目錄會被提交"
   done
 done
