@@ -59,6 +59,11 @@
 其餘檢查的細節（檔案清單、行數上限、grep 目標）只住 `scripts/check.sh` 各編號區塊與它的 `echo` 標題，此處不重述；本檔的規則沒標 `check.sh` 編號，就是靠 review。`check.sh` 只放靜態不變量（`hooks/check-on-stop.sh` 在不變量表面有未提交變更時跑它，見 `hooks/HOOKS.md`），行為測試一律住 `tests/test-tooling.sh`、由 CI 跑，其編號與歸屬見該檔檔頭；`test-tooling.sh` 接了每一個 bash 測試、不跑 PowerShell，PowerShell 測試只由 Windows CI 跑，`windows.yml` 只放 Windows job、不跑 bash。測試只住頂層 `tests/<來源資料夾名>/`（`tests/scripts/`、`tests/hooks/`），`scripts/`、`hooks/` 頂層不得有 `test-*`（[29] 強制）— 入口與測試混在一層，找腳本的人要在一堆 `test-*` 裡翻。
 改 `README.md` 的標題就同步改連到它的錨點（[21] 強制）。
 
+下列規則靠 review：
+
+- 每個 core 與 draft 技能都畫在 `assets/flow.svg` 或 `assets/toolbox.svg` 其中之一。方框的 `draft` class 對應技能所在的桶，`user`／`model` class 對應 frontmatter 有沒有 `disable-model-invocation`；`<desc>` 只寫圖例，不點名技能。
+- `setup-skills` 的範本只有一個家，其他技能指向它、不重述。刪掉或改名範本，就在同一個 PR 補 `retired.md` 一列；列名的來源不得還在該資料夾裡。
+
 ## Hooks（機器護欄）
 
 腳本在 `hooks/`、掛載在 `.claude/settings.json`、地圖在 `hooks/HOOKS.md` — 每條 hook 掛哪個事件、擋什麼、為什麼，都寫在地圖裡，此處不重述。三方對齊（settings.json 的掛載 ↔ `hooks/` 目錄的腳本 ↔ HOOKS.md 的條目）由 `check.sh` [10] 強制，缺一即紅。技能裡的禁令是模型自律，hook 是機器強制 — 兩者同構，後者不會忘。
@@ -69,7 +74,7 @@
 
 被追蹤的檔案、commit 訊息、PR 標題與內文、議題、分支名裡，外部對象只出現兩種：`README.md`〈參考來源〉列名的，以及使用者明確指名要研究或借鏡的。〈參考來源〉要加一條，前提是使用者指名了它。對話裡的案例、使用者其他專案的名稱與實測細節，一律寫成一般化的失效模式與決策本身的理由。research 的一次性報告不在此限，照常保留出處 — 它讀完就刪，不進 repo。
 
-名單放 repo 外，機器護欄是 `guard-private-terms.sh`（名單路徑與擋的範圍見 `hooks/HOOKS.md`），只擋 commit 訊息與 PR／議題的文字；檔案內容、分支名與沒列進名單的泛稱只靠本段。
+名單放 repo 外，機器護欄是 `guard-private-terms.sh`（見 `hooks/HOOKS.md`）；它擋不到檔案內容、分支名與沒列進名單的泛稱，那些只靠本段。
 
 技能產出的**一次性文件**（定義見 `GLOSSARY.md`）一律寫進 `.scratch/`，資料夾裡放一個內容為 `*` 的 `.gitignore`，讓它忽略自己；技能在別的專案執行，不能指望那裡的 `.gitignore`。
 
@@ -84,15 +89,15 @@
 - 會 → **使用者觸發**。frontmatter 加 `disable-model-invocation: true`，`description` 改寫成給人看的一句話摘要，拿掉觸發語句。編排型的、會寫檔案的、會發議題的，都屬此類。
 - 不會 → **模型觸發**。省略該欄位，`description` 保留豐富的觸發語句（"Use when the user wants…, mentions…"），讓自動呼叫打得中。純參考型、純紀律型的屬此類。
 
-提交是上述判準的例外：模型觸發的技能可以提交，授權來自本條，範圍只到**本機 commit** — 不推送（歸 `/git-pr`）、在 `main`／`master` 先開分支、訊息照 `/git-commit` 的 `-F`。本機 commit 可退，推上去的退不回，授權就停在這條線。`git-merge` 另在 `main`／`master` 拒跑、取捨衝突與護欄檔案就 `git merge --abort` 交分析。`check.sh` [35]、[33] 守兩者的指令字串（不得出現 `git push`、必要指令要在），其餘靠 review。
+提交是上述判準的例外：模型觸發的技能可以提交，授權來自本條，範圍只到**本機 commit** — 不推送（歸 `/git-pr`）、在 `main`／`master` 先開分支、訊息照 `/git-commit` 的 `-F`。本機 commit 可退，推上去的退不回，授權就停在這條線。`git-merge` 另在 `main`／`master` 拒跑、取捨衝突與護欄檔案就 `git merge --abort` 交分析。`check.sh` [35]、[33] 守兩者的指令字串，其餘靠 review。
 
 使用者觸發的技能可以呼叫模型觸發的技能，反之不行，使用者觸發之間也不行。唯一例外是本 repo 對 `/writing-for-agents` 之 `SKILL-MECHANICS.md` 通則（「使用者觸發技能不可被其他技能觸及」）的在地覆寫，以本條為準：編排技能可在**子代理**裡代使用者呼叫另一個使用者觸發技能（如 `bootstrap-truth` → `/audit-truth`）— 子代理的邊界就是隔離，不會構成同一上下文裡的技能疊套。
 
-任何技能的 commit 步驟一律用 Skill tool 載入 `/git-commit`— 提交的唯一大門。stage 哪些檔案以它的規則為準，不在此重述。
+任何技能的 commit 步驟一律用 Skill tool 載入 `/git-commit` — 提交的唯一大門。stage 哪些檔案以它的規則為準，不在此重述。
 
 **依賴用 `/skill` 呼叫表達，且必須寫成強制步驟**（"Load the `/grilling` skill via the Skill tool — mandatory"），不能是順帶一提的散文——上游實測（mattpocock/skills，25+ 張票）證明順帶散文在 runtime 隨機失效：跳過、部分套用、遞迴失控。會派子代理的技能要明寫「子代理不得再召喚本技能」。不要跨資料夾 `../other/FILE.md` 深連結；共用的參考文件放在擁有它的技能資料夾內。例外：為了**照做**一個使用者觸發技能而讀它的 `SKILL.md`（Skill tool 載不到它）不算深連結 — 讀的是整個技能，不是借它的參考檔；寫成「本技能 base directory 的上一層裡的 `<name>/SKILL.md`」（harness 給的是安裝連結的路徑，兄弟技能都在那一層），不寫 `skills/core/...` — 那是本 repo 的路徑，目標專案裡不存在。
 
-**超過約 150 行就往外拆**成同資料夾的參考檔，`SKILL.md` 用相對連結指過去。
+**超過約 150 行就往外拆**成同資料夾的參考檔，`SKILL.md` 用相對連結指過去。`setup-skills` 與 `ops-script` 的上限由 `check.sh` [14]、[40] 強制。
 
 ## 新增技能
 

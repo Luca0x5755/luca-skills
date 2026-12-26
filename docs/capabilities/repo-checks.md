@@ -6,7 +6,7 @@
 ## Promises
 
 PR-CHECK-01 — `check.sh` 只有這 15 個編號區塊：[1]–[5]、[10]、[14]、[21]、[29]、[30]、[33]、[35]–[37]、[40]；編號不重排。
-PR-CHECK-02 — [1]–[5]、[10]、[21]、[36]、[40] 各自標題所述的規則被違反時，報紅並點名。
+PR-CHECK-02 — [1]–[5]、[10]、[21]、[36]、[40] 各自檢查的規則被違反時，報紅並點名；[1] 含缺 `description`。
 PR-CHECK-03 — [14] 只檢查 `setup-skills/SKILL.md` 不超過 150 行；[29] 只檢查 `scripts/`、`hooks/` 頂層沒有 `test-*`。
 PR-CHECK-04 — [33] 在 `git-merge/SKILL.md` 出現 `git push`，或缺少 `git merge --abort`、`git commit -F` 時報紅。
 PR-CHECK-05 — [35] 在 `git-commit/SKILL.md` 出現 `git push`、帶 `disable-model-invocation`，或缺少 `git commit -F`、`git switch -c` 時報紅。
