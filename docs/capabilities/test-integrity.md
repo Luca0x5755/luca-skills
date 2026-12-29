@@ -1,20 +1,9 @@
-# 測試被改弱時，在審查與 PR 裡看得到
+# 測試完整性檢查
 
-Blocked by: none
-
-## Why
-
-代理在測試過不了時，可能刪測試、加 skip、放寬斷言或為測試輸入寫特例，讓 CI 變綠。`/code-review` 三條軸都不專看測試有沒有被改弱；`/run-queue` 的自我核准痕跡只列被修改或刪除的測試檔名，而 TDD 票常會改到既有測試檔，所以那份清單看不出哪一張是真的改弱。
-
-## Scope
-
-- 新增 `skills/core/code-review/check-test-integrity.sh` 與 `tests/scripts/test-check-test-integrity.sh`，接進 `tests/test-tooling.sh` 為 [43]。
-- 腳本、測試與技能段落以 `.scratch/測試完整性審查-實作計畫.md` §3、§4 為底稿（不進 git）；與本規格不同處以本規格為準，原雜湊與預期數字作廢，實作後重跑。
-- `code-review`：派審查軸之前新增 Test integrity 一節，其餘節號順延；description 與 README 條目同步。
-- `run-queue`：自我核准痕跡改用腳本結果與 worker 揭露；新增停止規則 `test-conflict`。
-- `tdd`：Green 規則與 Weakening to green 反模式。`implement`：報告多兩行揭露。
-- 新增 `docs/capabilities/test-integrity.md`，移入下列承諾並寫明盲點。
-- 改技能前先載入 `/writing-for-agents`。
+`skills/core/code-review/check-test-integrity.sh` 逐 commit 檢查一段分支有沒有把測試改弱：測試檔被刪或搬離測試路徑、既有測試檔的斷言行淨減、嚴格斷言換成寬鬆、新增 skip／only／xfail、正式碼為測試環境或測試字面值開特例。它只報告，永遠以結束碼 0 結束；`/code-review` 派審查軸之前跑一次，把結果分成必修與判斷，`/run-queue` 開 PR 時把結果寫進〈測試〉的自我核准痕跡。
+腳本看不到：同一個 commit 裡刪掉測試、又加了至少一樣多的斷言（同檔不報，跨檔只給 `low`）；不含測試字面值的特例；從歷史抄來的答案；新寫的弱測試；commit 前就還原的修改；merge commit 裡的衝突解法。前兩項靠 `/implement` 報告的 `Tests changed:` 與 `Special-cased tests:` 揭露，並由 `/tdd` 的 Green 規則約束。
+服務對象是維護這套技能的人，與用 `/implement`、`/run-queue` 讓代理寫程式、要在合併前知道測試有沒有被動過的專案維護者。
+本檔保留已發佈規格的 promise ID；修改行為時沿用原 ID。
 
 ## Promises
 
@@ -33,30 +22,7 @@ PR-TESTINT-12 — `/run-queue` 的 worker 遇到既有測試與票互相矛盾�
 PR-TESTINT-13 — `unchecked` 計算測試路徑下有變更、但腳本不支援其語言的程式檔（如 `.ps1`、`.rb`、`.cs`）；資料檔、文件與圖片不計。
 PR-TESTINT-14 — 路徑判斷在 gawk 與 mawk 下相同：`latest.ts` 這類檔名以 test 結尾的正式碼不算測試檔。
 
-## Out of scope
+## 驗證
 
-- 不做成 hook、`check.sh` 區塊或 CI 門檻：合理變更也會觸發，硬擋會讓人關掉它。
-- 不列出消失的測試名稱：改名也會響，雜訊太高。
-- 不掛進 `/tdd` 的迴圈：TDD 每一輪都會改測試檔。
-- 不做 mutation testing：要每個專案自己裝工具。
-- 不抓設定檔與 CI 層關掉測試的手法：沒有量過誤報率。
-- 不寫 PowerShell 版，也不增加支援的語言：後者以 `unchecked` 揭露。
-- 不加 GLOSSARY 詞條、不 bump 版本。
-
-## Decisions
-
-- 只報告、不擋。否決以結束碼擋下：成本會落在每個合理改測試的人身上。
-- 必修只有 A、D 的 `high`。否決把 B、C 列必修：多數是合理變更。
-- 逐 commit 檢查。否決整段合算：別的 commit 的淨增會蓋掉刪除。
-- 同一 commit 內刪測試又加新測試，腳本看不到或只給 `low`；靠 `Tests changed:` 揭露，並在 capability 檔與 PR〈未驗證〉寫明。否決由腳本列出消失的名稱。
-- 刪測試檔不因正式碼淨減而降級。否決原本的降級：無關檔案少一行就能躲過必修。
-- 無人看管時以 `test-conflict` 擱置。否決沿用既有停止規則：worker 會空轉到重試上限，或直接改測試。
-- 不支援的語言以 `unchecked` 揭露。否決沉默：全 0 會被讀成乾淨。
-- 腳本叫 `check-test-integrity.sh`。否決 `test-integrity.sh`：它符合自己的測試檔規則，改它會被當成改測試。
-- 腳本只放在 `code-review`，`/run-queue` 從自己 base directory 的上一層呼叫。否決複製一份：會漂移。
-- 以上都能從 git 還原，不寫 ADR；理由寫進 PR 的〈設計決定〉。
-
-## Open questions
-
-- A 不再因正式碼淨減而降級後，在其他 repo 會多出多少必修：沒有量過，由實際使用回答，不擋落地。
-- 對真實代理作弊的召回率：沒有量過，寫進 PR〈未驗證〉。
+- `tests/scripts/test-check-test-integrity.sh`（`tests/test-tooling.sh` [43]）：PR-TESTINT-01～06、13、14；06 的「找不到 git」「git diff 失敗」「awk 失敗」沒有案例，14 在找得到 gawk 的機器上才會另跑 gawk。
+- PR-TESTINT-07～12 是技能執行期行為與文件規則，沒有機械檢查，靠 review。

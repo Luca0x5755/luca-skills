@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: 沿三條軸審查自某個定點以來的 diff — Standards（有沒有遵守這個 repo 的規範？）、Spec（有沒有做到票要求的事？）與 Reuse（倉庫裡有沒有現成的？）。當使用者要審查一個分支、一個 PR 或進行中的工作時使用，也對應 "code review"、"review this branch"、「審一下」、「有沒有現成的」、「重複造輪子」等說法。
+description: 沿三條軸審查自某個定點以來的 diff — Standards（有沒有遵守這個 repo 的規範？）、Spec（有沒有做到票要求的事？）與 Reuse（倉庫裡有沒有現成的？），並先機械檢查測試有沒有被改弱。當使用者要審查一個分支、一個 PR 或進行中的工作時使用，也對應 "code review"、"review this branch"、「審一下」、「有沒有現成的」、「重複造輪子」、「測試是不是被改弱」等說法。
 ---
 
 # Code Review
 
-Three-axis review of the diff between `HEAD` and a fixed point.
+Three-axis review of the diff between `HEAD` and a fixed point, after one mechanical test-integrity pass.
 
 - **Standards** — does the code conform to this repo's conventions, and pass the waste and bug checks below?
 - **Spec** — does it faithfully implement the originating ticket or spec?
@@ -19,7 +19,25 @@ Whatever the user gave: a SHA, a branch, a tag, `main`, `HEAD~5`. If they gave n
 
 `git diff <point>...HEAD` — the diff, not the file tree.
 
-## 2. Standards axis
+## 2. Test integrity
+
+Before dispatching the axes, run the mechanical pass once, yourself — a script, not a fourth axis:
+
+```bash
+bash <this skill's base directory>/check-test-integrity.sh <point>
+```
+
+It checks each non-merge commit after the fixed point on its own and prints one line per finding — category, `file:line`, severity, evidence — under a `COMMIT` line, then `SUMMARY`. It only reports; the exit code is always 0.
+
+- **Must fix** — `A` or `D` at `high`: a test file deleted or moved out of the test path, or an unconditional skip, only or xfail added. Fixing means restoring the test, or one sentence the reader can check on why it no longer applies.
+- **Judgement call** — `B`, `C` and `E` at `high` or `med`, quoted with their evidence. Fewer assertion lines is not a weaker test: parametrising, helpers and moved assertions all lower the count legitimately.
+- `low` and `info` lines stay out of the report.
+- `unchecked` above 0: report the count — test files in a language the script cannot read.
+- A `SKIP` line, or no bash to run it: report "test integrity: not checked" and the reason.
+
+A clean pass means "nothing found", never "tests intact". It misses a special case written without a test literal, an answer copied from history, a new test that asserts too little, an edit undone before its commit, and a test removed in a commit that adds as many assertions elsewhere.
+
+## 3. Standards axis
 
 The repo's own documented standards win over everything below. Search the repo for every file that documents how code should be written, and read them; `CLAUDE.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md` and `docs/` conventions must be on the list when they exist. Then read the surrounding code — more reliable than any of them.
 
@@ -54,7 +72,7 @@ A documented repo standard overrides any of these. Consistency beats a rule from
 
 A reviewer who sees a leak and stays quiet is broken.
 
-## 3. Spec axis
+## 4. Spec axis
 
 Read the originating ticket or spec. Check the diff against it:
 
@@ -63,16 +81,16 @@ Read the originating ticket or spec. Check the diff against it:
 - **Silent gaps** — spec items with no code
 - **Reinterpretation** — built something adjacent to what was asked
 
-## 4. Reuse axis
+## 5. Reuse axis
 
 For each function or block the diff introduces, search the repo for something that already does the job. Search by **purpose, not name** — the existing one is rarely called the same thing. Cover the whole repo, conventional homes first (`utils`, `helpers`, `lib`, `shared`), then the dependencies already in the lockfile — an installed package counts as existing code. Adding a dependency is a decision for the reader, never a finding.
 
 Every finding puts both candidates on the table: the diff's location and the existing one's path, so the reader compares them in one glance. Always a judgement call — the existing one may be worse, or on its way out. Choosing is the reader's job; finding the pair is this axis's.
 
-## 5. Report
+## 6. Report
 
-Three columns side by side, most severe first. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
+Three columns side by side, most severe first, then the §2 lines under their own heading. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
 
 Separate **must fix** from **judgement call**. A review where everything is urgent gets ignored wholesale.
 
-Say plainly when an axis found nothing. Manufactured findings to look thorough cost more than they are worth.
+Say plainly when an axis found nothing, and when §2 found nothing or did not run. Manufactured findings to look thorough cost more than they are worth.
