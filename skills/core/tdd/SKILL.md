@@ -9,8 +9,8 @@ Red → green → repeat, one behaviour at a time.
 
 ## The loop
 
-1. **Red** — write one failing test for the next behaviour. Run it. See it fail, and see it fail *for the reason you expect*. A test that passes before the code exists is testing nothing.
-2. **Green** — the least code that passes it. Ugly is allowed here.
+1. **Red** — write one failing test for the next behaviour. Run it. See it fail, and see it fail *for the reason you expect*. A test that passes before the code exists is testing nothing. When the requirement changes existing behaviour, the old test changes here, before the code.
+2. **Green** — the least code that passes it. Ugly is allowed here. Green changes code, not tests: no special case for a test's inputs, no loosened assertion, no skip. If the test itself is wrong, stop and say so; fixing it is its own stated change.
 3. **Refactor** — clean up with the test holding the behaviour still. Optional; skip it when there is nothing to clean.
 
 Never write all the tests up front. Batching them produces tests of *imagined* behaviour: they pin the shape you guessed at, and go numb to the shape you actually built. Each cycle should be informed by what the previous one taught you.
@@ -52,6 +52,7 @@ In-memory fakes beat mocks. A fake repository backed by a map exercises real log
 - **Assertion-free tests** — "it runs without throwing" is not a specification.
 - **Shared mutable fixtures** — order-dependent suites that pass alone and fail together.
 - **Coverage as the goal** — coverage measures which lines ran, not which behaviours are pinned.
+- **Weakening to green** — deleting or loosening an assertion, skipping a test, or special-casing its inputs so the suite passes.
 
 ## Bugs
 

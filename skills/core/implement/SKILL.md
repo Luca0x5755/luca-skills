@@ -75,4 +75,6 @@ Between slices: typecheck, and run **that** test file. Not the whole suite — t
 
 Report: what was built, what the review found, what was left undone and why. **Anything skipped gets said out loud.** A silent omission reads as complete and is the most expensive kind of error to find later.
 
+Always add two lines, `none` when empty: `Tests changed:` — every existing test this ticket edited, deleted or skipped, and why; `Special-cased tests:` — any code path that exists only to satisfy a test's inputs.
+
 Then report the next step as **one hop tagged with its trigger**: `/implement` (more tickets — `/clear` first) when the tracker still holds open tickets from this ticket's spec — on a local markdown tracker, the §4 grep; `/branch-cleanup` (all tickets done) otherwise.

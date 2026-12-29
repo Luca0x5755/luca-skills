@@ -41,6 +41,7 @@ Dispatch a fresh implementer subagent. It reads `implement/SKILL.md` from the pa
 2. The worker deletes only its own ticket in the candidate commit. **It preserves every spec**, even if its checkout has no remaining reference. The coordinator owns final spec cleanup.
 3. The worker commits locally: it loads the `/git-commit` skill via the Skill tool — mandatory; no PR. In parallel it operates only in its assigned worktree and never changes the integration branch.
 4. The worker omits `/implement` §6's next-step hop; the coordinator owns what runs next.
+5. An existing test that contradicts the ticket stays as it is; the worker stops and reports the pair: `STALLED (test-conflict)`. A test whose expectation a Done when condition changes is no conflict — it changes in `/tdd`'s Red step.
 
 Every rejected `/code-review` finding is a `Rejected review finding: <finding> — <why>` bullet: in the ticket's review-fix commit message when `/implement` §5 made one, otherwise in the worker's report, where the coordinator keeps it for §4. This is disclosed self-approval, not a hidden exception.
 
@@ -52,7 +53,7 @@ Failure signature = failing check name plus first error line.
 
 - Rounds 1–3: same implementer, with observed failing output.
 - At round 4, or immediately when consecutive signatures repeat: a fresh implementer takes over with the ticket, assigned checkout and failing output. The previous worker has stopped before handover.
-- Round 5 red, or a repeated signature after handover: STALLED (`round-limit` or `repeat-failure`). No testable seam: `no-seam`.
+- Round 5 red, or a repeated signature after handover: STALLED (`round-limit` or `repeat-failure`). No testable seam: `no-seam`. Existing test against the ticket: `test-conflict`.
 - A new integration failure after the fifth worker-green round cannot gain a sixth attempt: preserve evidence and mark `round-limit`.
 
 Each round reports what changed and what remains red. An unavailable test environment is reported explicitly; a skipped required test does not count as green.
@@ -71,7 +72,7 @@ The coordinator writes the marker on the still-present ticket in the integration
 STALLED (<rule>): <what was built · which check is red · why the loop stopped>
 ```
 
-Rules: `round-limit`, `repeat-failure`, `no-seam`, `denied`. Record the observed stop rule, not a speculative diagnosis. Commit only this change: load the `/git-commit` skill via the Skill tool — mandatory. Direct and transitive dependents remain **parked**; other ready tickets may continue unless the stop is systemic.
+Rules: `round-limit`, `repeat-failure`, `no-seam`, `test-conflict`, `denied`. Record the observed stop rule, not a speculative diagnosis. Commit only this change: load the `/git-commit` skill via the Skill tool — mandatory. Direct and transitive dependents remain **parked**; other ready tickets may continue unless the stop is systemic.
 
 ## 4. Close the queue and open the PR
 
@@ -85,9 +86,12 @@ Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it n
 
 Under 測試, disclose **自我核准痕跡**, per completed ticket, from all of its integrated commits:
 
-- Modified/deleted existing tests: `git show --name-status --diff-filter=MD <commit>`, restricted to test files.
+- Test integrity: run `bash <parent of this skill's base directory>/code-review/check-test-integrity.sh <PR base>` once on the integration branch. Give each `high` and `med` line to the ticket its commit message references, quoted, with the reason that ticket's commit messages or worker report give; a line whose commit belongs to no completed ticket goes under its own `no ticket` entry. `low` and `info` lines stay out; the `SUMMARY` line goes in once, with the file count spelled out when `unchecked` is above 0.
 - `Rejected review finding:` bullets from its commit messages and its worker report.
-- Neither: explicitly `none`.
+- `Tests changed:` and `Special-cased tests:` from its worker report, each when it is not `none`. The script cannot see a test removed in a commit that adds as many assertions elsewhere; `Tests changed:` is the only trace.
+- None of these: explicitly `none`.
+
+An `A` or `D` line at `high` with no reason in either place also goes under 未驗證 as `Test integrity unexplained: <line>`. A `SKIP` line, or no bash to run it: write `test integrity: not checked — <reason>` and list `git show --name-status --diff-filter=MD <commit>` instead, restricted to test files; findings printed beside a `SKIP` still go in. Findings are disclosed, not a gate: quote them as they stand rather than sending a worker back to quiet the script.
 
 Under 未驗證, include all unfinished tickets and their markers, integration failures, skipped required checks and retained candidate branch pointers.
 
