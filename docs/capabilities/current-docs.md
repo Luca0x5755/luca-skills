@@ -36,10 +36,13 @@ PR-DOCS-28 — `/git-commit` 不提交被 git 忽略的檔案，也不用 `git a
 PR-DOCS-29 — `/research` 寫明下載資料與分析腳本的 scratch 目錄在 repo 之外，與 `.scratch/` 不是同一處。
 PR-DOCS-30 — retired：一次性文件的路徑不再由機器檢查。
 PR-DOCS-31 — `check.sh` 的 [30]、[37] 只檢查複本等於正本：`docs/agents/domain.md` 帶有分類範本與 capability 檔形狀的全文，`docs/agents/issue-tracker.md` 帶有分流判準範本的全文。
+PR-DOCS-32 — draft 的畢業判準以 `CLAUDE.md`〈新增技能〉為準，不以天數為條件；`README.md` 只留一句摘要，兩者說法一致。
+PR-DOCS-33 — draft 的畢業證據寫在畢業 PR 內文；repo 裡沒有畢業帳本。
+PR-DOCS-34 — `CLAUDE.md` 寫明觸發評測只用於模型觸發的技能、是訊號不是門檻、不能頂替真實觸發；所列指令帶 `--ablation none`、`--no-publish` 與 `--model`。
 
 ## 驗證
 
 - `bash scripts/check.sh` [30]、[37]：PR-DOCS-31。
 - `bash scripts/check.sh` 整體通過：PR-DOCS-13。
-- PR-DOCS-01～03、15～20、22～25、27～29 是文件規則與技能執行期行為，沒有機械檢查，靠 review。
+- PR-DOCS-01～03、15～20、22～25、27～29、32～34 是文件規則與技能執行期行為，沒有機械檢查，靠 review。
 - PR-DOCS-26 是 git 本身的行為，沒有常駐測試。

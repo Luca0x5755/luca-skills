@@ -82,7 +82,7 @@
 draft 的畢業流程：
 
 1. `skills/draft/<name>/SKILL.md`，跑一次 `scripts/manage.ps1 install <代理>` 讓它可被叫用，並在 `README.md` 的〈試用中〉小節補一行（不變量 3）。
-2. 用兩週。從來沒被觸發 → `description` 的觸發語句寫壞了。觸發了但做錯事 → 該鎖成使用者觸發。內容在真實情境下改過至少一輪。
+2. 用到有證據，不看天數：真實使用中觸發過且做對事，內容在真實情境下改過至少一輪。證據寫進畢業 PR。從來沒被觸發 → `description` 的觸發語句寫壞了。觸發了但做錯事 → 該鎖成使用者觸發。模型觸發的技能可加跑觸發評測（`claude plugin eval --ablation none --no-publish --model <ID>`，題組與含 draft 技能的受測 plugin 都組在 repo 外），用來判斷 `description` 有沒有寫壞；它是訊號、不是門檻，不能頂替真實觸發。畢業與否由使用者判斷。
 3. `git mv` 進 `core/`，同時把 `README.md` 條目從〈試用中〉搬進正式清單、補 `plugin.json` 條目、`ask-luca` 的路由，並拿掉圖上方框的 `draft` class。
 4. `bash scripts/check.sh` 綠了才 commit。
 
