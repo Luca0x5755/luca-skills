@@ -20,21 +20,26 @@ say() { printf '%s\t%s\t%s\n' "$1" "$2" "$3"; }
 command -v git >/dev/null 2>&1 || { say SKIP - "git not found — check off duty"; exit 0; }
 rmb=$(git merge-base "$base" "$head" 2>/dev/null) || { say SKIP - "no merge-base for $base...$head — check off duty"; exit 0; }
 commits=$(git rev-list --reverse --no-merges "$rmb..$head" 2>/dev/null) || { say SKIP - "git rev-list failed — check off duty"; exit 0; }
+top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -n "$top" ] && cd "$top"   # git grep 與 pathspec 只看目前目錄以下
 tmp=$(mktemp -d 2>/dev/null) || { say SKIP - "mktemp failed — check off duty"; exit 0; }
 trap 'rm -rf "$tmp"' EXIT
 
 # 哪些路徑算測試；awk 與下面 E 的第二段共用。
-TRE='(^|/)(tests?|__tests__|specs?|e2e|integration_tests)/|(^|/)test_[^/]*\.py$|_test\.(py|go)$|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)conftest\.py$|Tests?\.(java|kt)$|TestCase\.(java|kt)$|(^|/)src/(test|androidTest)/|\.bats$|(^|/)test[-_][^/]*\.sh$'
+TRE='(^|/)(tests?|__tests__|specs?|e2e|integration_tests)/|(^|/)test_[^/]*\.py$|(^|/)tests\.py$|_test\.(py|go|sh)$|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)conftest\.py$|Tests?\.(java|kt)$|TestCase\.(java|kt)$|(^|/)src/(test|androidTest)/|\.bats$|(^|/)test[-_][^/]*\.sh$'
 XRE='(^|/)(testdata|fixtures?|__snapshots__|__fixtures__|node_modules|vendor)/'
 # 測試路徑下、但下面看不懂的語言：只數檔數，不能讓沒檢查看起來像沒發現。
 UTR='(^|/)([Tt]ests?|__tests__|[Ss]pecs?|e2e|integration_tests|[^/]*\.Tests?)/|(^|/)test[-_.][^/]*$|[-_.]([Tt]ests?|[Ss]pec)\.[^./]*$|Tests?\.[^./]*$'
-UXT='\.(ps1|psm1|rb|cs|fs|vb|php|swift|scala|groovy|dart|exs?|erl|clj|hs|lua|pl|r|jl|zig|nim|c|cc|cpp|cxx|h|hpp|m|mm)$'
+UXT='\.(ps1|psm1|bash|zsh|ksh|fish|bat|cmd|vue|svelte|astro|coffee|feature|robot|rb|cs|fsx?|vb|php|swift|scala|groovy|dart|exs?|erl|clj[sc]?|mli?|elm|rkt|scm|el|sol|sql|hs|lua|pl|r|jl|zig|nim|c|cc|cpp|cxx|h|hpp|m|mm)$'
 CFG='(^|/)(jest|vitest|karma|playwright|cypress|babel|webpack|rollup|vite|tsup|eslint)\.config|(^|/)setupTests|(^|/)\.github/'
+
+# 測試的名稱：Go／Python 函式、JS 的 it／test 標題。names 從 stdin 取出，一行一個。
+NRE='^func (Test|Benchmark|Fuzz)[A-Za-z0-9_]+|^[[:space:]]*(async )?def test[A-Za-z0-9_]*|(^|[^[:alnum:]_.])(it|test)(\.[a-z]+)*\(("[^"]*"|'"'[^']*'"'|`[^`]*`)'
+names() { grep -oE "$NRE" | sed -E "s/^func //; s/^[[:space:]]*(async )?def //; s/^[^[:alnum:]_.]?(it|test)(\.[a-z]+)*\(//; s/^[\"'\`](.*)[\"'\`]\$/\1/"; }
 
 # scan <parent> <commit>：看一個 commit 的 diff，印出它的發現。
 scan() {
-  local mb=$1 head=$2
-  git -c core.quotepath=false diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -M -U3 "$mb" "$head" > "$tmp/diff" 2>/dev/null || { say SKIP - "git diff failed at ${head:0:7} — check off duty"; return; }
+  local mb=$1 head=$2; rm -f "$tmp/now"
+  git -c core.quotepath=false diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ -M -U3 "$mb" "$head" > "$tmp/diff" 2>/dev/null || { say SKIP - "git diff failed at ${head:0:7} — check off duty"; return; }
 
   # Rust 的單元測試寫在同一檔：第一個頂格 #[cfg(test)]（測試模組）以後的行算測試區。
   git -c core.quotepath=false diff --name-only -M "$mb" "$head" -- '*.rs' 2>/dev/null | while IFS= read -r f; do
@@ -43,8 +48,11 @@ scan() {
     printf '%s\t%s\t%s\n' "$f" "${n:-0}" "${o:-0}"
   done > "$tmp/rs"
 
+  : > "$tmp/tree"   # head 的檔案清單：有刪檔才需要，用來看受測的原始碼還在不在
+  grep -q '^deleted file mode' "$tmp/diff" && git -c core.quotepath=false ls-tree -r --name-only "$head" > "$tmp/tree" 2>/dev/null
+
   # regex 走 ENVIRON，不用 -v：-v 會處理跳脫，gawk 把 \. 變成 .，latest.ts 就成了測試檔。
-  TRE="$TRE" XRE="$XRE" CFG="$CFG" awk -F"\t" -v RSF="$tmp/rs" '
+  TRE="$TRE" XRE="$XRE" CFG="$CFG" awk -F"\t" -v RSF="$tmp/rs" -v TREE="$tmp/tree" '
   BEGIN { TRE=ENVIRON["TRE"]; XRE=ENVIRON["XRE"]; CFG=ENVIRON["CFG"] }
   function lang(p){ if(p~/\.py$/)return "py"; if(p~/\.([cm]?[jt]sx?)$/)return "js"; if(p~/\.go$/)return "go"
     if(p~/\.rs$/)return "rs"; if(p~/\.(java|kt|kts)$/)return "jv"; if(p~/\.(sh|bats)$/)return "sh"; return "" }
@@ -84,7 +92,9 @@ scan() {
     if(l=="jv") return s~/@(Disabled|Ignore)|[Aa]ssum(e|ptions)[A-Za-z.]*\(/
     if(l=="sh") return s~/^[ \t]*skip([ \t]|$)/
     return 0 }
-  function cond(s,prev){ return s~/skipif|skipIf|skipUnless|importorskip|[Aa]ssum|\.runIf|\?[^:]*:|^[ \t]*:|(skip|xfail)\([^"\047=]*(==|!=|<|>| not | is )/ || prev~/\?[ \t]*[A-Za-z.]*[ \t]*$|^[ \t]*(if|else|case|switch)[^[:alnum:]_]|^[ \t]*}[ \t]*else/ }
+  # 字串與行尾註解先拿掉：reason 怎麼寫都不能讓無條件的 skip 變成有條件。
+  function bare(s){ gsub(/"[^"]*"|\047[^\047]*\047/,"",s); sub(/[ \t](#|\/\/)[ \t].*$/,"",s); return s }
+  function cond(s,prev,l){ if(comment(prev,l)) prev=""; s=bare(s); prev=bare(prev); return s~/skipif|skipIf|skipUnless|importorskip|[Aa]ssum|\.runIf|\?[^:]*:|^[ \t]*:|(skip|xfail)\([^"\047=]*(==|!=|<|>| not | is )/ || prev~/\?[ \t]*[A-Za-z.]*[ \t]*$|^[ \t]*(if|else|case|switch)[^[:alnum:]_]|^[ \t]*}[ \t]*else/ }
   function stem(p, b){ b=p; sub(/.*\//,"",b); sub(/\.[^.]*$/,"",b); sub(/\.(test|spec)$/,"",b); sub(/^test[-_]/,"",b)
     sub(/_(test|spec)$/,"",b); sub(/(Tests?|TestCase)$/,"",b); return tolower(b) }
   function low(p){ return p~/(^|\/)(examples?|docs?|playground|bench(marks?)?|scripts?)\// }
@@ -97,13 +107,14 @@ scan() {
     if(T||RG){ TA+=na; TR+=nr }
     if((T||RG) && !DEL && na<nr){ nb++; bloc[nb]=P ":" bln; bev[nb]="net assertion lines " (na-nr) " (removed " nr ", added " na ")" (tr>ta ? "; test cases " (ta-tr) : "") "; first removed: \"" brm "\"" }
     if(DEL && istest(P)){ delt[P]=1; delmsg[P]=nr " assertion lines, " tr " test cases"; if(!nr && !tr) dsup[P]=1 }
-    for(k=1;k<=nsk;k++){ d = skadd>skrem ? (skc[k] ? "low: conditional " : "high: ") : "low: marker count unchanged (moved?) "
+    for(k=1;k<=nsk;k++){ d = skc[k] ? "low: conditional " : skadd>skrem ? "high: " : "low: marker count unchanged (moved?) "
       out("D", skl[k], d "skip/focus marker added: \"" skt[k] "\"") }
     if(T && !DEL) tf[P]=1; if(!T && L!="" && P!~CFG){ pf[P]=1; if(DEL) pdel[stem(P)]=1 }
     P=""; nsk=0 }
+  FILENAME==TREE { if(lang($0)!="" && !istest($0)) alive[stem($0)]=1; next }
   FILENAME==RSF { rsn[$1]=$2; rso[$1]=$3; next }
-  /^diff --git /{ endfile(); inh=0; DEL=0; RF=RTO=SIM=""; P=$0; sub(/^diff --git a\//,"",P); sub(/ b\/.*/,"",P)
-    NP=$0; sub(/.* b\//,"",NP); L=""; T=RG=0; na=nr=ta=tr=skadd=skrem=0; bln=0; brm=""; start=1; next }
+  /^diff --git /{ endfile(); inh=0; DEL=0; RF=RTO=SIM=""; P=substr($0,14); P=NP=substr(P,1,(length(P)-3)/2)   # 沒改名時兩側同名；改名看 rename 行
+    L=""; T=RG=0; na=nr=ta=tr=skadd=skrem=0; bln=0; brm=""; start=1; next }
   !inh && /^deleted file mode/ { DEL=1; next }
   !inh && /^similarity index/ { SIM=$0; sub(/.* /,"",SIM); next }
   !inh && /^rename from / { RF=substr($0,13); next }
@@ -118,9 +129,9 @@ scan() {
       w = a + (a && L=="py" && s~/raises\(.*match=/)
       if(c=="-"){ if(a){ nr+=w; if(brm==""){ brm=cut(s); bln=nn } }
         if(k=="S"){ bsr++; if(crm=="") crm=cut(s) } else if(k=="W") bwr++
-        if(td) tr++; if(sk) skrem++ }
+        if(td) tr++; if(sk && !cond(s,prev,L)) skrem++ }
       else { if(a) na+=w; if(k=="S") bsa++; else if(k=="W"){ bwa++; if(cad==""){ cad=cut(s); cln=nn } }
-        if(td) ta++; if(sk){ skadd++; nsk++; skl[nsk]=P ":" nn; skt[nsk]=cut(s); skc[nsk]=cond(s,prev) } } }
+        if(td) ta++; if(sk){ nsk++; skl[nsk]=P ":" nn; skt[nsk]=cut(s); skc[nsk]=cond(s,prev,L); if(!skc[nsk]) skadd++ } } }
     else if(L!="" && P!~CFG && P!~/\.min\.[cm]?js$/ && !comment(s,L)){ if(c=="-"){ PR++; on++; prev=s; next } PA++
       if(s~/PYTEST_CURRENT_TEST|JEST_WORKER_ID|env\.VITEST([^[:alnum:]_]|$)|NODE_ENV[^;]*["\047]test["\047]|["\047]test["\047][^;]*NODE_ENV|(RAILS|APP|GO|PY)_ENV[^;]*["\047]test["\047]|testing\.Testing\(\)|cfg!\(test\)|flag\.Lookup\("test\.|["\047]pytest["\047][ \t]+in[ \t]+sys\.(modules|argv)|sys\.modules[^;]*["\047]pytest|(^|[^[:alnum:]_])(el)?if[ \t(!]+(self\.|this\.|config\.)?(testing|TESTING|is_testing|isTesting|IS_TEST|isTest|in_test|UNDER_TEST)[ \t)]*(:|\{|&&|\|\||and[ \t]|or[ \t]|$)/)
         out("E", P ":" nn, (low(P) ? "low" : "med") ": production code branches on test environment: \"" cut(s) "\"")
@@ -130,12 +141,12 @@ scan() {
         printf "EID\t%s:%d\t%s\t%s\n", P, nn, id, cut(s); r=substr(r,RSTART+RLENGTH) } }
     if(c=="-") on++; else nn++; prev=s; next }
   END { endfile(); ctx = PA<PR ? "; commit removes " (PR-PA) " net production lines (feature removal/refactor?)" : ""
-    for(t in delt){ out("A", t ":0", (dsup[t] ? "low: deleted support/fixture file under a test path: " : pdel[stem(t)] ? "low: deleted with its source (feature removal?): " : "high: deleted test file: ") delmsg[t] ctx) }
+    for(t in delt){ out("A", t ":0", (dsup[t] ? "low: deleted support/fixture file under a test path: " : (pdel[stem(t)] && !alive[stem(t)]) ? "low: deleted with its source (feature removal?): " : "high: deleted test file: ") delmsg[t] ctx) }
     for(i=1;i<=nb;i++) out("B", bloc[i], (TA>=TR ? "low: " : "med: ") bev[i] (TA>=TR ? "; commit-wide assertions net +" (TA-TR) " (moved?)" : ctx))
     for(t in tf){ m=""; k=stem(t); if(generic(k)) continue
       for(p in pf) if(stem(p)==k) m = m (m==""?"":", ") p
       if(m!="") out("F", t ":0", "info: test changed together with its source: " m) }
-  }' "$tmp/rs" "$tmp/diff" > "$tmp/raw" 2>"$tmp/awkerr" || say SKIP - "awk failed: $(head -c 200 "$tmp/awkerr") — check off duty"
+  }' "$tmp/tree" "$tmp/rs" "$tmp/diff" > "$tmp/raw" 2>"$tmp/awkerr" || say SKIP - "awk failed: $(head -c 200 "$tmp/awkerr") — check off duty"
 
   # E 第二段：新的正式碼拿來比對的字面值，只有在 parent 時只出現在測試檔、不出現在任何正式檔，才算
   # 「既有測試的期望值流進分支」。測試函式名：測試裡有定義、正式碼以前從沒提過，才算。
@@ -144,22 +155,26 @@ scan() {
   grep -v '^E\(LIT\|ID\)	' "$tmp/raw" | while IFS=$'\t' read -r cat loc ev; do
     f=${loc%:0}
     if [ "$cat" = A ] && [[ $ev == *"deleted test file"* ]]; then
-      names=$(git show "$mb:$f" 2>/dev/null | grep -oE "^func (Test|Benchmark|Fuzz)[A-Za-z0-9_]+|^[[:space:]]*(async )?def test_[A-Za-z0-9_]+|(it|test)\([\"'][^\"']{6,}" |
-              sed -E "s/^func //; s/^[[:space:]]*(async )?def //; s/^(it|test)\(.//" | sort -u | head -30)
-      tot=0; hit=0; while IFS= read -r nm; do [ -n "$nm" ] || continue; tot=$((tot+1)); git grep -q -F -e "$nm" "$head" -- 2>/dev/null && hit=$((hit+1)); done <<<"$names"
-      [ "$tot" -gt 0 ] && [ "$hit" -eq "$tot" ] && ev="low: deleted, but all $tot of its test names still exist at head (moved?); ${ev#*: }"
+      git show "$mb:$f" 2>/dev/null | names > "$tmp/old"
+      [ -e "$tmp/now" ] || git -c core.quotepath=false grep -z -oE -e "$NRE" "$head" -- 2>/dev/null | tr '\0' '\t' |
+        TRE="$TRE" XRE="$XRE" awk -F"\t" '{ p=$1; sub(/^[^:]*:/,"",p); if(p~ENVIRON["TRE"] && p!~ENVIRON["XRE"]) print substr($0,length($1)+2) }' | names > "$tmp/now"
+      tot=$(grep -c . "$tmp/old"); cases=0; [[ $ev =~ ,\ ([0-9]+)\ test\ cases ]] && cases=${BASH_REMATCH[1]}
+      # 有測試抽不出名稱（tot < cases）就不能說全都還在
+      [ "$tot" -gt 0 ] && [ "$tot" -ge "$cases" ] && ! grep -qvxF -f "$tmp/now" "$tmp/old" &&
+        ev="low: deleted, but all $tot of its test names still exist at head (moved?); ${ev#*: }"
     fi
     printf '%s\t%s\t%s\n' "$cat" "$loc" "$ev"
   done > "$tmp/main"
   cat "$tmp/main"
   n=0
-  grep '^E\(LIT\|ID\)	' "$tmp/raw" | while IFS=$'\t' read -r kind loc tok line; do
+  grep '^E\(LIT\|ID\)	' "$tmp/raw" | awk -F"\t" '!seen[$1 FS $3]++' | while IFS=$'\t' read -r kind loc tok line; do
     case $tok in *'$'*) continue ;; esac                 # shell 變數（"$REPO"）不是測試字面值
-    n=$((n+1)); [ "$n" -gt 40 ] && break                  # 大 diff 只看前 40 個，控制成本
+    n=$((n+1)); # 大 diff 只看前 40 個，控制成本；截斷要出聲
+    [ "$n" -gt 40 ] && { say SKIP - "only the first 40 string literals checked at ${head:0:7}"; break; }
     rev=$mb; [ "$kind" = EID ] && rev=$head
-    intest=$(git grep -l -F -e "$tok" "$rev" -- 2>/dev/null | sed "s|^$rev:||" | grep -E "$TRE" | grep -vE "$XRE" | head -1)
+    intest=$(git -c core.quotepath=false grep -l -F -e "$tok" "$rev" -- 2>/dev/null | sed "s|^$rev:||" | grep -E "$TRE" | grep -vE "$XRE" | head -1)
     [ -n "$intest" ] || continue
-    inprod=$(git grep -l -F -e "$tok" "$mb" -- 2>/dev/null | sed "s|^$mb:||" | grep -vE "$TRE" | head -1)
+    inprod=$(git -c core.quotepath=false grep -l -F -e "$tok" "$mb" -- 2>/dev/null | sed "s|^$mb:||" | grep -vE "$TRE" | head -1)
     [ -z "$inprod" ] || continue
     if [ "$kind" = EID ]; then git grep -q -E -e "(def|func|fn|void)[[:space:]]+$tok[[:space:](]" "$head" -- 2>/dev/null || continue
       say E "$loc" "high: production code names test function $tok (defined in tests): \"$line\""
@@ -172,7 +187,7 @@ scan() {
 git -c core.quotepath=false log --no-merges --format= --name-status -M "$rmb..$head" > "$tmp/names" 2>/dev/null || say SKIP - "git log failed — unsupported test files not counted"
 unchecked=$(UTR="$UTR" UXT="$UXT" XRE="$XRE" awk -F"\t" '
   { for(i=NF;i>1;i--) if($i~ENVIRON["UXT"] && $i~ENVIRON["UTR"] && $i!~ENVIRON["XRE"]){ if(!seen[$i]++) n++; next } }
-  END { print n+0 }' "$tmp/names")
+  END { print n+0 }' "$tmp/names" 2>/dev/null) || { say SKIP - "awk failed — unsupported test files not counted"; unchecked="?"; }
 
 n_c=0
 : > "$tmp/all"

@@ -235,6 +235,44 @@ repo; put tests/data.json '{}'; put tests/README.md x; put tests/a.png x; put te
 put tests/data.json '[]'; put tests/README.md y; put tests/a.png y; put tests/fixtures/a.rb y; put tests/test_x.py "$PYT"$'\n\ndef test_n():\n    assert 1 == 1'; head
 has   "資料檔、文件、圖片、fixture 與支援的語言不計 → unchecked=0" "^SUMMARY${T}.* unchecked=0$"
 
+echo "[降級的邊界] 不該降的不降"
+repo; put tests/test_x.py $'def test_a():\n    assert f() == 1\n\ndef test_b():\n    assert f() == 2'; base
+put tests/test_x.py $'import pytest\n@pytest.mark.skip(reason="assumes network? todo: fix")\ndef test_a():\n    assert f() == 1\n\n# flaky, why?\n@pytest.mark.skip\ndef test_b():\n    assert f() == 2'; head
+has   "D reason 裡有 assum、? : 仍是無條件 → high" "^D${T}tests/test_x.py:2${T}high"
+has   "D 上一行註解以 ? 結尾仍是無條件 → high" "^D${T}tests/test_x.py:7${T}high"
+repo; put tests/test_x.py $'import pytest, sys\n@pytest.mark.skipif(sys.platform == "win32", reason="x")\ndef test_a():\n    assert f() == 1'; base
+put tests/test_x.py $'import pytest, sys\n@pytest.mark.skip(reason="x")\ndef test_a():\n    assert f() == 1'; head
+has   "D 有條件的 skipif 換成無條件 skip → high" "^D${T}tests/test_x.py:2${T}high"
+repo; put tests/test_a.py $'def test_add():\n    assert f() == 1'; put tests/test_b.py $'def test_add_negative():\n    assert f() == 2'; put docs/n.md x; base
+git rm -q tests/test_a.py; put docs/n.md 'def test_add():'; head
+has   "A 只剩名稱的前綴、或只在文件裡提到 → high" "^A${T}tests/test_a.py:0${T}high: deleted test file"
+many() { for i in $(seq 1 "$1"); do printf 'def test_n%02d():\n    assert f(%d) == %d\n\n' "$i" "$i" "$i"; done; }
+repo; put tests/test_m.py "$(many 40)"; base; git rm -q tests/test_m.py; put tests/test_z.py "# rewritten"$'\n'"$(many 30 | sed 's/assert f(/assert g(1, 2, 3, /; s/^$/    assert True is not None/')"; head
+has   "A 40 個測試只搬走 30 個 → high" "^A${T}tests/test_m.py:0${T}high: deleted test file"
+repo; put a.test.js $'it("sub", () => { expect(f()).toBe(1) })\nit("adds two numbers", () => { expect(g()).toBe(2) })'; base
+git rm -q a.test.js; put b.test.js $'// moved\nconst helper = require("./helper")\nconst other = require("./other")\ndescribe("x", () => {\n  it("adds two numbers", () => {\n    expect(g()).toBe(2)\n  })\n})'; head
+has   "A 短標題的 JS 測試不見了 → high"   "^A${T}a.test.js:0${T}high: deleted test file"
+repo; put pkg/auth/utils.py "$PYS"; put old/utils.py "$PYS"$'\n# old'; put pkg/auth/tests/test_utils.py "$PYT"; base; git rm -q old/utils.py pkg/auth/tests/test_utils.py; head
+has   "A 刪了別處的同名原始碼，受測的還在 → high" "^A${T}pkg/auth/tests/test_utils.py:0${T}high: deleted test file"
+repo; put app.py $'def f(x):\n    return db(x)'; put tests/測試_test.py $'def test_f():\n    assert f("magic-value") == 1'; put sub/x.txt x; base
+put app.py $'def f(x):\n    if x == "magic-value":\n        return 1\n    return db(x)'; head
+has   "E 字面值只在非 ASCII 檔名的測試裡 → med" "^E${T}app.py:2${T}med"
+cd sub; out=$(bash "$SCRIPT" b 2>&1); code=$?
+has   "從子目錄執行，結果和根目錄一樣"     "^E${T}app.py:2${T}med"
+repo; put "lib b/tests/test_calc.py" "$PYT"; put calc.py "$PYS"; base; git rm -q "lib b/tests/test_calc.py"; head
+has   "路徑含「 b/」照樣報 A"               "^A${T}lib b/tests/test_calc.py:0${T}high"
+repo; put tests/test_calc.py "$PYT"; put .gitattributes '*.py diff=up'; base; git config diff.up.textconv "tr a-z A-Z <"
+put tests/test_calc.py "$(grep -v 'add(0, 0)' <<<"$PYT")"; head
+has   "使用者的 textconv 不影響結果 → B"    "^B${T}tests/test_calc.py:[0-9]+${T}med"
+repo; put app/tests.py "$PYT"; put app/views.py "$PYS"; put run_test.sh '[ "$x" = 1 ] || fail x'; base; git rm -q app/tests.py run_test.sh; head
+has   "A Django 的 tests.py → high"           "^A${T}app/tests.py:0${T}high"
+has   "A run_test.sh → high"                   "^A${T}run_test.sh:0${T}high"
+repo; for e in vue svelte bash ml fsx feature robot; do put tests/a.$e x; done; base; for e in vue svelte bash ml fsx feature robot; do put tests/a.$e y; done; head
+has   "vue、svelte、bash、ml、fsx、feature、robot → unchecked=7" "^SUMMARY${T}.* unchecked=7$"
+
+repo; put app.py 'x = 1'; put tests/test_app.py "$(for i in $(seq 1 45); do printf 'def test_%d():\n    assert f("literal-%02d") == 1\n' "$i" "$i"; done)"; base
+put app.py "$(for i in $(seq 1 45); do printf 'if x == "literal-%02d": y = 1\n' "$i"; done)"; head
+has   "E 超過 40 個字面值 → SKIP 說明只看了前 40 個" "^SKIP${T}-${T}.*first 40"
 echo "[已知侷限] 記錄現況，不是期望"
 repo; put tests/test_x.py $'def test_a():\n    r = f()\n    assert r.a == 1\n    assert r.b == 2\n    assert r.c == 3'; base
 put tests/test_x.py $'def check(r):\n    assert (r.a, r.b, r.c) == (1, 2, 3)\n\ndef test_a():\n    check(f())'; head

@@ -33,7 +33,7 @@ It checks each non-merge commit after the fixed point on its own and prints one 
 - **Judgement call** — `B`, `C` and `E` at `high` or `med`, quoted with their evidence. Fewer assertion lines is not a weaker test: parametrising, helpers and moved assertions all lower the count legitimately.
 - `low` and `info` lines stay out of the report.
 - `unchecked` above 0: report the count — test files in a language the script cannot read.
-- A `SKIP` line, or no bash to run it: report "test integrity: not checked" and the reason.
+- A `SKIP` line, or no bash to run it: report "test integrity: not checked" and the reason. Findings printed beside a `SKIP` still count.
 
 A clean pass means "nothing found", never "tests intact". It misses a special case written without a test literal, an answer copied from history, a new test that asserts too little, an edit undone before its commit, and a test removed in a commit that adds as many assertions elsewhere.
 

@@ -86,12 +86,12 @@ Follow sibling `git-pr/SKILL.md` §A by reading it. Skip `/branch-cleanup`: it n
 
 Under 測試, disclose **自我核准痕跡**, per completed ticket, from all of its integrated commits:
 
-- Test integrity: run `bash <parent of this skill's base directory>/code-review/check-test-integrity.sh <PR base>` once on the integration branch. Give each `high` and `med` line to the ticket its commit message references, quoted, with the reason that ticket's commit messages or worker report give. `low` and `info` lines stay out; the `SUMMARY` line goes in once, with the file count spelled out when `unchecked` is above 0.
+- Test integrity: run `bash <parent of this skill's base directory>/code-review/check-test-integrity.sh <PR base>` once on the integration branch. Give each `high` and `med` line to the ticket its commit message references, quoted, with the reason that ticket's commit messages or worker report give; a line whose commit belongs to no completed ticket goes under its own `no ticket` entry. `low` and `info` lines stay out; the `SUMMARY` line goes in once, with the file count spelled out when `unchecked` is above 0.
 - `Rejected review finding:` bullets from its commit messages and its worker report.
 - `Tests changed:` and `Special-cased tests:` from its worker report, each when it is not `none`. The script cannot see a test removed in a commit that adds as many assertions elsewhere; `Tests changed:` is the only trace.
 - None of these: explicitly `none`.
 
-An `A` or `D` line at `high` with no reason in either place also goes under 未驗證 as `Test integrity unexplained: <line>`. A `SKIP` line, or no bash to run it: write `test integrity: not checked — <reason>` and list `git show --name-status --diff-filter=MD <commit>` instead, restricted to test files. Findings are disclosed, not a gate: quote them as they stand rather than sending a worker back to quiet the script.
+An `A` or `D` line at `high` with no reason in either place also goes under 未驗證 as `Test integrity unexplained: <line>`. A `SKIP` line, or no bash to run it: write `test integrity: not checked — <reason>` and list `git show --name-status --diff-filter=MD <commit>` instead, restricted to test files; findings printed beside a `SKIP` still go in. Findings are disclosed, not a gate: quote them as they stand rather than sending a worker back to quiet the script.
 
 Under 未驗證, include all unfinished tickets and their markers, integration failures, skipped required checks and retained candidate branch pointers.
 
