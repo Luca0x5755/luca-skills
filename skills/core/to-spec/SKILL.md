@@ -81,11 +81,11 @@ Specs written before IDs existed get numbered **on demand** — a promise takes 
 - **A success indicator is measured, not tested.** Anything a test assertion can check is a promise. An indicator nobody will actually measure is cut; one missing its target value or milestone goes under Open questions.
 - **Behaviour, not implementation.** The spec says what must be true. How to build it is `/to-tickets` and `/implement`.
 - **Do not invent.** Anything not settled in the conversation goes under Open questions. Filling a gap with a plausible guess is how a spec quietly becomes wrong.
-- **Show the draft before publishing.** Let the user edit, then publish.
+- **A local spec publishes first, a remote one shows its draft first.** A local commit can be undone: publish it, and a change the user asks for lands as another commit. A remote issue cannot be recalled: show the draft with only the points that need the user's judgement, and create the issue once they approve.
 
 ## Finish
 
-**Route.** The destination follows the criteria at the top of `docs/agents/issue-tracker.md` — the criteria live there only. The default is 本機議題, published directly. The `remote` argument → 遠端議題, published directly. The one proposal: when the work is expected to take more than one PR, propose 遠端議題 with a one-line reason, and the user confirms once. A spec going remote carries the `## 交付段` section. No remote recorded → local, and a `remote` argument is reported as unavailable.
+**Route.** The destination follows the criteria at the top of `docs/agents/issue-tracker.md` — the criteria live there only. The default is 本機議題, published directly. The `remote` argument → 遠端議題. The one proposal: when the work is expected to take more than one PR, propose 遠端議題 with a one-line reason, and the user confirms once. A spec going remote carries the `## 交付段` section. No remote recorded → local, and a `remote` argument is reported as unavailable.
 
 **Acceptance issue — argument only.** With the `acceptance` argument, create one on the remote alongside the spec, carrying a copy of any `## Success indicators`; the PR references it with the non-closing form recorded in that file, so a person closes it after accepting. The argument is the only trigger. A spec with `## Success indicators` and no acceptance issue → the publish report says in one line that the indicators have no acceptance issue to be measured against, and that re-running with `acceptance` or creating one by hand keeps them. No remote recorded → an `acceptance` argument is reported as unavailable.
 
@@ -93,8 +93,14 @@ Publish per `docs/agents/issue-tracker.md` and report the URL or path. On a loca
 
 **Commit — mandatory, commit only.** Load the `/git-commit` skill via the Skill tool — mandatory — for the files this skill wrote. Nothing written → no commit.
 
-Then decide the route from the spec just written and report it as **one chain** — each hop tagged with the trigger that fired, hops that did not fire left out: `/frontend-spec` (UI surface) → `/to-tickets` (multi-session).
+Then close with these, in the session's language, and nothing else beyond the argument and indicator notices above:
 
-1. `/to-architecture` — a multi-session build whose stack, data model or API contracts are not yet in the truth layer.
-2. `/frontend-spec` — the spec has a UI surface.
-3. Last hop: `/to-tickets` for a multi-session build, `/implement` for one session of work.
+1. Where the spec is.
+2. The points that need the user's judgement — whatever this skill decided that the conversation did not. None → leave it out.
+3. The next step as **one hop tagged with its trigger** — the first match, since each later skill reports its own:
+   - `/grill-with-docs` — an open question blocks the build. An open question that does not block is listed under 2 and leaves the hop alone.
+   - `/to-architecture` — a multi-session build whose stack, data model or API contracts are not yet in the truth layer.
+   - `/frontend-spec` — the spec has a UI surface.
+   - `/to-tickets` — a multi-session build.
+   - `/implement` — one session of work.
+4. One line saying that running the next hop is the confirmation, and replying instead changes anything. For a local spec that run is the approval; its commit is not. When the hop is `/grill-with-docs`, the line says instead that the spec stays unapproved until the open question is settled.

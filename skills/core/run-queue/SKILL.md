@@ -7,7 +7,7 @@ argument-hint: 預設串行；parallel 或 parallel=2 啟用兩個 worker，para
 
 # Run Queue
 
-Drain the local ticket queue to an opened PR. The human gate is the **published spec**: spec and tickets are committed only after the user approves them. The run is unattended after that; merging the PR remains the user's action.
+Drain the local ticket queue to an opened PR. The human gate is the **published tickets**: `/to-tickets` commits them only after the user approves the set. The run is unattended after that; merging the PR remains the user's action.
 
 This is the bounded local-queue flow. `/implement-spec` is the separate, steerable whole-spec flow across configured trackers. Local tickets cut from one 交付段 of a remote spec are ordinary queue input; the remote spec itself stays on the tracker. Suggest `/implement-spec` when there are no local tickets; never invoke it automatically. Workers must never invoke either orchestrator.
 
