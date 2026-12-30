@@ -9,7 +9,7 @@ argument-hint: 預設本機、不建驗收議題；remote 放遠端，acceptance
 
 Collapse what the current conversation settled into a written spec, then publish it.
 
-**No interview.** This skill synthesises what was already decided. If questions remain open, the conversation was not finished — go back to `/grill-with-docs`. A spec that papers over an unresolved branch buys nothing.
+**No interview.** This skill synthesises what was already decided. A question still open goes under Open questions; Finish decides whether it blocks the build. A spec that papers over an unresolved branch buys nothing.
 
 The issue tracker was configured by `/setup-skills` — read `docs/agents/issue-tracker.md`. If it is missing, tell the user to run `/setup-skills` first; resume after the tracker is configured.
 
@@ -81,7 +81,7 @@ Specs written before IDs existed get numbered **on demand** — a promise takes 
 - **A success indicator is measured, not tested.** Anything a test assertion can check is a promise. An indicator nobody will actually measure is cut; one missing its target value or milestone goes under Open questions.
 - **Behaviour, not implementation.** The spec says what must be true. How to build it is `/to-tickets` and `/implement`.
 - **Do not invent.** Anything not settled in the conversation goes under Open questions. Filling a gap with a plausible guess is how a spec quietly becomes wrong.
-- **A local spec publishes first, a remote one shows its draft first.** A local commit can be undone: publish it, and a change the user asks for lands as another commit. A remote issue cannot be recalled: show the draft with only the points that need the user's judgement, and create the issue once they approve.
+- **A local spec publishes first, a remote one shows its draft first.** A local commit can be undone: publish it, and a change the user asks for lands as another commit. An open spec already covering this work is updated in place, its promise IDs kept. A remote issue cannot be recalled: show the full draft, ask with only the points that need the user's judgement, and create the issue once they approve.
 
 ## Finish
 
@@ -103,4 +103,4 @@ Then close with these, in the session's language, and nothing else beyond the ar
    - `/frontend-spec` — the spec has a UI surface.
    - `/to-tickets` — a multi-session build.
    - `/implement` — one session of work.
-4. One line saying that running the next hop is the confirmation, and replying instead changes anything. For a local spec that run is the approval; its commit is not. When the hop is `/grill-with-docs`, the line says instead that the spec stays unapproved until the open question is settled.
+4. One line saying that running the next hop is the confirmation, and replying instead changes anything. For a local spec that run is the approval; its commit is not. When a local spec's hop is `/grill-with-docs`, the line says instead that the spec stays unapproved until the open question is settled.
