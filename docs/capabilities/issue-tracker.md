@@ -27,6 +27,20 @@ PR-TRACKER-18 — `to-spec` 只在帶 `acceptance` 參數時於遠端建驗收�
 PR-TRACKER-19 — 本機議題做不完時，在遠端建帶交付段清單的規格：目前分支的工作為交付段 1，未完成票的內容併入後續交付段；同一次 commit 以 `git rm` 刪除本機規格與剩餘的票。不設遠端轉本機的反向流程。
 PR-TRACKER-20 — `run-queue` 接受從遠端規格交付段切出的本機票；PR 對規格的引用，最後一段且全部票完成時用關閉引用，否則用非關閉引用加 `（交付段 N）`。
 PR-TRACKER-21 — `/setup-skills` 每次執行都把 `issue-routing.md` 逐字寫成 `docs/agents/issue-tracker.md` 的 `## 分流判準`；重跑時與來源不同就秀差異、提議更新。
+PR-TRACKER-22 — `/to-spec` 把規格放本機議題時，寫入檔案並 commit，不先請使用者確認；使用者回覆要改時，改完再 commit 一次。同一件工作已有未完成的規格時，就地更新並沿用承諾 ID。
+PR-TRACKER-23 — `/to-spec` 把規格放遠端議題時，先顯示完整草稿，使用者同意後才建立議題；請求確認時只列需要使用者判斷的事，不預告提交細節與下一步。
+PR-TRACKER-24 — retired：由 PR-TRACKER-29 取代
+PR-TRACKER-25 — retired：由 PR-TRACKER-30 取代
+PR-TRACKER-26 — `/to-architecture` 的下一步只報第一個符合的：有 UI → `/frontend-spec`；多 session → `/to-tickets`；其餘 → `/implement`。
+PR-TRACKER-27 — retired：由 PR-TRACKER-31 取代
+PR-TRACKER-28 — `/to-tickets` 先顯示整組票，使用者同意後才 commit；`/run-queue` 的人工關卡是票的核可，不是規格的 commit。
+PR-TRACKER-29 — `/to-spec` 發佈後的回報只有四項：規格位置、需要使用者判斷的事（沒有就省略）、一個附觸發原因的下一步，以及一句「執行下一步就代表確認，要改直接回覆」。PR-TRACKER-18 要求的成功指標提醒與參數不可用的回報不受此限。
+PR-TRACKER-30 — `/to-spec` 發佈後的下一步只報第一個符合的：多 session 且技術棧、資料模型或 API 契約還不在真相層 → `/to-architecture`；有 UI → `/frontend-spec`；多 session → `/to-tickets`；其餘 → `/implement`。
+PR-TRACKER-31 — 本機規格的 commit 不算核可；使用者對它執行下一個技能才算。`/implement-spec` 把使用者對該規格的叫用視為核可證據。
+PR-TRACKER-32 — 一個問題的答案會新增、修改或刪掉一條承諾，而使用者還沒表態，就是必問的問題。`/to-spec` 有 1 到 3 題必問時，先編號提問並各附建議答案，使用者回「好」就採用全部建議；每次回覆後重新檢查，沒回答的或新出現的必問問題問完才發佈。沒有必問的問題時直接發佈，不提問。
+PR-TRACKER-33 — 必問的問題超過 3 題時，`/to-spec` 不寫規格，列出這些問題，下一步報 `/grill-with-docs`。
+PR-TRACKER-34 — 使用者說過之後再決定的問題，`/to-spec` 不再問，列進 `## Open questions`。從對話推論出來、已寫成承諾的內容也不提問，列在收尾的「需要使用者判斷的事」。
+PR-TRACKER-35 — 遠端規格的必問問題與草稿一起提出，使用者回「好」就同時接受建議與草稿；回答改動了草稿，就重新顯示，同意後才建立議題。
 
 ## 驗證
 
