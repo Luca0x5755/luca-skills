@@ -9,7 +9,7 @@ argument-hint: 預設本機、不建驗收議題；remote 放遠端，acceptance
 
 Collapse what the current conversation settled into a written spec, then publish it.
 
-**No interview.** This skill synthesises what was already decided. A question still open goes under Open questions; Finish decides whether it blocks the build. A spec that papers over an unresolved branch buys nothing.
+**No interview.** This skill synthesises what was already decided. The one exception is a must-ask question (see *Ask before publishing*). A spec that papers over an unresolved branch buys nothing.
 
 The issue tracker was configured by `/setup-skills` — read `docs/agents/issue-tracker.md`. If it is missing, tell the user to run `/setup-skills` first; resume after the tracker is configured.
 
@@ -74,13 +74,29 @@ Read the IDs already issued before issuing more. The ledger is the truth layer �
 
 Specs written before IDs existed get numbered **on demand** — a promise takes a number when something downstream first needs to cite it, never in one sweep. Bulk numbering freezes hundreds of IDs the moment it writes them, and most are never cited.
 
+## Ask before publishing
+
+List every question the conversation left open, then sort each by one test: **would its answer add, change or drop a promise?**
+
+- **Yes, and the user has taken no position** → **must-ask**. "The build can start without it" is not part of the test.
+- **The user put it off** ("decide later") → `## Open questions`, unasked.
+- **No** → `## Open questions`, unasked.
+
+A promise the user's own words entail is an inference: write it, and list it in the closing report. A promise their words do not entail is a guess, and its question is must-ask.
+
+Then count the must-ask questions:
+
+- **None** → publish.
+- **1–3** → stop before writing the file. Number them, give each a recommended answer, and say that a plain yes takes every recommendation. Publish once the user replies. For a remote spec, ask them together with the draft.
+- **More than 3** → the interview was not finished. Write nothing, list the questions, and report the next step as `/grill-with-docs` (more than 3 must-ask questions).
+
 ## Rules
 
 - **Use the project's vocabulary.** Read `GLOSSARY.md` first. A spec that invents its own words forces a translation step on every reader.
-- **A promise that cannot be enumerated is not a promise.** 「登入要好用」 cannot be traced or tested; 「會員以正確憑證登入後導向儀表板」 can. A Scope line that resists being written as a numbered promise means the conversation left it vague — that belongs under Open questions, not under a number.
+- **A promise that cannot be enumerated is not a promise.** 「登入要好用」 cannot be traced or tested; 「會員以正確憑證登入後導向儀表板」 can. A Scope line that resists being written as a numbered promise means the conversation left it vague — that is an open question, not a number.
 - **A success indicator is measured, not tested.** Anything a test assertion can check is a promise. An indicator nobody will actually measure is cut; one missing its target value or milestone goes under Open questions.
 - **Behaviour, not implementation.** The spec says what must be true. How to build it is `/to-tickets` and `/implement`.
-- **Do not invent.** Anything not settled in the conversation goes under Open questions. Filling a gap with a plausible guess is how a spec quietly becomes wrong.
+- **Do not invent.** Anything not settled in the conversation goes through *Ask before publishing*. Filling a gap with a plausible guess is how a spec quietly becomes wrong.
 - **A local spec publishes first, a remote one shows its draft first.** A local commit can be undone: publish it, and a change the user asks for lands as another commit. An open spec already covering this work is updated in place, its promise IDs kept. A remote issue cannot be recalled: show the full draft, ask with only the points that need the user's judgement, and create the issue once they approve.
 
 ## Finish
@@ -98,9 +114,8 @@ Then close with these, in the session's language, and nothing else beyond the ar
 1. Where the spec is.
 2. The points that need the user's judgement — whatever this skill decided that the conversation did not. None → leave it out.
 3. The next step as **one hop tagged with its trigger** — the first match, since each later skill reports its own:
-   - `/grill-with-docs` — an open question blocks the build. An open question that does not block is listed under 2 and leaves the hop alone.
    - `/to-architecture` — a multi-session build whose stack, data model or API contracts are not yet in the truth layer.
    - `/frontend-spec` — the spec has a UI surface.
    - `/to-tickets` — a multi-session build.
    - `/implement` — one session of work.
-4. One line saying that running the next hop is the confirmation, and replying instead changes anything. For a local spec that run is the approval; its commit is not. When a local spec's hop is `/grill-with-docs`, the line says instead that the spec stays unapproved until the open question is settled.
+4. One line saying that running the next hop is the confirmation, and replying instead changes anything. For a local spec that run is the approval; its commit is not.
