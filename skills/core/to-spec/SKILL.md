@@ -78,8 +78,8 @@ Specs written before IDs existed get numbered **on demand** — a promise takes 
 
 List every question the conversation left open, then sort each by one test: **would its answer add, change or drop a promise?**
 
+- **The user put it off** ("decide later") → `## Open questions`, unasked, whatever its answer would change.
 - **Yes, and the user has taken no position** → **must-ask**. "The build can start without it" is not part of the test.
-- **The user put it off** ("decide later") → `## Open questions`, unasked.
 - **No** → `## Open questions`, unasked.
 
 A promise the user's own words entail is an inference: write it, and list it in the closing report. A promise their words do not entail is a guess, and its question is must-ask.
@@ -87,8 +87,8 @@ A promise the user's own words entail is an inference: write it, and list it in 
 Then count the must-ask questions:
 
 - **None** → publish.
-- **1–3** → stop before writing the file. Number them, give each a recommended answer, and say that a plain yes takes every recommendation. Publish once the user replies. For a remote spec, ask them together with the draft.
-- **More than 3** → the interview was not finished. Write nothing, list the questions, and report the next step as `/grill-with-docs` (more than 3 must-ask questions).
+- **1–3** → stop before writing the file. Number them, give each a recommended answer, word each so "yes" accepts it, and say that a plain yes takes every recommendation. After each reply, sort and count again: a question left unanswered, or a new one the reply raised, is asked before publishing. For a remote spec, ask them together with the draft; a plain yes accepts both, and an answer that changes the draft means showing it again for approval.
+- **More than 3** → the interview was not finished. Write nothing, list the questions, and end with the next step: `/grill-with-docs` (more than 3 must-ask questions). *Finish* is for a published spec; skip it.
 
 ## Rules
 
