@@ -15,6 +15,7 @@ Write a document that lets a fresh agent continue this work without re-deriving 
 
 ## What goes in
 
+- **First line: the date and time of writing**, then a line telling the next agent that every claim was true then and may have moved — check branches, PRs and issues before acting on them
 - **Where the work stands** — what is done, what is in flight, what has not been started
 - **Decisions already made, and why** — this is the part that is expensive to re-derive and impossible to recover from a diff
 - **What to do next**, concretely enough to act on
