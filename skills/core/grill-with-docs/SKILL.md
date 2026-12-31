@@ -36,6 +36,7 @@ Sort each settled term by one test: is its definition already true in the curren
 - **Terms already true in the current code** — a new word for what exists, or sharper wording of a meaning the code already has → `GLOSSARY.md`, inline.
 - **Terms not yet true** — a concept still to be built, or an existing term whose meaning changes once the work lands → **pending**. `GLOSSARY.md` is a current doc; the term rides in the spec's `## Terms` and lands with the change that makes it true.
 - **Decisions** → `/domain-modeling`'s three-part ADR gate decides (loaded in Step 0). Pass → an ADR under `docs/adr/`, landing with the change that implements it. Fail → no file; the decision is **pending**, riding in the spec's `## Decisions` and then the landing PR's 設計決定. This skill defines no threshold of its own.
+- **Facts that could not be checked** → **pending**, riding in the spec's `## Open questions` with what `/grilling` recorded for them.
 
 **A question-sized interview may legitimately end with zero files written.** Write only what the interview settled — never generate a paper trail to prove the session happened.
 
