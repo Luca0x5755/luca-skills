@@ -103,5 +103,8 @@ checks. Report the start commit, selected candidates, final facts retained,
 commits created, files changed, verification, unresolved conflicts, and items
 left untouched.
 
-In either case, report the next step as **one hop tagged with its trigger**:
-`/git-pr` (branch ready for PR). `/git-pr` pushes the branch itself.
+In either case, report the next step as **one hop tagged with its trigger**, by
+the host in `git remote get-url origin` (host unclear → the 遠端 section of
+`docs/agents/issue-tracker.md`): GitHub → `/git-pr`, GitLab → `/git-mr` (branch
+ready for PR); either one pushes the branch itself. No remote → no hop; say the
+work is committed locally.

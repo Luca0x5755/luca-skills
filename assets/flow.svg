@@ -209,7 +209,7 @@
 
     <rect x="124" y="864" width="224" height="48" rx="8" class="box user"/>
     <text x="236" y="885" text-anchor="middle" class="skill">/branch-cleanup</text>
-    <text x="236" y="904" text-anchor="middle" class="sub">清掉反覆修改的殘留</text>
+    <text x="236" y="904" text-anchor="middle" class="sub">多張票才跑，單張直接開 PR</text>
     <path d="M 236 912 L 236 936" class="edge"/>
     <text x="246" y="930" class="edge-label">可選</text>
 
