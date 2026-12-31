@@ -36,7 +36,7 @@ No skill fits → say so, and suggest handing the agent the work directly.
 
 For a whole approved spec with a task graph, **`/implement-spec`** coordinates isolated workers and verified integration; the operator can steer and confirm missing seams, and PR creation follows the tracker. For unattended committed local tickets, **`/run-queue`** keeps bounded retries, parking and PR disclosure; serial by default, optional parallel building with up to three workers with serial integration. Neither flow invokes the other.
 
-`/implement` drives `/tdd` internally and closes with `/code-review` before committing. Reach for `/tdd` alone to build one concrete behaviour test-first; `/code-review` alone to review any branch against a fixed point.
+`/implement` drives `/tdd` internally and commits, then closes with `/code-review` on that commit. Reach for `/tdd` alone to build one concrete behaviour test-first; `/code-review` alone to review any branch against a fixed point.
 
 ### Context hygiene
 
