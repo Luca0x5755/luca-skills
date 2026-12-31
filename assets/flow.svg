@@ -325,7 +325,6 @@
 
     <!-- 三步串起來：查證 → 判決 → 回主流程階段 1 -->
     <text x="40" y="1552" class="panel-title">沒把握該不該改：照順序查清楚</text>
-    <text x="800" y="1552" text-anchor="end" class="note">深挖後已定案，就照它報的下一步走</text>
     <rect x="40" y="1564" width="232" height="48" rx="8" class="box user"/>
     <text x="156" y="1585" text-anchor="middle" class="skill">/research</text>
     <text x="156" y="1604" text-anchor="middle" class="sub">上網查證，只給證據</text>
