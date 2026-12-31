@@ -162,6 +162,7 @@ Copilot 直接讀同一份 `SKILL.md`，不需轉檔（[Agent Skills 是共通�
 - **[bootstrap-truth](./skills/draft/bootstrap-truth/SKILL.md)** — 接管專案時一次性把文件瘦身變準、補能力薄檔。
 - **[briefing](./skills/draft/briefing/SKILL.md)** — 把簡報圖變成上台用的講稿、導讀與預期質詢。
 - **[caveman](./skills/draft/caveman/SKILL.md)** — 聊天回覆切換成繁中電報體，省輸出 token。
+- **[deep-dive](./skills/draft/deep-dive/SKILL.md)** — 深挖一個主題該怎麼做、值不值得做：先查真的需要嗎，再讀高星專案，實測後下判決。
 - **[git-mr](./skills/draft/git-mr/SKILL.md)** — GitLab 版 `/git-pr`：開 MR，合併後清理分支。
 - **[management-frameworks](./skills/draft/management-frameworks/SKILL.md)** ⚡ — 管理問題該用哪個框架：OKR、精實、Scrum…
 - **[ops-script](./skills/draft/ops-script/SKILL.md)** ⚡ — 寫或改常駐 repo 的運維腳本：選單加子命令、結束碼、--dry-run，附 bash 與 PowerShell 骨架。
