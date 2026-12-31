@@ -41,6 +41,9 @@ PR-TRACKER-32 — 一個問題的答案會新增、修改或刪掉一條承諾�
 PR-TRACKER-33 — 必問的問題超過 3 題時，`/to-spec` 不寫規格，列出這些問題，下一步報 `/grill-with-docs`。
 PR-TRACKER-34 — 使用者說過之後再決定的問題，`/to-spec` 不再問，列進 `## Open questions`。從對話推論出來、已寫成承諾的內容也不提問，列在收尾的「需要使用者判斷的事」。
 PR-TRACKER-35 — 遠端規格的必問問題與草稿一起提出，使用者回「好」就同時接受建議與草稿；回答改動了草稿，就重新顯示，同意後才建立議題。
+PR-TRACKER-36 — `/implement` 做完後的下一步只報第一個符合的：同一份規格還有未完成的票 → `/implement`（先 `/clear`）；規格拆成多張票且這是最後一張 → `/branch-cleanup`；其餘不管有沒有規格，依 PR-TRACKER-37 報開 PR 的技能。
+PR-TRACKER-37 — `/implement` 與 `/branch-cleanup` 報開 PR 的下一步時依遠端平台選：GitHub → `/git-pr`；GitLab → `/git-mr`；沒有遠端 → 不報下一步，說明已提交在本機。
+PR-TRACKER-38 — `/ask-luca`、`README.md` 與 `assets/flow.svg` 都寫明 `/branch-cleanup` 是規格拆成多張票的分支才需要，單張票做完直接開 PR。
 
 ## 驗證
 

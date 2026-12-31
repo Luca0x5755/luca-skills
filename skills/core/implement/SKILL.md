@@ -77,4 +77,14 @@ Report: what was built, what the review found, what was left undone and why. **A
 
 Always add two lines, `none` when empty: `Tests changed:` — every existing test this ticket edited, deleted or skipped, and why; `Special-cased tests:` — any code path that exists only to satisfy a test's inputs.
 
-Then report the next step as **one hop tagged with its trigger**: `/implement` (more tickets — `/clear` first) when the tracker still holds open tickets from this ticket's spec — on a local markdown tracker, the §4 grep; `/branch-cleanup` (all tickets done) otherwise.
+Then report the next step as **one hop tagged with its trigger**, the first match:
+
+1. The tracker still holds open tickets from this ticket's spec (on a local markdown tracker, the §4 grep) → `/implement` (more tickets — `/clear` first).
+2. This was the last ticket of a spec cut into more than one → `/branch-cleanup` (multi-ticket spec done): no single session has seen the whole branch. Finished tickets are gone from the tree, so count them in history; two or more paths is a match:
+
+   ```bash
+   git log <base>..HEAD --no-renames --diff-filter=D -G'<citation>' --name-only --format= -- docs/issues
+   ```
+
+   `<base>` is the branch the PR merges into; `<citation>` is the spec's file name, or the ticket's whole `Spec:` line when the spec is remote. Tickets that live on the remote are counted there.
+3. Anything else, spec or no spec → open the PR, by the host in `git remote get-url origin` (host unclear → the 遠端 section of `docs/agents/issue-tracker.md`): GitHub → `/git-pr`, GitLab → `/git-mr` (branch ready). No remote → no hop; say the work is committed locally.
