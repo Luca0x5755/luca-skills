@@ -39,7 +39,7 @@ Finding *facts* is your job, never the user's. When a frontier question needs a 
 
 On "ask now", ask only the questions whose body, options and recommendation would read the same whatever the exploration finds; the rest go to a later round. A report that lands after that is not the user's answer: posted questions stay as written, and the next round still waits for the user.
 
-**Data only the user can reach** (a production host, their account): try it from here first, reproducing it locally included. Only when that fails, ask the user to fetch it, with one read-only command they can paste.
+**Data only the user can reach** (a production host, their account): try it from here first, reproducing it locally included. Only when that fails, ask the user to fetch it, with one read-only command they can paste, its output free of secrets.
 
 This split matters most when another skill runs this loop inside its own frame. Being told to explore is not license to answer decisions autonomously.
 
@@ -48,6 +48,6 @@ This split matters most when another skill runs this loop inside its own frame. 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. What may stay open depends on its kind:
 
 - **A decision** is resolved, or explicitly deferred with a note on what would settle it later.
-- **A fact** is looked up; one marked "not verified" is still on the frontier. The exception is a fact that cannot be checked from here now (no access, data that does not exist yet): the decision resting on it settles **conditionally**, recording the blocker, what you tried, and how the decision changes if the fact turns out otherwise. If you cannot state that last part, the decision is still open — keep asking.
+- **A fact** is looked up; one marked "not verified" keeps the session open. The exception is a fact nobody can supply now — you cannot check it, and the user was asked and has not supplied it, or the data does not exist yet: the decision resting on it settles **conditionally**, recording the blocker, what you tried, and the fallback the user accepted for when the fact turns out otherwise. Without that fallback the decision is still open — keep asking.
 
 Summarise the resolved decision tree, then stop: do not act on any of it until the user confirms you have reached a shared understanding.
