@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 行為測試：hook、安裝器、setup-skills 模板、ops-script 骨架與 code-review 的測試完整性腳本。編號與 check.sh 共用，
-# [8]、[11]、[25]–[27]、[43] 住這裡；check.sh 只放靜態不變量。
+# 行為測試：hook、安裝器、setup-skills 模板、ops-script 骨架、code-review 的測試完整性腳本與 wizard 範本。編號與 check.sh 共用，
+# [8]、[11]、[25]–[27]、[43]、[44] 住這裡；check.sh 只放靜態不變量。
 # PowerShell 測試只在 Windows 跑：[28] 骨架測試由 CI 的 windows.yml 跑，不在這裡。
 # 這些測試慢，不進 Stop hook，由 CI 跑；本機改了受測檔案（hooks/、scripts/、
-# setup-skills 模板、ops-script 骨架、code-review 腳本）就手動跑一次 — 在 Linux（Windows 上用 WSL）跑，不用 Git Bash；
+# setup-skills 模板、ops-script 骨架、code-review 腳本、wizard 範本）就手動跑一次 — 在 Linux（Windows 上用 WSL）跑，不用 Git Bash；
 # 本機跑不了就交給 CI。
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -43,6 +43,9 @@ run_test tests/scripts/test-ops-script-skeleton.sh
 
 echo "[43] code-review 的測試完整性腳本：真陽性會報、合法變更不亂報、壞輸入照樣 exit 0"
 run_test tests/scripts/test-check-test-integrity.sh
+
+echo "[44] wizard 範本：解不開的 .env 值不被清空，tput 缺能力不退出"
+run_test tests/scripts/test-wizard-template.sh
 
 echo
 if [ $fail -eq 0 ]; then echo "全部通過。"; else echo "檢查未通過，見上列 ✗。"; fi
