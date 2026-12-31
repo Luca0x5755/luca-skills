@@ -334,9 +334,8 @@
     <text x="420" y="1585" text-anchor="middle" class="skill">/deep-dive</text>
     <text x="420" y="1604" text-anchor="middle" class="sub">判斷值不值得做、怎麼做</text>
     <path d="M 536 1588 L 564 1588" class="edge"/>
-    <rect x="568" y="1564" width="232" height="48" rx="8" class="box user"/>
-    <text x="684" y="1585" text-anchor="middle" class="skill">/grill-with-docs</text>
-    <text x="684" y="1604" text-anchor="middle" class="sub">回到階段 1，敲定剩下的選擇</text>
+    <text x="572" y="1583" class="note">敲定剩下的選擇。</text>
+    <text x="572" y="1603" class="note">接到 /grill-with-docs。</text>
   </g>
 
   <!-- anytime layer：同上，兩欄 -->
