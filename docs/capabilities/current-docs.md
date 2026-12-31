@@ -20,7 +20,7 @@ PR-DOCS-12 — retired：本 repo 不安裝現行文件的 CI 檢查。
 PR-DOCS-13 — `bash scripts/check.sh` 通過。
 PR-DOCS-14 — retired：由 PR-DOCS-31 取代；行數上限不再由機器檢查。
 PR-DOCS-15 — `/grill-with-docs` 在訪談結束時，只把「現在的程式已經讓定義成立」的詞寫進 `GLOSSARY.md`。定義要等實作才成立的詞，包括新詞，以及已經存在但要改意思的詞，都不寫進 GLOSSARY，改由規格的 `## Terms` 承接。
-PR-DOCS-16 — `/grill-with-docs` 結束時，如果還有未成立的詞，或沒過 ADR 門檻的決定，下一步一律報 `/to-spec`，不報 `/implement`。
+PR-DOCS-16 — retired：由 PR-DOCS-35 取代。
 PR-DOCS-17 — `/to-spec` 的規格格式有一個可省略的 `## Terms` 小節，每條寫成 GLOSSARY 詞條的格式（詞、定義、`_Avoid_`）。沒有未成立的詞時省略。
 PR-DOCS-18 — `/implement` 把規格 `## Terms` 中「這張票讓它成立」的詞條寫進 `GLOSSARY.md`，和程式放在同一個 commit。
 PR-DOCS-19 — `/implement`、`/implement-spec`、`/run-queue` 刪除規格前，先檢查它 `## Terms` 的每一條都已經在 `GLOSSARY.md`。缺任何一條就保留規格，並回報未完成。
@@ -39,10 +39,11 @@ PR-DOCS-31 — `check.sh` 的 [30]、[37] 只檢查複本等於正本：`docs/ag
 PR-DOCS-32 — draft 的畢業判準以 `CLAUDE.md`〈新增技能〉為準，不以天數為條件；`README.md` 只留一句摘要，兩者說法一致。
 PR-DOCS-33 — draft 的畢業證據寫在畢業 PR 內文；repo 裡沒有畢業帳本。
 PR-DOCS-34 — `CLAUDE.md` 寫明觸發評測只用於模型觸發的技能、是訊號不是門檻、不能頂替真實觸發；所列指令帶 `--ablation none`、`--no-publish` 與 `--model`。
+PR-DOCS-35 — `/grill-with-docs` 結束時，如果還有未成立的詞、沒過 ADR 門檻的決定，或還沒查到的事實，下一步一律報 `/to-spec`，不報 `/implement`；還沒查到的事實寫進規格的 `## Open questions`。
 
 ## 驗證
 
 - `bash scripts/check.sh` [30]、[37]：PR-DOCS-31。
 - `bash scripts/check.sh` 整體通過：PR-DOCS-13。
-- PR-DOCS-01～03、15～20、22～25、27～29、32～34 是文件規則與技能執行期行為，沒有機械檢查，靠 review。
+- PR-DOCS-01～03、15、17～20、22～25、27～29、32～35 是文件規則與技能執行期行為，沒有機械檢查，靠 review。
 - PR-DOCS-26 是 git 本身的行為，沒有常駐測試。
