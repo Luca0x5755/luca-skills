@@ -64,9 +64,9 @@ Between slices: typecheck, and run **that** test file. Not the whole suite — t
 
 ## 5. Review
 
-`/code-review` reads committed history only (`git diff <point>...HEAD`), so it runs after §4's commit, never before.
+Runs after §4's commit, on **committed work only**: whatever else sits in the working tree is the user's, and this step fixes what the review finds.
 
-- Call the Skill tool with `code-review` — mandatory, not optional — passing §1's review point as the fixed point, and review against the ticket. Fix what it finds; push back in writing on what you disagree with.
+- Call the Skill tool with `code-review` — mandatory, not optional — passing §1's review point as the fixed point and asking for committed work only, and review against the ticket. Fix what it finds; push back in writing on what you disagree with.
 - Fixes made → full suite, typecheck and lint again, green; a fix that changed behaviour updates the truth layer too. Then commit the fixes on top through `/git-commit`.
 - No fixes → no commit.
 - One review per ticket: the fixes get no second `/code-review`.

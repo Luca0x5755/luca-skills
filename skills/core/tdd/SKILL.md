@@ -49,6 +49,7 @@ In-memory fakes beat mocks. A fake repository backed by a map exercises real log
 
 - **Testing internals** — private functions, internal state. Rename-fragile, refactor-hostile.
 - **Tautological tests** — expected value computed by the code under test.
+- **Mock drift** — a mock or fake returns, raises or writes something the real dependency never would, so the test passes against behaviour that does not exist. Take its behaviour from an independent source too: a recorded response, the dependency's docs or types, a contract test.
 - **Assertion-free tests** — "it runs without throwing" is not a specification.
 - **Shared mutable fixtures** — order-dependent suites that pass alone and fail together.
 - **Coverage as the goal** — coverage measures which lines ran, not which behaviours are pinned.

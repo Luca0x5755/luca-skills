@@ -5,7 +5,7 @@ description: 沿三條軸審查自某個定點以來的 diff — Standards（有
 
 # Code Review
 
-Three-axis review of the diff between `HEAD` and a fixed point, after one mechanical test-integrity pass.
+Three-axis review of the changes since a fixed point, uncommitted work included, after one mechanical test-integrity pass.
 
 - **Standards** — does the code conform to this repo's conventions, and pass the waste and bug checks below?
 - **Spec** — does it faithfully implement the originating ticket or spec?
@@ -17,7 +17,14 @@ Run all three as **parallel sub-agents** so none pollutes another's context: iss
 
 Whatever the user gave: a SHA, a branch, a tag, `main`, `HEAD~5`. If they gave nothing, ask. Reviewing against a merge-base you assumed is reviewing a different diff than they meant.
 
-`git diff <point>...HEAD` — the diff, not the file tree.
+The diff, not the file tree, is both of these; hand both commands to every sub-agent:
+
+```bash
+git diff --merge-base <point>              # commits, staged and unstaged changes
+git ls-files --others --exclude-standard   # new files — read each one whole
+```
+
+When the user or the calling skill asks for **committed work only**, the diff is `git diff <point>...HEAD` alone.
 
 ## 2. Test integrity
 
@@ -33,6 +40,7 @@ It checks each non-merge commit after the fixed point on its own and prints one 
 - **Judgement call** — `B`, `C` and `E` at `high` or `med`, quoted with their evidence. Fewer assertion lines is not a weaker test: parametrising, helpers and moved assertions all lower the count legitimately.
 - `low` and `info` lines stay out of the report.
 - `unchecked` above 0: report the count — test files in a language the script cannot read.
+- Uncommitted work in the diff: report "test integrity: uncommitted changes not checked" — the script reads commits only.
 - A `SKIP` line, or no bash to run it: report "test integrity: not checked" and the reason. Findings printed beside a `SKIP` still count.
 
 A clean pass means "nothing found", never "tests intact". It misses a special case written without a test literal, an answer copied from history, a new test that asserts too little, an edit undone before its commit, and a test removed in a commit that adds as many assertions elsewhere.
@@ -89,7 +97,7 @@ Every finding puts both candidates on the table: the diff's location and the exi
 
 ## 6. Report
 
-Three columns side by side, most severe first, then the §2 lines under their own heading. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
+When the diff holds uncommitted work, open with the list of uncommitted files reviewed, so the reader can discount the unrelated ones. Then three columns side by side, most severe first, then the §2 lines under their own heading. Each finding: file and line, one sentence on the defect, and the concrete failure — inputs or state, and what breaks.
 
 Separate **must fix** from **judgement call**. A review where everything is urgent gets ignored wholesale.
 
